@@ -1,7 +1,7 @@
 [
   {"id":"gta","nom":"GTA","carte":null,"echelle":0.15},
   {"id":"cod-mw3","nom":"Call of Duty MW3","carte":"medias/carte-cod-mw3.jpg","echelle":0.15},
-  {"id":"cod-bo2","nom":"Call of Duty Black Ops 2","carte":null,"echelle":0.15},
+  {"id":"cod-bo2","nom":"Call of Duty Black Ops 2","carte":"medias/carte-cod-bo2.jpg","echelle":0.15},
   {"id":"cod-zombies","nom":"Call of Duty Zombies","carte":null,"echelle":0.15},
   {"id":"jak","nom":"Jak and Daxter","carte":null,"echelle":0.15},
   {"id":"ratchet","nom":"Ratchet & Clank","carte":null,"echelle":0.15},
