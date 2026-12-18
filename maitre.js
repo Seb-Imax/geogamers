@@ -147,7 +147,7 @@
           pts = GEO.points({ jeuOk, d, echelle: cj.echelle, reste: (etat.fin - r.t) / dureeMs }).pts;
         }
         const ptsNiveau = niveauOk ? GEO.BAREME.niveau : 0;
-        details[j.id] = { pts: pts + ptsNiveau, ptsNiveau, d, place: emplacementOk && aPlace, x: aPlace ? r.x : null, y: aPlace ? r.y : null, jeu: r.jeu, niveau: r.niveau ?? null, niveauOk, jeuOk, repondu: true };
+        details[j.id] = { pts: pts + ptsNiveau, ptsNiveau, d, place: emplacementOk && aPlace, x: aPlace ? r.x : null, y: aPlace ? r.y : null, jeu: r.jeu ?? null, texte: r.texte ?? null, essais: r.essais ?? null, niveau: r.niveau ?? null, niveauOk, jeuOk, repondu: true };
       }
       await FB.ecrire(racine() + "/resultats/" + cle(idx), { jeu: manche.jeu, niveau: manche.niveau || null, demande, x: sol ? sol.x : null, y: sol ? sol.y : null, details });
       const tous = (await FB.lire(racine() + "/resultats")) || {}, total = {};
@@ -169,7 +169,7 @@
     valeurs(res.details).sort((a, b) => (b.pts || 0) - (a.pts || 0)).forEach((d) => {
       const j = (partie.joueurs || {})[d.id] || {};
       const nivRep = (jeu.niveaux || []).find((x) => x.id === d.niveau);
-      const note = !d.repondu ? "pas de réponse" : !d.jeuOk ? "a répondu « " + ((jeux.find((x) => x.id === d.jeu) || {}).nom || "?") + " »"
+      const note = !d.repondu ? "pas de réponse" : !d.jeuOk ? (d.texte || d.jeu ? "a répondu « " + (d.texte || (jeux.find((x) => x.id === d.jeu) || {}).nom || "?") + " »" : "jeu non trouvé")
         : res.demande ? (d.niveauOk ? "carte trouvée ✔ (+" + GEO.BAREME.niveau + ")" : "mauvaise carte" + (nivRep ? " (« " + nivRep.nom + " »)" : "")) : "";
       det.append(h("tr", {}, h("td", {}, j.nom || "?"), h("td", { class: "dim" }, note), h("td", {}, "+" + (d.pts || 0))));
     });

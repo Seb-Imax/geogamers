@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>GeoGamers - Joueur</title><link rel="stylesheet" href="jeu.css"></head>
+<title>GeoGamers - Joueur</title><link rel="stylesheet" href="jeu.css?v=20261218e"></head>
 <body><div class="fond"></div>
 
 <section id="v-attente" class="page" hidden>
@@ -14,7 +14,15 @@
 <section id="v-jeu" hidden>
   <div class="scene"><canvas id="canvas"></canvas></div>
   <div class="hud-classement" id="hud-classement"></div>
-  <div class="barre-bas"><div class="etat" id="etat"></div><button class="btn primaire" id="btn-repondre">Répondre</button></div>
+  <div class="barre-bas">
+    <div class="etat" id="etat"></div>
+    <div class="fb-jeu" id="fb-jeu" hidden></div>
+    <form class="saisie" id="form-jeu" autocomplete="off" hidden>
+      <input type="text" id="saisie" maxlength="40" placeholder="Écris le nom du jeu…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Nom du jeu">
+      <button class="btn primaire" id="btn-deviner" type="submit">Valider</button>
+    </form>
+    <button class="btn primaire" id="btn-repondre" hidden>Choisir sur la carte</button>
+  </div>
 </section>
 
 <section id="v-resultat" class="resultat" hidden>
@@ -37,5 +45,5 @@
 <div class="cadre-cube"><div id="cube"></div></div>
 <div id="feuille" class="feuille" hidden></div>
 
-<script src="fb.js"></script><script src="commun.js?v=20261218d"></script><script src="joueur.js?v=20261218d"></script>
+<script src="fb.js"></script><script src="commun.js?v=20261218e"></script><script src="joueur.js?v=20261218e"></script>
 </body></html>

@@ -47,6 +47,32 @@ window.GEO = (function () {
   /* cette manche demande-t-elle aussi le nom de la carte ? (choix du maitre dans la salle d'attente) */
   const demandeNiveau = (cfg, manche) => !!manche && !!manche.niveau && !!((cfg || {}).niveaux || {})[manche.id];
 
+  /* ---------- le joueur ECRIT le nom du jeu : reconnaissance tolerante ---------- */
+  const net = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/['\u2019`]/g, "").replace(/[^a-z0-9]+/g, "");
+  function lev(a, b) {
+    if (a === b) return 0;
+    let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+    for (let i = 1; i <= a.length; i++) {
+      const cur = [i];
+      for (let k = 1; k <= b.length; k++) cur[k] = Math.min(prev[k] + 1, cur[k - 1] + 1, prev[k - 1] + (a[i - 1] === b[k - 1] ? 0 : 1));
+      prev = cur;
+    }
+    return prev[b.length];
+  }
+  const tolerance = (n) => (n <= 4 ? 0 : n <= 8 ? 1 : n <= 14 ? 2 : 3);
+  /** trouverJeu(texte, jeux) -> { id } | { famille: true } (ex. "call of duty" seul : titre a preciser) | { id: null } */
+  function trouverJeu(texte, jeux) {
+    const t = net(texte); if (!t) return { id: null };
+    for (const j of jeux) if ((j.famille || []).some((f) => net(f) === t)) return { famille: true, id: null };
+    let best = null;
+    for (const j of jeux) for (const a of [j.nom].concat(j.alias || [])) {
+      const n = net(a); if (!n) continue;
+      const d = lev(t, n);
+      if (d <= tolerance(n.length) && (!best || d < best.d)) best = { id: j.id, d };
+    }
+    return { id: best ? best.id : null };
+  }
+
   /* ---------- score ---------- */
   const BAREME = { precision: 1000, vitesse: 200, niveau: 300 };
   function points({ jeuOk, d, echelle, reste, bareme }) {
@@ -270,5 +296,5 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { trouverJeu, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
