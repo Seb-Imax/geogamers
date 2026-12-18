@@ -34,6 +34,14 @@ window.GEO = (function () {
     return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error("image " + url)); i.src = url; });
   }
 
+  /* carte et echelle effectives d'une manche : une manche peut avoir sa propre carte
+     (ex. un autre niveau de Call of Duty) ; elle ne sert que si le jeu repondu est le bon */
+  const carteDe = (jeu, manche) => {
+    jeu = jeu || {};
+    const propre = !!manche && manche.jeu === jeu.id;
+    return { carte: propre && manche.carte !== undefined ? manche.carte : jeu.carte, echelle: propre && manche.echelle ? manche.echelle : jeu.echelle };
+  };
+
   /* ---------- score ---------- */
   const BAREME = { precision: 1000, vitesse: 200 };
   function points({ jeuOk, d, echelle, reste, bareme }) {
@@ -257,5 +265,5 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { carteDe, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();

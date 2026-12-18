@@ -19,7 +19,7 @@
   <div class="moitie" id="p-carte"></div>
   <button class="btn primaire" id="p-enreg" disabled>Enregistrer la bonne réponse</button>
 </div>
-<script src="fb.js"></script><script src="commun.js?v=20261218b"></script>
+<script src="fb.js"></script><script src="commun.js?v=20261218c"></script>
 <script>
 (async function(){
   const {$,h,lien}=GEO; $('#retour').href=lien('index.html');
@@ -33,8 +33,9 @@
     courant=manches.find(m=>m.id===id); pt=solutions[id]||null; $('#p-enreg').disabled=true;
     if(pano) pano.charger(courant.pano);
     const jeu=jeux.find(j=>j.id===courant.jeu)||{}, zone=$('#p-carte'); zone.textContent='';
-    if(!jeu.carte){ zone.append(h('div',{class:'sans-carte'},'Ce jeu n\'a pas encore de carte (jeux.json).')); carte=null; return }
-    carte=GEO.Carte(zone); await carte.image(jeu.carte);
+    const carteM=GEO.carteDe(jeu,courant).carte;
+    if(!carteM){ zone.append(h('div',{class:'sans-carte'},'Pas encore de carte pour cette manche : envoie la mini-carte, je l\'ajoute.')); carte=null; $('#p-info').textContent='Regarde la vue 360° : la carte de cette manche manque encore.'; return }
+    carte=GEO.Carte(zone); await carte.image(carteM);
     const maj=()=>carte.marques(pt?[{x:pt.x,y:pt.y,couleur:'#3be37a',type:'cible'}]:[]);
     maj(); carte.surTouche(p=>{pt=p;maj();$('#p-enreg').disabled=false;$('#p-info').textContent='Position choisie : à enregistrer.'});
     $('#p-info').textContent=pt?'Une réponse est déjà enregistrée (carré vert). Touche pour la changer.':'Touche la carte à l\'endroit exact.';

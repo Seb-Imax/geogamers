@@ -132,15 +132,17 @@
       return;
     }
     const jeu = jeux.find((j) => j.id === brouillon.jeu) || { nom: "?", carte: null };
-    const valider = h("button", { class: "btn primaire", type: "button", disabled: !!jeu.carte && brouillon.x == null, onclick: async () => { await envoyer(false); fermerFeuille(); } }, "Valider ma réponse");
+    const mc = manches.find((x) => x.id === ((partie.config || {}).ordre || [])[(partie.etat || {}).idx]);
+    const carteJ = GEO.carteDe(jeu, mc).carte;
+    const valider = h("button", { class: "btn primaire", type: "button", disabled: !!carteJ && brouillon.x == null, onclick: async () => { await envoyer(false); fermerFeuille(); } }, "Valider ma réponse");
     f.append(h("div", { class: "tete-f" }, h("h2", {}, jeu.nom),
       h("button", { class: "btn petit", type: "button", onclick: () => { brouillon = { jeu: null, x: null, y: null }; rendreFeuille(); } }, "Changer de jeu"),
       h("button", { class: "btn petit", type: "button", onclick: () => { fermerFeuille(); majEtat(); } }, "Voir la vue 360°")));
-    if (jeu.carte) {
+    if (carteJ) {
       const zone = h("div", { class: "zone-carte" }); f.append(zone, h("div", { class: "dim", style: "text-align:center;font-size:14px" }, "Touche la carte pour placer ton point. Pince pour zoomer."));
       const carte = GEO.Carte(zone);
       const marque = () => carte.marques(brouillon.x != null ? [{ x: brouillon.x, y: brouillon.y, couleur: GEO.COULEURS[((partie.joueurs || {})[jid] || {}).couleur || 0], type: "moi" }] : []);
-      carte.image(jeu.carte).then(marque);
+      carte.image(carteJ).then(marque);
       carte.surTouche((pt) => { brouillon.x = pt.x; brouillon.y = pt.y; marque(); valider.disabled = false; });
     } else f.append(h("div", { class: "sans-carte" }, "Pas de carte pour ce jeu : valide simplement ta réponse."));
     f.append(valider);
@@ -151,6 +153,7 @@
     const res = (partie.resultats || {})[cle(idx)];
     if (!res) return;
     const jeu = jeux.find((j) => j.id === res.jeu) || { nom: "?", carte: null };
+    const carteJ = GEO.carteDe(jeu, manches.find((x) => x.id === ((partie.config || {}).ordre || [])[idx])).carte;
     const moi = (res.details || {})[jid] || {};
     $("#r-jeu").textContent = "C'était : " + jeu.nom;
     const pts = $("#r-pts"); pts.textContent = "+" + (moi.pts || 0); pts.classList.toggle("zero", !moi.pts);
@@ -163,8 +166,8 @@
     if (resAffiche === idx && carteRes) { const m = GEO.marquesResultat(res, partie.joueurs, jid, true); carteRes.marques(m.m, m.liens); return; }
     resAffiche = idx;
     const zone = $("#r-carte"); zone.textContent = "";
-    if (jeu.carte) {
-      carteRes = GEO.Carte(zone); await carteRes.image(jeu.carte);
+    if (carteJ) {
+      carteRes = GEO.Carte(zone); await carteRes.image(carteJ);
       const m = GEO.marquesResultat(res, partie.joueurs, jid, true); carteRes.marques(m.m, m.liens);
     } else { carteRes = null; zone.append(h("div", { class: "sans-carte" }, "Pas de carte pour ce jeu.")); }
   }

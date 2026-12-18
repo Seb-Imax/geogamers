@@ -126,7 +126,8 @@
       const sol = solutions[manche.id] || null, jeu = jeux.find((j) => j.id === manche.jeu) || {};
       const rep = (await FB.lire(racine() + "/reponses/" + cle(idx))) || {};
       let ratio = 1;
-      if (jeu.carte) { const im = await GEO.charger(jeu.carte); ratio = im.naturalHeight / im.naturalWidth; }
+      const cj = GEO.carteDe(jeu, manche);
+      if (cj.carte) { const im = await GEO.charger(cj.carte); ratio = im.naturalHeight / im.naturalWidth; }
       const dureeMs = (cfg.duree || 60) * 1000, details = {};
       for (const j of valeurs(partie.joueurs)) {
         const r = rep[j.id];
@@ -135,7 +136,7 @@
         let pts = 0, d = null;
         if (jeuOk && aPlace && sol) {
           d = Math.hypot(r.x - sol.x, (r.y - sol.y) * ratio);
-          pts = GEO.points({ jeuOk, d, echelle: jeu.echelle, reste: (etat.fin - r.t) / dureeMs }).pts;
+          pts = GEO.points({ jeuOk, d, echelle: cj.echelle, reste: (etat.fin - r.t) / dureeMs }).pts;
         }
         details[j.id] = { pts, d, place: jeuOk && aPlace, x: aPlace ? r.x : null, y: aPlace ? r.y : null, jeu: r.jeu, jeuOk, repondu: true };
       }
@@ -150,6 +151,7 @@
   async function rendreResultat(idx) {
     const res = (partie.resultats || {})[cle(idx)]; if (!res) return;
     const n = (partie.config.ordre || []).length, jeu = jeux.find((j) => j.id === res.jeu) || { nom: "?" };
+    const carteJ = GEO.carteDe(jeu, manches.find((x) => x.id === (partie.config.ordre || [])[idx])).carte;
     $("#r-num").textContent = "Manche " + (idx + 1) + " / " + n; $("#r-jeu").textContent = jeu.nom;
     $("#btn-suivante").textContent = idx + 1 < n ? "Manche suivante" : "Voir le podium";
     clRes.rendre(partie.joueurs);
@@ -161,7 +163,7 @@
     });
     if (resAffiche === idx && carteRes) { const m = GEO.marquesResultat(res, partie.joueurs, null, true); carteRes.marques(m.m, m.liens); return; }
     resAffiche = idx; const zone = $("#r-carte"); zone.textContent = "";
-    if (jeu.carte) { carteRes = GEO.Carte(zone); await carteRes.image(jeu.carte); const m = GEO.marquesResultat(res, partie.joueurs, null, true); carteRes.marques(m.m, m.liens); }
+    if (carteJ) { carteRes = GEO.Carte(zone); await carteRes.image(carteJ); const m = GEO.marquesResultat(res, partie.joueurs, null, true); carteRes.marques(m.m, m.liens); }
     else { carteRes = null; zone.append(h("div", { class: "sans-carte" }, "Pas de carte pour ce jeu.")); }
   }
 
