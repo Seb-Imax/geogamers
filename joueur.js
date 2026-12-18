@@ -46,7 +46,7 @@
   const hud = GEO.Classement($("#hud-classement"));
   const clRes = GEO.Classement($("#r-classement"));
 
-  let partie = {}, idxCourant = -1, brouillon = { jeu: null, x: null, y: null }, envoye = false, carteRes = null, resAffiche = -1;
+  let partie = {}, idxCourant = -1, brouillon = { jeu: null, niveau: null, x: null, y: null }, envoye = false, carteRes = null, resAffiche = -1;
 
   /* ---------- rendu selon la phase ---------- */
   function rendre() {
@@ -73,15 +73,17 @@
   }
 
   function nouvelleManche(etat) {
-    idxCourant = etat.idx; brouillon = { jeu: null, x: null, y: null }; envoye = false;
+    idxCourant = etat.idx; brouillon = { jeu: null, niveau: null, x: null, y: null }; envoye = false;
     fermerFeuille();
     const id = ((partie.config || {}).ordre || [])[etat.idx];
     const m = manches.find((x) => x.id === id);
     if (m && pano) pano.charger(m.pano).catch(() => toast("Image 360° introuvable"));
     // a-t-on deja repondu (rechargement de page) ?
     const rep = ((partie.reponses || {})[cle(etat.idx)] || {})[jid];
-    if (rep) { envoye = true; brouillon = { jeu: rep.jeu, x: rep.x ?? null, y: rep.y ?? null }; }
+    if (rep) { envoye = true; brouillon = { jeu: rep.jeu, niveau: rep.niveau ?? null, x: rep.x ?? null, y: rep.y ?? null }; }
   }
+
+  const manchePourIdx = (i) => manches.find((x) => x.id === ((partie.config || {}).ordre || [])[i]);
 
   function majEtat() {
     const b = $("#btn-repondre"), e = $("#etat");
@@ -89,7 +91,8 @@
     else {
       b.disabled = false; b.textContent = brouillon.jeu ? "Modifier ma réponse" : "Répondre";
       const n = ((partie.config || {}).ordre || []).length;
-      e.textContent = "Manche " + ((idxCourant || 0) + 1) + (n ? " / " + n : "");
+      const mc = manchePourIdx(idxCourant);
+      e.textContent = "Manche " + ((idxCourant || 0) + 1) + (n ? " / " + n : "") + (GEO.demandeNiveau(partie.config, mc) ? " · trouve aussi la carte (+" + GEO.BAREME.niveau + ")" : "");
     }
   }
 
@@ -107,7 +110,7 @@
     const etat = partie.etat;
     try {
       await FB.ecrire(racine + "/reponses/" + cle(etat.idx) + "/" + jid,
-        { jeu: brouillon.jeu, x: brouillon.x, y: brouillon.y, t: Math.min(FB.maintenant(), etat.fin) });
+        { jeu: brouillon.jeu, niveau: brouillon.niveau ?? null, x: brouillon.x, y: brouillon.y, t: Math.min(FB.maintenant(), etat.fin) });
       if (auto) toast("Temps écoulé : réponse envoyée");
     } catch { envoye = false; majEtat(); toast("Échec de l'envoi, réessaie"); }
   }
@@ -119,32 +122,49 @@
 
   function rendreFeuille() {
     const f = $("#feuille"); f.textContent = "";
+    const voir = h("button", { class: "btn petit", type: "button", onclick: () => { fermerFeuille(); majEtat(); } }, "Voir la vue 360°");
     if (!brouillon.jeu) {
       const champ = h("input", { type: "text", placeholder: "Chercher un jeu…", autocomplete: "off" });
       const liste = h("div", { class: "liste-jeux" });
       const filtrer = () => {
         const q = norm(champ.value); liste.textContent = "";
         jeux.filter((j) => norm(j.nom).includes(q)).forEach((j) =>
-          liste.append(h("button", { type: "button", onclick: () => { brouillon = { jeu: j.id, x: null, y: null }; rendreFeuille(); } }, j.nom)));
+          liste.append(h("button", { type: "button", onclick: () => { brouillon = { jeu: j.id, niveau: null, x: null, y: null }; rendreFeuille(); } }, j.nom)));
       };
       champ.addEventListener("input", filtrer); filtrer();
-      f.append(h("div", { class: "tete-f" }, h("h2", {}, "Quel est ce jeu ?"), h("button", { class: "btn petit", type: "button", onclick: () => { fermerFeuille(); majEtat(); } }, "Voir la vue 360°")), champ, liste);
+      f.append(h("div", { class: "tete-f" }, h("h2", {}, "Quel est ce jeu ?"), voir), champ, liste);
       return;
     }
     const jeu = jeux.find((j) => j.id === brouillon.jeu) || { nom: "?", carte: null };
-    const mc = manches.find((x) => x.id === ((partie.config || {}).ordre || [])[(partie.etat || {}).idx]);
-    const carteJ = GEO.carteDe(jeu, mc).carte;
+    const mc = manchePourIdx((partie.etat || {}).idx);
+    // la manche demande aussi le nom de la carte (seulement si le jeu choisi a une liste de cartes)
+    const demande = GEO.demandeNiveau(partie.config, mc) && (jeu.niveaux || []).length > 0;
+    const changerJeu = h("button", { class: "btn petit", type: "button", onclick: () => { brouillon = { jeu: null, niveau: null, x: null, y: null }; rendreFeuille(); } }, "Changer de jeu");
+    if (demande && !brouillon.niveau) {
+      const champ = h("input", { type: "text", placeholder: "Chercher une carte…", autocomplete: "off" });
+      const liste = h("div", { class: "liste-jeux" });
+      const filtrer = () => {
+        const q = norm(champ.value); liste.textContent = "";
+        jeu.niveaux.filter((n) => norm(n.nom).includes(q)).forEach((n) =>
+          liste.append(h("button", { type: "button", onclick: () => { brouillon.niveau = n.id; brouillon.x = null; brouillon.y = null; rendreFeuille(); } }, n.nom)));
+      };
+      champ.addEventListener("input", filtrer); filtrer();
+      f.append(h("div", { class: "tete-f" }, h("h2", {}, "Quelle carte ? (+" + GEO.BAREME.niveau + ")"), changerJeu, voir), champ, liste);
+      return;
+    }
+    const niv = demande ? jeu.niveaux.find((n) => n.id === brouillon.niveau) : null;
+    const carteJ = demande ? (niv && niv.carte) || null : GEO.carteDe(jeu, mc).carte;
     const valider = h("button", { class: "btn primaire", type: "button", disabled: !!carteJ && brouillon.x == null, onclick: async () => { await envoyer(false); fermerFeuille(); } }, "Valider ma réponse");
-    f.append(h("div", { class: "tete-f" }, h("h2", {}, jeu.nom),
-      h("button", { class: "btn petit", type: "button", onclick: () => { brouillon = { jeu: null, x: null, y: null }; rendreFeuille(); } }, "Changer de jeu"),
-      h("button", { class: "btn petit", type: "button", onclick: () => { fermerFeuille(); majEtat(); } }, "Voir la vue 360°")));
+    const boutons = [changerJeu];
+    if (demande) boutons.push(h("button", { class: "btn petit", type: "button", onclick: () => { brouillon.niveau = null; brouillon.x = null; brouillon.y = null; rendreFeuille(); } }, "Changer de carte"));
+    f.append(h("div", { class: "tete-f" }, h("h2", {}, jeu.nom + (niv ? " – " + niv.nom : "")), ...boutons, voir));
     if (carteJ) {
       const zone = h("div", { class: "zone-carte" }); f.append(zone, h("div", { class: "dim", style: "text-align:center;font-size:14px" }, "Touche la carte pour placer ton point. Pince pour zoomer."));
       const carte = GEO.Carte(zone);
       const marque = () => carte.marques(brouillon.x != null ? [{ x: brouillon.x, y: brouillon.y, couleur: GEO.COULEURS[((partie.joueurs || {})[jid] || {}).couleur || 0], type: "moi" }] : []);
       carte.image(carteJ).then(marque);
       carte.surTouche((pt) => { brouillon.x = pt.x; brouillon.y = pt.y; marque(); valider.disabled = false; });
-    } else f.append(h("div", { class: "sans-carte" }, "Pas de carte pour ce jeu : valide simplement ta réponse."));
+    } else f.append(h("div", { class: "sans-carte" }, "Pas de carte disponible ici : valide simplement ta réponse."));
     f.append(valider);
   }
 
@@ -153,14 +173,21 @@
     const res = (partie.resultats || {})[cle(idx)];
     if (!res) return;
     const jeu = jeux.find((j) => j.id === res.jeu) || { nom: "?", carte: null };
-    const carteJ = GEO.carteDe(jeu, manches.find((x) => x.id === ((partie.config || {}).ordre || [])[idx])).carte;
+    const mc = manchePourIdx(idx), niv = GEO.niveauDe(jeu, mc);
+    const carteJ = GEO.carteDe(jeu, mc).carte;
     const moi = (res.details || {})[jid] || {};
-    $("#r-jeu").textContent = "C'était : " + jeu.nom;
+    $("#r-jeu").textContent = "C'était : " + jeu.nom + (niv ? " – " + niv.nom : "");
     const pts = $("#r-pts"); pts.textContent = "+" + (moi.pts || 0); pts.classList.toggle("zero", !moi.pts);
     let d = "";
     if (!moi.repondu) d = "Pas de réponse envoyée.";
     else if (!moi.jeuOk) d = "Tu avais répondu : " + ((jeux.find((j) => j.id === moi.jeu) || {}).nom || "?") + ".";
-    else if (moi.d != null) d = moi.d < 0.01 ? "Pile au bon endroit !" : "À " + Math.round(moi.d * 100) + " % de la largeur de la carte.";
+    else {
+      if (res.demande) {
+        const rep = (jeu.niveaux || []).find((n) => n.id === moi.niveau);
+        d = moi.niveauOk ? "Carte trouvée ✔ (+" + GEO.BAREME.niveau + "). " : "Mauvaise carte" + (rep ? " (« " + rep.nom + " »)" : " (pas de réponse)") + ". ";
+      }
+      if (moi.d != null) d += moi.d < 0.01 ? "Pile au bon endroit !" : "À " + Math.round(moi.d * 100) + " % de la largeur de la carte.";
+    }
     $("#r-detail").textContent = d;
     clRes.rendre(partie.joueurs, jid);
     if (resAffiche === idx && carteRes) { const m = GEO.marquesResultat(res, partie.joueurs, jid, true); carteRes.marques(m.m, m.liens); return; }

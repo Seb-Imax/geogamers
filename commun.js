@@ -34,16 +34,21 @@ window.GEO = (function () {
     return new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ko(new Error("image " + url)); i.src = url; });
   }
 
-  /* carte et echelle effectives d'une manche : une manche peut avoir sa propre carte
-     (ex. un autre niveau de Call of Duty) ; elle ne sert que si le jeu repondu est le bon */
+  /* un jeu peut avoir plusieurs "niveaux" (cartes) : ex. Call of Duty -> Nuketown, Cargo...
+     chaque niveau a son nom, sa mini-carte et son echelle */
+  const niveauDe = (jeu, manche) => ((jeu || {}).niveaux || []).find((n) => manche && n.id === manche.niveau) || null;
+  /* carte et echelle effectives d'une manche (ne servent que si le jeu repondu est le bon) */
   const carteDe = (jeu, manche) => {
     jeu = jeu || {};
-    const propre = !!manche && manche.jeu === jeu.id;
-    return { carte: propre && manche.carte !== undefined ? manche.carte : jeu.carte, echelle: propre && manche.echelle ? manche.echelle : jeu.echelle };
+    if (!manche || manche.jeu !== jeu.id) return { carte: jeu.carte, echelle: jeu.echelle };
+    const niv = niveauDe(jeu, manche);
+    return { carte: manche.carte !== undefined ? manche.carte : ((niv && niv.carte) || jeu.carte), echelle: manche.echelle || (niv && niv.echelle) || jeu.echelle };
   };
+  /* cette manche demande-t-elle aussi le nom de la carte ? (choix du maitre dans la salle d'attente) */
+  const demandeNiveau = (cfg, manche) => !!manche && !!manche.niveau && !!((cfg || {}).niveaux || {})[manche.id];
 
   /* ---------- score ---------- */
-  const BAREME = { precision: 1000, vitesse: 200 };
+  const BAREME = { precision: 1000, vitesse: 200, niveau: 300 };
   function points({ jeuOk, d, echelle, reste, bareme }) {
     const b = bareme || BAREME;
     if (!jeuOk) return { pts: 0, acc: 0, base: 0, bonus: 0 };
@@ -265,5 +270,5 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { carteDe, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();

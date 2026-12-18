@@ -1,7 +1,7 @@
 [
   {"id":"gta","nom":"GTA","carte":null,"echelle":0.15},
   {"id":"cod-mw3","nom":"Call of Duty MW3","carte":"medias/carte-cod-mw3.jpg","echelle":0.15},
-  {"id":"cod-bo2","nom":"Call of Duty Black Ops 2","carte":"medias/carte-cod-bo2.jpg","echelle":0.15},
+  {"id":"cod-bo2","nom":"Call of Duty Black Ops 2","carte":null,"echelle":0.15,"niveaux":[{"id":"aftermath","nom":"Aftermath"},{"id":"cargo","nom":"Cargo","carte":"medias/carte-cod-bo2-cargo.jpg"},{"id":"carrier","nom":"Carrier"},{"id":"cove","nom":"Cove"},{"id":"detour","nom":"Detour"},{"id":"dig","nom":"Dig"},{"id":"downhill","nom":"Downhill"},{"id":"drone","nom":"Drone"},{"id":"encore","nom":"Encore"},{"id":"express","nom":"Express"},{"id":"frost","nom":"Frost"},{"id":"grind","nom":"Grind"},{"id":"hijacked","nom":"Hijacked"},{"id":"hydro","nom":"Hydro"},{"id":"magma","nom":"Magma"},{"id":"meltdown","nom":"Meltdown"},{"id":"mirage","nom":"Mirage"},{"id":"nuketown","nom":"Nuketown","carte":"medias/carte-cod-bo2.jpg"},{"id":"overflow","nom":"Overflow"},{"id":"plaza","nom":"Plaza"},{"id":"pod","nom":"Pod"},{"id":"raid","nom":"Raid"},{"id":"rush","nom":"Rush"},{"id":"slums","nom":"Slums"},{"id":"standoff","nom":"Standoff"},{"id":"studio","nom":"Studio"},{"id":"takeoff","nom":"Takeoff"},{"id":"turbine","nom":"Turbine"},{"id":"uplink","nom":"Uplink"},{"id":"vertigo","nom":"Vertigo"},{"id":"yemen","nom":"Yemen"}]},
   {"id":"cod-zombies","nom":"Call of Duty Zombies","carte":null,"echelle":0.15},
   {"id":"jak","nom":"Jak and Daxter","carte":null,"echelle":0.15},
   {"id":"ratchet","nom":"Ratchet & Clank","carte":null,"echelle":0.15},
