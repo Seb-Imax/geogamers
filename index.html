@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GeoGamers</title><link rel="stylesheet" href="jeu.css"></head>
+<body><div class="fond"></div>
+<main class="page">
+  <div class="logo">Soirée du jour de l'an</div>
+  <h1 class="titre">GeoGamers</h1>
+  <p class="dim" style="margin:0">Retrouve le jeu vidéo à partir d'une vue 360°, puis place-le sur sa carte.</p>
+
+  <form id="rejoindre" class="carte-ui" style="display:grid;gap:10px">
+    <h2>Rejoindre une partie</h2>
+    <input type="text" id="code" placeholder="Code (4 lettres)" maxlength="4" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.3em;text-align:center">
+    <input type="text" id="nom" placeholder="Ton pseudo" maxlength="12" autocomplete="off">
+    <button class="btn primaire" type="submit">Rejoindre</button>
+    <div id="err" class="dim" style="color:var(--mal)" hidden></div>
+  </form>
+
+  <div class="carte-ui" style="display:grid;gap:10px">
+    <h2>Maître du jeu</h2>
+    <a class="btn primaire" id="lien-maitre" style="text-decoration:none;text-align:center">Lancer une partie</a>
+    <a class="btn" id="lien-prep" style="text-decoration:none;text-align:center">Préparer les manches</a>
+  </div>
+</main>
+<script src="fb.js"></script><script src="commun.js"></script>
+<script>
+const {$,lien}=GEO;
+$('#lien-maitre').href=lien('maitre.html'); $('#lien-prep').href=lien('preparer.html');
+const p=new URLSearchParams(location.search);
+$('#code').value=(p.get('code')||'').toUpperCase();
+try{$('#nom').value=localStorage.getItem('geo_nom')||''}catch{}
+$('#rejoindre').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const code=$('#code').value.trim().toUpperCase(), nom=$('#nom').value.trim().slice(0,12), err=$('#err');
+  err.hidden=true;
+  if(code.length!==4||!nom){err.textContent='Il faut le code à 4 lettres et un pseudo.';err.hidden=false;return}
+  try{
+    const etat=await FB.lire('parties/'+code+'/etat');
+    if(!etat){err.textContent='Aucune partie avec ce code. Vérifie les lettres.';err.hidden=false;return}
+  }catch(x){err.textContent='Connexion impossible. Es-tu bien connecté à Internet ?';err.hidden=false;return}
+  try{localStorage.setItem('geo_nom',nom)}catch{}
+  location.href=lien('joueur.html',{code,nom});
+});
+</script></body></html>

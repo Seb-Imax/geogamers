@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>GeoGamers - Joueur</title><link rel="stylesheet" href="jeu.css"></head>
+<body><div class="fond"></div>
+
+<section id="v-attente" class="page" hidden>
+  <div class="logo">GeoGamers</div>
+  <h1 class="titre">En attente du maître du jeu…</h1>
+  <div class="carte-ui"><div class="dim">Partie</div><div class="code" id="a-code"></div></div>
+  <div class="carte-ui"><div class="dim" style="margin-bottom:8px">Joueurs connectés</div><div class="joueurs-liste" id="a-joueurs"></div></div>
+</section>
+
+<section id="v-jeu" hidden>
+  <div class="scene"><canvas id="canvas"></canvas></div>
+  <div class="hud-classement" id="hud-classement"></div>
+  <div class="barre-bas"><div class="etat" id="etat"></div><button class="btn primaire" id="btn-repondre">Répondre</button></div>
+</section>
+
+<section id="v-resultat" class="resultat" hidden>
+  <div class="bandeau">
+    <div class="dim" id="r-jeu"></div>
+    <div class="gros" id="r-pts"></div>
+    <div class="dim" id="r-detail"></div>
+  </div>
+  <div class="zone-carte" id="r-carte"></div>
+  <div id="r-classement"></div>
+  <div class="dim" style="text-align:center">En attente de la manche suivante…</div>
+</section>
+
+<section id="v-fin" class="page" hidden>
+  <div class="logo">Partie terminée</div>
+  <h1 class="titre">Classement final</h1>
+  <div class="podium" id="f-podium"></div>
+</section>
+
+<div class="cadre-cube"><div id="cube"></div></div>
+<div id="feuille" class="feuille" hidden></div>
+
+<script src="fb.js"></script><script src="commun.js"></script><script src="joueur.js"></script>
+</body></html>

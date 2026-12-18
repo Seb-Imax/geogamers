@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>GeoGamers - Préparer les manches</title><link rel="stylesheet" href="jeu.css">
+<style>
+.prep{position:fixed;inset:0;display:flex;flex-direction:column;gap:8px;padding:10px}
+.prep .haut{display:flex;gap:8px;align-items:center}
+.prep select{flex:1;min-width:0;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+.prep .moitie{flex:1;min-height:0;position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line)}
+.prep canvas{position:absolute;inset:0;width:100%;height:100%}
+.prep .carte{border:0;border-radius:0}
+#p-info{font-weight:700;text-align:center;min-height:1.4em}
+</style></head>
+<body><div class="fond"></div>
+<div class="prep">
+  <div class="haut"><a class="btn petit" id="retour" style="text-decoration:none">←</a><select id="p-manche"></select></div>
+  <div class="moitie"><canvas id="canvas"></canvas></div>
+  <div id="p-info" class="dim">Regarde la vue 360°, puis touche sur la carte l'endroit exact.</div>
+  <div class="moitie" id="p-carte"></div>
+  <button class="btn primaire" id="p-enreg" disabled>Enregistrer la bonne réponse</button>
+</div>
+<script src="fb.js"></script><script src="commun.js"></script>
+<script>
+(async function(){
+  const {$,h,lien}=GEO; $('#retour').href=lien('index.html');
+  const [jeux,manches]=await Promise.all([GEO.lireJSON('jeux.json'),GEO.lireJSON('manches.json')]);
+  let solutions={}; try{solutions=(await FB.lire('solutions'))||{}}catch{ $('#p-info').textContent='Connexion impossible.' }
+  const pano=GEO.Pano($('#canvas'));
+  const sel=$('#p-manche'); let courant=null, pt=null, carte=null;
+  const nomJeu=m=>(jeux.find(j=>j.id===m.jeu)||{}).nom||m.jeu;
+  function liste(){ sel.textContent=''; manches.forEach(m=>sel.append(h('option',{value:m.id},(solutions[m.id]?'✔ ':'• ')+(m.titre||nomJeu(m))))); }
+  async function choisir(id){
+    courant=manches.find(m=>m.id===id); pt=solutions[id]||null; $('#p-enreg').disabled=true;
+    if(pano) pano.charger(courant.pano);
+    const jeu=jeux.find(j=>j.id===courant.jeu)||{}, zone=$('#p-carte'); zone.textContent='';
+    if(!jeu.carte){ zone.append(h('div',{class:'sans-carte'},'Ce jeu n\'a pas encore de carte (jeux.json).')); carte=null; return }
+    carte=GEO.Carte(zone); await carte.image(jeu.carte);
+    const maj=()=>carte.marques(pt?[{x:pt.x,y:pt.y,couleur:'#3be37a',type:'cible'}]:[]);
+    maj(); carte.surTouche(p=>{pt=p;maj();$('#p-enreg').disabled=false;$('#p-info').textContent='Position choisie : à enregistrer.'});
+    $('#p-info').textContent=pt?'Une réponse est déjà enregistrée (carré vert). Touche pour la changer.':'Touche la carte à l\'endroit exact.';
+  }
+  sel.addEventListener('change',()=>choisir(sel.value));
+  $('#p-enreg').addEventListener('click',async()=>{
+    try{ await FB.ecrire('solutions/'+courant.id,{x:pt.x,y:pt.y}); solutions[courant.id]={x:pt.x,y:pt.y}; liste(); sel.value=courant.id; $('#p-enreg').disabled=true; $('#p-info').textContent='Enregistré ✔'; }
+    catch{ $('#p-info').textContent='Échec de l\'enregistrement, réessaie.' }
+  });
+  liste(); if(manches.length) choisir(manches[0].id);
+})();
+</script></body></html>

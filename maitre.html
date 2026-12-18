@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>GeoGamers - Maître du jeu</title><link rel="stylesheet" href="jeu.css"></head>
+<body><div class="fond"></div>
+
+<section id="v-debut" class="page" hidden>
+  <div class="logo">Maître du jeu</div>
+  <h1 class="titre">Nouvelle partie</h1>
+  <button class="btn primaire" id="btn-creer">Créer une partie</button>
+  <a class="btn" id="lien-prep" style="text-decoration:none;text-align:center">Préparer les manches</a>
+</section>
+
+<section id="v-lobby" class="page" hidden style="max-width:720px">
+  <div class="logo">Maître du jeu</div>
+  <div class="carte-ui"><div class="dim">Code de la partie</div><div class="code" id="l-code"></div>
+    <div class="dim" style="text-align:center;word-break:break-all" id="l-lien"></div>
+    <div style="display:flex;gap:8px;justify-content:center;margin-top:8px"><button class="btn petit" id="btn-copier">Copier le lien</button></div></div>
+  <div class="carte-ui"><div class="dim" style="margin-bottom:8px">Joueurs (<span id="l-nb">0</span>)</div><div class="joueurs-liste" id="l-joueurs"></div></div>
+  <div class="carte-ui" style="display:grid;gap:12px">
+    <div class="ligne-reglage"><span style="min-width:120px">Durée par manche</span><input type="range" id="l-duree" min="20" max="180" step="5"><b id="l-duree-v" style="min-width:56px;text-align:right"></b></div>
+    <div class="dim">Manches à jouer</div>
+    <div id="l-manches" style="display:grid;gap:6px"></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="l-melange"> Mélanger l'ordre</label>
+  </div>
+  <div id="l-avert" class="dim" style="color:var(--mal)" hidden></div>
+  <button class="btn primaire" id="btn-lancer">Lancer la partie</button>
+</section>
+
+<section id="v-jeu" hidden>
+  <div class="scene"><canvas id="canvas"></canvas></div>
+  <div class="hud-classement" id="hud-classement"></div>
+  <div class="barre-bas"><div class="etat" id="etat"></div>
+    <button class="btn" id="btn-plus">+15 s</button><button class="btn primaire" id="btn-reveler">Révéler</button></div>
+</section>
+
+<section id="v-resultat" class="resultat duo" hidden>
+  <div class="res-gauche">
+    <div class="bandeau"><div class="dim" id="r-num"></div><div class="gros" id="r-jeu"></div></div>
+    <div class="zone-carte" id="r-carte"></div>
+  </div>
+  <div class="res-droite">
+    <div class="classement" id="r-classement"></div>
+    <table class="det" id="r-det"></table>
+    <button class="btn primaire" id="btn-suivante">Manche suivante</button>
+  </div>
+</section>
+
+<section id="v-fin" class="page" hidden>
+  <div class="logo">Partie terminée</div>
+  <h1 class="titre">Classement final</h1>
+  <div class="podium" id="f-podium"></div>
+  <button class="btn primaire" id="btn-nouvelle">Nouvelle partie</button>
+</section>
+
+<div class="cadre-cube"><div id="cube"></div></div>
+<script src="fb.js"></script><script src="commun.js"></script><script src="maitre.js"></script>
+</body></html>
