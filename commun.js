@@ -27,7 +27,7 @@ window.GEO = (function () {
   const aleaId = () => Math.random().toString(36).slice(2, 10);
   const COULEURS = ["#ff4fa3", "#4fd1ff", "#ffd24f", "#7dff6b", "#b48cff", "#ff8a4f", "#4fffd0", "#ff6b6b"];
 
-  const lireJSON = async (u) => { const r = await fetch(u); if (!r.ok) throw new Error(u + " " + r.status); return r.json(); };
+  const lireJSON = async (u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(u + " " + r.status); return r.json(); };
   const valeurs = (o) => Object.entries(o || {}).map(([id, v]) => Object.assign({ id }, v));
 
   function charger(url) {
