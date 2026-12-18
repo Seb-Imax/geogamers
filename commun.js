@@ -54,7 +54,7 @@ window.GEO = (function () {
     gl.attachShader(pr, sh(gl.VERTEX_SHADER, "attribute vec2 p;varying vec2 q;void main(){q=p;gl_Position=vec4(p,0,1);}"));
     gl.attachShader(pr, sh(gl.FRAGMENT_SHADER,
       "precision highp float;varying vec2 q;uniform sampler2D s;uniform float y,x,a,f;" +
-      "void main(){vec3 d=normalize(vec3(-q.x*a*f,q.y*f,1.));" +
+      "void main(){vec3 d=normalize(vec3(q.x*a*f,q.y*f,1.));" +
       "d=vec3(d.x,d.y*cos(x)+d.z*sin(x),d.z*cos(x)-d.y*sin(x));" +
       "d=vec3(d.x*cos(y)+d.z*sin(y),d.y,d.z*cos(y)-d.x*sin(y));" +
       "gl_FragColor=texture2D(s,vec2(fract(atan(d.x,d.z)/6.2831853+.5),.5-asin(d.y)/3.14159265));}"));
@@ -104,7 +104,7 @@ window.GEO = (function () {
       const p = pts.get(e.pointerId); if (!p) return;
       if (pts.size === 1) {
         const k = 2 * fov / canvas.clientHeight;
-        yaw += (e.clientX - p.x) * k;
+        yaw -= (e.clientX - p.x) * k;
         pitch = Math.max(-1.5, Math.min(1.5, pitch + (e.clientY - p.y) * k));
       }
       p.x = e.clientX; p.y = e.clientY;
