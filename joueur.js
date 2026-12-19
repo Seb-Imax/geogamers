@@ -46,7 +46,7 @@
   const hud = GEO.Classement($("#hud-classement"));
   const clRes = GEO.Classement($("#r-classement"));
 
-  let partie = {}, idxCourant = -1, brouillon = { jeu: null, niveau: null, aide: false, x: null, y: null }, envoye = false, carteRes = null, resAffiche = -1;
+  let partie = {}, vuDansLaPartie = false, idxCourant = -1, brouillon = { jeu: null, niveau: null, aide: false, x: null, y: null }, envoye = false, carteRes = null, resAffiche = -1;
   const NB_ESSAIS = 3, NB_ESSAIS_CARTE = 3;   // 3 essais pour le jeu, 3 pour la carte ecrite (1 seul avec les propositions)
   const essaisVides = () => ({ n: 0, ok: false, perdu: false, texte: null, jeuId: null });
   const carteVide = () => ({ n: 0, ok: false, perdu: false, aide: false, texte: null, id: null });
@@ -56,6 +56,8 @@
   function rendre() {
     const etat = partie.etat || { phase: "lobby" };
     const joueurs = partie.joueurs || {};
+    if (joueurs[jid]) vuDansLaPartie = true;
+    else if (vuDansLaPartie) return retireDeLaPartie();
     hud.rendre(joueurs, jid);
     cube.cacher(etat.phase !== "manche");
     if (etat.phase === "lobby") {
@@ -298,6 +300,16 @@
     const vv = window.visualViewport;
     const maj = () => document.documentElement.style.setProperty("--kb", Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + "px");
     vv.addEventListener("resize", maj); vv.addEventListener("scroll", maj); maj();
+  }
+
+  /* le maitre du jeu m'a retire de la partie */
+  function retireDeLaPartie() {
+    try { localStorage.removeItem("geo_jid_" + code); } catch { }
+    document.body.textContent = "";
+    document.body.append(h("div", { class: "page" },
+      h("h1", { class: "titre" }, "Tu as \u00e9t\u00e9 retir\u00e9 de la partie"),
+      h("p", { class: "dim", style: "text-align:center" }, "Le ma\u00eetre du jeu t'a sorti de la liste des joueurs."),
+      h("a", { class: "btn primaire", href: lien("index.html", { code }), style: "text-align:center;text-decoration:none" }, "Revenir \u00e0 l'accueil")));
   }
 
   /* ---------- ecoute en direct ---------- */

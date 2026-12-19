@@ -92,7 +92,7 @@
       montrer("lobby"); if (!lobbyPret) construireReglages();
       $("#l-code").textContent = code; $("#l-lien").textContent = lienJoueurs();
       const l = $("#l-joueurs"); l.textContent = ""; const arr = valeurs(joueurs); $("#l-nb").textContent = arr.length;
-      arr.forEach((j) => l.append(h("span", { class: "puce", style: "--c:" + GEO.COULEURS[(j.couleur || 0) % GEO.COULEURS.length] }, j.nom)));
+      arr.forEach((j) => l.append(puceJoueur(j)));
     } else if (etat.phase === "manche") {
       montrer("jeu");
       if (idxCourant !== etat.idx) {
@@ -108,6 +108,37 @@
       valeurs(joueurs).sort((a, b) => (b.total || 0) - (a.total || 0)).forEach((j, i) =>
         pod.append(h("div", { class: "rang" }, h("span", { class: "n" }, i === 0 ? "🏆" : String(i + 1)), h("span", {}, j.nom), h("span", { class: "pts" }, String(j.total || 0)))));
     }
+  }
+
+  /* ---------- retirer un joueur de la partie (depuis la salle d'attente) ---------- */
+  let aRetirer = null, minuteurRetrait = null;
+  function demanderRetrait(id) {
+    clearTimeout(minuteurRetrait);
+    aRetirer = id;
+    minuteurRetrait = setTimeout(() => { aRetirer = null; rendre(); }, 5000);   // la demande s'annule toute seule
+    rendre();
+  }
+  function annulerRetrait() { clearTimeout(minuteurRetrait); aRetirer = null; rendre(); }
+  async function retirer(j) {
+    clearTimeout(minuteurRetrait); aRetirer = null;
+    try {
+      await FB.ecrire(racine() + "/joueurs/" + j.id, null);
+      for (const n of ["reponses", "essais"]) {          // on efface aussi ce qu'il avait envoye
+        const tout = (await FB.lire(racine() + "/" + n)) || {};
+        for (const m of Object.keys(tout)) if (tout[m] && tout[m][j.id]) await FB.ecrire(racine() + "/" + n + "/" + m + "/" + j.id, null);
+      }
+    } catch { }
+    rendre();
+  }
+  function puceJoueur(j) {
+    const couleur = "--c:" + GEO.COULEURS[(j.couleur || 0) % GEO.COULEURS.length];
+    if (aRetirer === j.id) {
+      return h("span", { class: "puce confirme", style: couleur }, "Retirer " + j.nom + " ?",
+        h("button", { class: "croix oui", type: "button", title: "Confirmer", onclick: () => retirer(j) }, "\u2714"),
+        h("button", { class: "croix", type: "button", title: "Annuler", onclick: annulerRetrait }, "\u2715"));
+    }
+    return h("span", { class: "puce", style: couleur }, j.nom,
+      h("button", { class: "croix", type: "button", title: "Retirer " + j.nom, onclick: () => demanderRetrait(j.id) }, "\u2715"));
   }
 
   /* ---------- boucle : decompte, revelation automatique ---------- */
