@@ -60,6 +60,33 @@ window.GEO = (function () {
     return prev[b.length];
   }
   const tolerance = (n) => (n <= 4 ? 0 : n <= 8 ? 1 : n <= 14 ? 2 : 3);
+  /** trouverNiveau(texte, niveaux) -> id de la carte reconnue, ou null */
+  const toleranceCarte = (n) => (n <= 3 ? 0 : n <= 7 ? 1 : n <= 12 ? 2 : 3);   // noms de cartes souvent courts
+  function trouverNiveau(texte, niveaux) {
+    const t = net(texte); if (!t) return null;
+    let best = null;
+    for (const n of niveaux || []) for (const a of [n.nom].concat(n.alias || [])) {
+      const k = net(a); if (!k) continue;
+      const d = lev(t, k);
+      if (d <= toleranceCarte(k.length) && (!best || d < best.d)) best = { id: n.id, d };
+    }
+    return best ? best.id : null;
+  }
+  /** 6 propositions tirees au sort mais identiques pour tous : la bonne + des leurres */
+  function propositions(graine, niveaux, bonId, combien) {
+    const liste = (niveaux || []).slice(); combien = combien || 6;
+    if (liste.length <= combien) return melanger(liste, graine);
+    const bon = liste.find((n) => n.id === bonId);
+    const autres = melanger(liste.filter((n) => n.id !== bonId), graine).slice(0, combien - (bon ? 1 : 0));
+    return melanger(bon ? [bon].concat(autres) : autres, graine + "x");
+  }
+  function melanger(t, graine) {
+    let h = 2166136261; for (const c of String(graine)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+    const a = t.slice();
+    for (let i = a.length - 1; i > 0; i--) { h = (Math.imul(h, 48271) + 11) >>> 0; const k = h % (i + 1); [a[i], a[k]] = [a[k], a[i]]; }
+    return a;
+  }
+
   /** trouverJeu(texte, jeux) -> { id } | { famille: true } (ex. "call of duty" seul : titre a preciser) | { id: null } */
   function trouverJeu(texte, jeux) {
     const t = net(texte); if (!t) return { id: null };
@@ -75,6 +102,7 @@ window.GEO = (function () {
 
   /* ---------- score ---------- */
   const BAREME = { precision: 1000, vitesse: 200, niveau: 300 };
+  const ptsNiveauPour = (aide, b) => Math.round(((b || BAREME).niveau) * (aide ? 0.5 : 1));
   function points({ jeuOk, d, echelle, reste, bareme }) {
     const b = bareme || BAREME;
     if (!jeuOk) return { pts: 0, acc: 0, base: 0, bonus: 0 };
@@ -296,5 +324,5 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { trouverJeu, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
