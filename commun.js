@@ -101,7 +101,7 @@ window.GEO = (function () {
   }
 
   /* ---------- score ---------- */
-  const BAREME = { precision: 1000, vitesse: 200, niveau: 300 };
+  const BAREME = { precision: 1000, vitesse: 200, jeu: 300, niveau: 300 };
   const ptsNiveauPour = (aide, b) => Math.round(((b || BAREME).niveau) * (aide ? 0.5 : 1));
   function points({ jeuOk, d, echelle, reste, bareme }) {
     const b = bareme || BAREME;
