@@ -194,7 +194,7 @@
     const carteJ = GEO.carteDe(jeu, manches.find((x) => x.id === (partie.config.ordre || [])[idx])).carte;
     const niv = GEO.niveauDe(jeu, manches.find((x) => x.id === (partie.config.ordre || [])[idx]));
     $("#r-num").textContent = "Manche " + (idx + 1) + " / " + n; $("#r-jeu").textContent = jeu.nom + (niv ? " – " + niv.nom : "");
-    GEO.vignette($("#r-img"), jeu, niv);
+    GEO.vignette($("#r-img"), jeu, niv, manche);
     $("#btn-suivante").textContent = idx + 1 < n ? "Manche suivante" : "Voir le podium";
     clRes.rendre(partie.joueurs);
     const det = $("#r-det"); det.textContent = "";

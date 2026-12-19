@@ -278,7 +278,8 @@ window.GEO = (function () {
   }
 
   /* ---------- vignette de resultat : jaquette du jeu + vue de la map ---------- */
-  function vignette(hote, jeu, niv) {
+  function vignette(hote, jeu, niv, manche) {
+    if (manche && manche.image) niv = { nom: manche.titre || "", image: manche.image };
     if (!hote) return;
     hote.textContent = "";
     jeu = jeu || {}; niv = niv || null;

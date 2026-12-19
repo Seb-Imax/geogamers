@@ -271,7 +271,7 @@
     const carteJ = GEO.carteDe(jeu, mc).carte;
     const moi = (res.details || {})[jid] || {};
     $("#r-jeu").textContent = "C'était : " + jeu.nom + (niv ? " – " + niv.nom : "");
-    GEO.vignette($("#r-img"), jeu, niv);
+    GEO.vignette($("#r-img"), jeu, niv, mc);
     const pts = $("#r-pts"); pts.textContent = "+" + (moi.pts || 0); pts.classList.toggle("zero", !moi.pts);
     let d = "";
     if (!moi.repondu) d = "Pas de réponse envoyée.";
