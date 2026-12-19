@@ -19,7 +19,7 @@
   const cube = GEO.Cube($("#cube"));
   const hud = GEO.Classement($("#hud-classement"));
   const clRes = GEO.Classement($("#r-classement"));
-  let partie = {}, arret = null, idxCourant = -1, reveleEn = -1, lobbyPret = false, carteRes = null, resAffiche = -1;
+  let testSolo = false, partie = {}, arret = null, idxCourant = -1, reveleEn = -1, lobbyPret = false, carteRes = null, resAffiche = -1;
   let duree = 60, selection = new Set(), avecNiveau = new Set(), melange = false;
 
   /* ---------- demarrage / reprise ---------- */
@@ -70,7 +70,11 @@
     const av = $("#l-avert"); av.hidden = true;
     let ordre = manches.filter((m) => selection.has(m.id)).map((m) => m.id);
     if (!ordre.length) { av.textContent = "Choisis au moins une manche."; av.hidden = false; return; }
-    if (!valeurs(partie.joueurs).length) { av.textContent = "Aucun joueur n'est encore connecté."; av.hidden = false; return; }
+    if (!valeurs(partie.joueurs).length && !testSolo) {   // partie de test : on previent une fois, puis on laisse lancer
+      testSolo = true;
+      av.textContent = "Aucun joueur n'est connecté. Reclique sur « Lancer la partie » pour jouer seul, en test.";
+      av.hidden = false; return;
+    }
     if (melange) ordre.sort(() => Math.random() - 0.5);
     try { const niveaux = {}; ordre.forEach((id) => { if (avecNiveau.has(id)) niveaux[id] = true; });
       await FB.ecrire(racine() + "/config", { duree, ordre, niveaux }); await lancerManche(0, duree); }
@@ -92,6 +96,7 @@
       montrer("lobby"); if (!lobbyPret) construireReglages();
       $("#l-code").textContent = code; $("#l-lien").textContent = lienJoueurs();
       const l = $("#l-joueurs"); l.textContent = ""; const arr = valeurs(joueurs); $("#l-nb").textContent = arr.length;
+      if (arr.length) { testSolo = false; $("#l-avert").hidden = true; }
       arr.forEach((j) => l.append(puceJoueur(j)));
     } else if (etat.phase === "manche") {
       montrer("jeu");
@@ -191,10 +196,11 @@
   async function rendreResultat(idx) {
     const res = (partie.resultats || {})[cle(idx)]; if (!res) return;
     const n = (partie.config.ordre || []).length, jeu = jeux.find((j) => j.id === res.jeu) || { nom: "?" };
-    const carteJ = GEO.carteDe(jeu, manches.find((x) => x.id === (partie.config.ordre || [])[idx])).carte;
-    const niv = GEO.niveauDe(jeu, manches.find((x) => x.id === (partie.config.ordre || [])[idx]));
+    const mc = manches.find((x) => x.id === (partie.config.ordre || [])[idx]);
+    const carteJ = GEO.carteDe(jeu, mc).carte;
+    const niv = GEO.niveauDe(jeu, mc);
     $("#r-num").textContent = "Manche " + (idx + 1) + " / " + n; $("#r-jeu").textContent = jeu.nom + (niv ? " – " + niv.nom : "");
-    GEO.vignette($("#r-img"), jeu, niv, manche);
+    GEO.vignette($("#r-img"), jeu, niv, mc);
     $("#btn-suivante").textContent = idx + 1 < n ? "Manche suivante" : "Voir le podium";
     clRes.rendre(partie.joueurs);
     const det = $("#r-det"); det.textContent = "";
