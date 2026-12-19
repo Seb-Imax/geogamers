@@ -1,4 +1,4 @@
-:root{--bg:#0b0d1c;--bg2:#14183a;--card:#161a3b;--line:#2c3270;--fg:#eef0ff;--dim:#9aa1d4;--rose:#ff4fa3;--cyan:#4fd1ff;--ok:#3be37a;--mal:#ff6b6b;--demi:32px;color-scheme:dark}
+:root{--bg:#0b0d1c;--bg2:#14183a;--card:#161a3b;--line:#2c3270;--fg:#eef0ff;--dim:#9aa1d4;--rose:#ff4fa3;--cyan:#4fd1ff;--ok:#3be37a;--mal:#ff6b6b;--cote:64px;--demi:32px;color-scheme:dark}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 body{overflow:hidden}
@@ -28,9 +28,9 @@ input[type=text]:focus{border-color:var(--cyan)}
 /* ===== plein ecran de jeu ===== */
 .scene{position:fixed;inset:0}
 .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.cube-hote{position:fixed;top:18px;left:50%;margin-left:-32px;width:64px;height:64px;perspective:420px;pointer-events:none;z-index:6}
-.cube{position:relative;width:64px;height:64px;transform-style:preserve-3d;animation:tourne 8s linear infinite}
-.cube b{position:absolute;inset:0;display:grid;place-items:center;font-size:30px;background:#1b1e55e6;border:2px solid var(--rose);box-shadow:0 0 14px var(--rose) inset}
+.cube-hote{position:fixed;top:10px;right:10px;width:var(--cote);height:var(--cote);perspective:420px;pointer-events:none;z-index:40}
+.cube{position:relative;width:var(--cote);height:var(--cote);transform-style:preserve-3d;animation:tourne 8s linear infinite}
+.cube b{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cote) * .46);background:#1b1e55e6;border:2px solid var(--rose);box-shadow:0 0 14px var(--rose) inset}
 .cube-hote.urgent b{border-color:var(--mal);box-shadow:0 0 16px var(--mal) inset;color:#ffd0d0}
 @keyframes tourne{from{transform:rotateX(-18deg) rotateY(0)}to{transform:rotateX(-18deg) rotateY(360deg)}}
 .classement{font-size:12px;font-weight:800;text-transform:uppercase;text-shadow:0 1px 3px #000}
@@ -67,17 +67,22 @@ input[type=text]:focus{border-color:var(--cyan)}
 .zoomb{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:2}
 .zoomb button{width:40px;height:40px;border-radius:10px;background:#0b0d1cdd;border:1px solid var(--cyan);font-size:22px;font-weight:700}
 
+@media (max-width:560px){:root{--cote:48px;--demi:24px}}
+
 /* ===== feuille de reponse ===== */
 .feuille{position:fixed;inset:0;z-index:20;background:var(--bg);display:flex;flex-direction:column;padding:14px 12px 12px;gap:10px}
-.feuille .tete-f{display:flex;align-items:center;gap:10px;min-height:44px}
+.feuille .tete-f{display:flex;align-items:center;gap:10px;min-height:44px;padding-right:calc(var(--cote) + 26px)}
 .feuille .tete-f h2{font-size:18px;flex:1}
 .liste-jeux{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;align-content:start}
 .liste-jeux button{text-align:left;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;font-weight:700;min-height:48px}
 .liste-jeux button:active{border-color:var(--rose)}
 .zone-carte{flex:1;min-height:0}
 .sans-carte{flex:1;display:grid;place-items:center;text-align:center;color:var(--dim);padding:20px}
-.cadre-cube{position:fixed;top:0;left:0;right:0;height:0}
-.toast{position:fixed;left:50%;top:90px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);border-radius:10px;padding:8px 14px;z-index:50;font-weight:700}
+.cadre-cube{position:fixed;top:0;left:0;right:0;height:0;z-index:40}  /* position:fixed cree un contexte d empilement : sans z-index ici, la feuille passerait devant le chrono */
+.toast{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);border-radius:10px;padding:8px 14px;z-index:50;font-weight:700}
+
+.img-jeu{display:block;margin:0 auto 6px;max-height:120px;max-width:min(260px,70vw);border-radius:12px;border:1px solid var(--line);box-shadow:0 6px 20px #0008}
+.resultat.duo .img-jeu{max-height:150px}
 
 /* ===== resultat / podium ===== */
 .resultat{position:fixed;inset:0;display:flex;flex-direction:column;padding:16px 12px 12px;gap:10px;z-index:4;background:var(--bg)}

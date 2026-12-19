@@ -231,8 +231,11 @@
           champ, h("button", { class: "btn primaire", type: "submit" }, "Valider")));
         if (msgCarte) f.append(h("div", { class: "fb-jeu " + msgCarte.c }, msgCarte.t));
         f.append(h("div", { class: "dim", style: "text-align:center" }, "Tu ne connais pas le nom exact ?"),
-          h("button", { class: "btn", type: "button", onclick: () => { ec.aide = true; msgCarte = null; rendreFeuille(); } },
-            "Voir 6 propositions (+" + moitie + ", un seul essai)"));
+          h("button", { class: "btn", type: "button", onclick: () => {
+            ec.aide = true; msgCarte = null;
+            sauverEssais(idxCourant);   // enregistre tout de suite : revenir a l'accueil ne rend pas les points pleins
+            rendreFeuille();
+          } }, "Voir 6 propositions (+" + moitie + ", un seul essai)"));
         setTimeout(() => champ.focus(), 50);
       } else {
         f.append(h("div", { class: "dim", style: "text-align:center" }, "6 propositions : +" + moitie + ", et un seul essai. Choisis bien."));
@@ -266,6 +269,7 @@
     const carteJ = GEO.carteDe(jeu, mc).carte;
     const moi = (res.details || {})[jid] || {};
     $("#r-jeu").textContent = "C'était : " + jeu.nom + (niv ? " – " + niv.nom : "");
+    montrerImage($("#r-img"), jeu);
     const pts = $("#r-pts"); pts.textContent = "+" + (moi.pts || 0); pts.classList.toggle("zero", !moi.pts);
     let d = "";
     if (!moi.repondu) d = "Pas de réponse envoyée.";
@@ -294,6 +298,12 @@
     const vv = window.visualViewport;
     const maj = () => document.documentElement.style.setProperty("--kb", Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + "px");
     vv.addEventListener("resize", maj); vv.addEventListener("scroll", maj); maj();
+  }
+
+  function montrerImage(hote, jeu) {
+    if (!hote) return;
+    hote.textContent = "";
+    if (jeu && jeu.image) hote.append(h("img", { class: "img-jeu", src: jeu.image, alt: jeu.nom }));
   }
 
   /* ---------- ecoute en direct ---------- */
