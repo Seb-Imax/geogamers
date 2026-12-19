@@ -9,5 +9,6 @@
   {"id":"cod-bo2-3","jeu":"cod-bo2","pano":"medias/pano-cod-bo2-3.jpg","titre":"Call of Duty Black Ops 2 - Hijacked","niveau":"hijacked"},
   {"id":"cod-bo2-4","jeu":"cod-bo2","pano":"medias/pano-cod-bo2-4.jpg","titre":"Call of Duty Black Ops 2 - TranZit (Town Center)","niveau":"tranzit"},
   {"id":"gta-1","jeu":"gta","pano":"medias/pano-gta-1.jpg","titre":"GTA 5 - Observatoire de Vinewood","image":"medias/vue-gta-observatoire.jpg"},
-  {"id":"gta-2","jeu":"gta","pano":"medias/pano-gta-2.jpg","titre":"GTA 5 - Scierie de Paleto Forest","image":"medias/vue-gta-scierie.jpg"}
+  {"id":"gta-2","jeu":"gta","pano":"medias/pano-gta-2.jpg","titre":"GTA 5 - Scierie de Paleto Forest","image":"medias/vue-gta-scierie.jpg"},
+  {"id":"gta-3","jeu":"gta","pano":"medias/pano-gta-3.jpg","titre":"GTA 5 - Les cuves peintes","image":"medias/vue-gta-cuves.jpg"}
 ]
