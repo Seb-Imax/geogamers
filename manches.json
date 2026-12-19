@@ -2,5 +2,6 @@
   {"id":"minecraft-1","jeu":"minecraft","pano":"medias/pano-minecraft-2.jpg","titre":"Minecraft - premiere vue"},
   {"id":"cod-mw3-1","jeu":"cod-mw3","pano":"medias/pano-cod-mw3-1.jpg","titre":"Call of Duty MW3 - Seatown","niveau":"seatown"},
   {"id":"cod-bo2-1","jeu":"cod-bo2","pano":"medias/pano-cod-bo2-1.jpg","titre":"Call of Duty Black Ops 2 - Nuketown","niveau":"nuketown"},
-  {"id":"cod-bo2-2","jeu":"cod-bo2","pano":"medias/pano-cod-bo2-2.jpg","titre":"Call of Duty Black Ops 2 - Cargo","niveau":"cargo"}
+  {"id":"cod-bo2-2","jeu":"cod-bo2","pano":"medias/pano-cod-bo2-2.jpg","titre":"Call of Duty Black Ops 2 - Cargo","niveau":"cargo"},
+  {"id":"cod-mw3-2","jeu":"cod-mw3","pano":"medias/pano-cod-mw3-2.jpg","titre":"Call of Duty MW3 - Hardhat","niveau":"hardhat"}
 ]
