@@ -147,7 +147,7 @@
           pts = GEO.points({ jeuOk, d, echelle: cj.echelle, reste: (etat.fin - r.t) / dureeMs }).pts;
         }
         const ptsJeu = jeuOk ? GEO.BAREME.jeu : 0, ptsNiveau = niveauOk ? GEO.ptsNiveauPour(!!r.aide) : 0;
-        details[j.id] = { pts: pts + ptsJeu + ptsNiveau, ptsJeu, ptsNiveau, d, place: emplacementOk && aPlace, x: aPlace ? r.x : null, y: aPlace ? r.y : null, jeu: r.jeu ?? null, texte: r.texte ?? null, essais: r.essais ?? null, niveau: r.niveau ?? null, aide: !!r.aide, niveauOk, jeuOk, repondu: true };
+        details[j.id] = { pts: pts + ptsJeu + ptsNiveau, ptsJeu, ptsNiveau, d, place: emplacementOk && aPlace, x: aPlace ? r.x : null, y: aPlace ? r.y : null, jeu: r.jeu ?? null, texte: r.texte ?? null, essais: r.essais ?? null, niveau: r.niveau ?? null, niveauTexte: r.niveauTexte ?? null, aide: !!r.aide, niveauOk, jeuOk, repondu: true };
       }
       await FB.ecrire(racine() + "/resultats/" + cle(idx), { jeu: manche.jeu, niveau: manche.niveau || null, demande, x: sol ? sol.x : null, y: sol ? sol.y : null, details });
       const tous = (await FB.lire(racine() + "/resultats")) || {}, total = {};
@@ -168,9 +168,9 @@
     const det = $("#r-det"); det.textContent = "";
     valeurs(res.details).sort((a, b) => (b.pts || 0) - (a.pts || 0)).forEach((d) => {
       const j = (partie.joueurs || {})[d.id] || {};
-      const nivRep = (jeu.niveaux || []).find((x) => x.id === d.niveau);
+      const nivRep = (jeu.niveaux || []).find((x) => x.id === d.niveau), nomRep = nivRep ? nivRep.nom : d.niveauTexte;
       const note = !d.repondu ? "pas de réponse" : !d.jeuOk ? (d.texte || d.jeu ? "a répondu « " + (d.texte || (jeux.find((x) => x.id === d.jeu) || {}).nom || "?") + " »" : "jeu non trouvé")
-        : "jeu ✔" + (res.demande ? (d.niveauOk ? " · carte ✔ (+" + d.ptsNiveau + (d.aide ? ", propositions" : "") + ")" : " · mauvaise carte" + (nivRep ? " (« " + nivRep.nom + " »)" : "")) : "");
+        : "jeu ✔" + (res.demande ? (d.niveauOk ? " · carte ✔ (+" + d.ptsNiveau + (d.aide ? ", propositions" : "") + ")" : " · mauvaise carte" + (nomRep ? " (« " + nomRep + " »)" : "")) : "");
       det.append(h("tr", {}, h("td", {}, j.nom || "?"), h("td", { class: "dim" }, note), h("td", {}, "+" + (d.pts || 0))));
     });
     if (resAffiche === idx && carteRes) { const m = GEO.marquesResultat(res, partie.joueurs, null, true); carteRes.marques(m.m, m.liens); return; }

@@ -59,6 +59,7 @@ window.GEO = (function () {
     }
     return prev[b.length];
   }
+  const chiffres = (t) => (String(t).match(/\d+/g) || []).join("-");   // "black ops 3" ne doit jamais valider "black ops 2"
   const tolerance = (n) => (n <= 4 ? 0 : n <= 8 ? 1 : n <= 14 ? 2 : 3);
   /** trouverNiveau(texte, niveaux) -> id de la carte reconnue, ou null */
   const toleranceCarte = (n) => (n <= 3 ? 0 : n <= 7 ? 1 : n <= 12 ? 2 : 3);   // noms de cartes souvent courts
@@ -66,7 +67,7 @@ window.GEO = (function () {
     const t = net(texte); if (!t) return null;
     let best = null;
     for (const n of niveaux || []) for (const a of [n.nom].concat(n.alias || [])) {
-      const k = net(a); if (!k) continue;
+      const k = net(a); if (!k || chiffres(k) !== chiffres(t)) continue;
       const d = lev(t, k);
       if (d <= toleranceCarte(k.length) && (!best || d < best.d)) best = { id: n.id, d };
     }
@@ -93,7 +94,7 @@ window.GEO = (function () {
     for (const j of jeux) if ((j.famille || []).some((f) => net(f) === t)) return { famille: true, id: null };
     let best = null;
     for (const j of jeux) for (const a of [j.nom].concat(j.alias || [])) {
-      const n = net(a); if (!n) continue;
+      const n = net(a); if (!n || chiffres(n) !== chiffres(t)) continue;
       const d = lev(t, n);
       if (d <= tolerance(n.length) && (!best || d < best.d)) best = { id: j.id, d };
     }
@@ -101,7 +102,7 @@ window.GEO = (function () {
   }
 
   /* ---------- score ---------- */
-  const BAREME = { precision: 1000, vitesse: 200, jeu: 300, niveau: 300 };
+  const BAREME = { precision: 1000, vitesse: 0, jeu: 300, niveau: 300 };   // vitesse: 0 = pas de bonus de rapidite
   const ptsNiveauPour = (aide, b) => Math.round(((b || BAREME).niveau) * (aide ? 0.5 : 1));
   function points({ jeuOk, d, echelle, reste, bareme }) {
     const b = bareme || BAREME;

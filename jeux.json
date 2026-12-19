@@ -21,5 +21,12 @@
   {"id":"farcry","nom":"Far Cry","carte":null,"echelle":0.15,"alias":["far cry","farcry","far cry 3","far cry 4","far cry 5","far cry 6"]},
   {"id":"batman","nom":"Batman Arkham","carte":null,"echelle":0.15,"alias":["batman arkham","batman","arkham","arkham asylum","arkham city","arkham knight","batman arkham knight","batman arkham city"]},
   {"id":"assassins","nom":"Assassin's Creed","carte":null,"echelle":0.15,"alias":["assassins creed","assassin creed","assassins creed 2","assassins creed brotherhood"]},
-  {"id":"resident-evil","nom":"Resident Evil","carte":null,"echelle":0.15,"alias":["resident evil","resident evil 4","biohazard","resi"]}
+  {"id":"resident-evil","nom":"Resident Evil","carte":null,"echelle":0.15,"alias":["resident evil","resident evil 4","biohazard","resi"]},
+  {"id":"bf6","nom":"Battlefield 6","carte":null,"echelle":0.15,"alias":["battlefield 6","bf6"],"famille":["battlefield","bf"]},
+  {"id":"bf2042","nom":"Battlefield 2042","carte":null,"echelle":0.15,"alias":["battlefield 2042","bf 2042","2042"],"famille":["battlefield","bf"]},
+  {"id":"bfv","nom":"Battlefield V","carte":null,"echelle":0.15,"alias":["battlefield v","battlefield 5","bfv","bf5"],"famille":["battlefield","bf"]},
+  {"id":"bf1","nom":"Battlefield 1","carte":null,"echelle":0.15,"alias":["battlefield 1","bf1"],"famille":["battlefield","bf"]},
+  {"id":"bf4","nom":"Battlefield 4","carte":null,"echelle":0.15,"alias":["battlefield 4","bf4"],"famille":["battlefield","bf"]},
+  {"id":"bf3","nom":"Battlefield 3","carte":null,"echelle":0.15,"alias":["battlefield 3","bf3"],"famille":["battlefield","bf"]},
+  {"id":"bfbc2","nom":"Battlefield Bad Company 2","carte":null,"echelle":0.15,"alias":["bad company 2","battlefield bad company 2","bfbc2"],"famille":["battlefield","bf"]}
 ]

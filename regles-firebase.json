@@ -1,0 +1,17 @@
+{
+  "rules": {
+    "parties": {
+      "$code": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "solutions": {
+      ".read": true,
+      "$manche": {
+        ".write": true,
+        ".validate": "newData.hasChildren(['x', 'y'])"
+      }
+    }
+  }
+}

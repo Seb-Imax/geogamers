@@ -157,11 +157,11 @@
     if (envoye || ec.ok || ec.perdu) return;
     const mc = manchePourIdx(idxCourant), jeu = jeux.find((j) => j.id === brouillon.jeu); if (!mc || !jeu) return;
     const id = GEO.trouverNiveau(texte, jeu.niveaux);
-    if (!id) { msgCarte = { t: "« " + texte.slice(0, 24) + " » n'est pas une carte de " + jeu.nom + ". Cet essai n'est pas compté.", c: "" }; rendreFeuille(); return; }
-    ec.n++; ec.id = id; ec.texte = (jeu.niveaux.find((n) => n.id === id) || {}).nom || texte;
+    ec.n++; ec.id = id || ec.id; ec.texte = id ? ((jeu.niveaux.find((n) => n.id === id) || {}).nom || texte) : texte.slice(0, 24);
+    const reste = NB_ESSAIS_CARTE - ec.n, fin = reste <= 0;
     if (id === mc.niveau) ec.ok = true;
-    else if (ec.n >= NB_ESSAIS_CARTE) ec.perdu = true;
-    else { const r = NB_ESSAIS_CARTE - ec.n; msgCarte = { t: "✖ Ce n'est pas cette carte. Il te reste " + r + " essai" + (r > 1 ? "s" : "") + ".", c: "mal" }; }
+    else if (fin) ec.perdu = true;
+    else msgCarte = { t: (id ? "✖ Ce n'est pas cette carte." : "✖ « " + texte.slice(0, 24) + " » n'est pas une carte de " + jeu.nom + ".") + " Il te reste " + reste + " essai" + (reste > 1 ? "s" : "") + ".", c: "mal" };
     finCarte(mc.niveau);
   }
   function choisirProposition(id) {
@@ -186,7 +186,7 @@
     const etat = partie.etat;
     try {
       await FB.ecrire(racine + "/reponses/" + cle(etat.idx) + "/" + jid,
-        { jeu: brouillon.jeu, texte: essais.texte ?? null, essais: essais.n, niveau: brouillon.niveau ?? ec.id ?? null, aide: !!brouillon.aide, essaisCarte: ec.n, x: brouillon.x, y: brouillon.y, t: Math.min(FB.maintenant(), etat.fin) });
+        { jeu: brouillon.jeu, texte: essais.texte ?? null, essais: essais.n, niveau: brouillon.niveau ?? ec.id ?? null, aide: !!brouillon.aide, essaisCarte: ec.n, niveauTexte: ec.texte ?? null, x: brouillon.x, y: brouillon.y, t: Math.min(FB.maintenant(), etat.fin) });
       if (auto) toast("Temps écoulé : réponse envoyée");
     } catch { envoye = false; majEtat(); toast("Échec de l'envoi, réessaie"); }
   }
@@ -273,8 +273,8 @@
     else {
       d = "Jeu trouvé ✔ (+" + (moi.ptsJeu ?? GEO.BAREME.jeu) + "). ";
       if (res.demande) {
-        const rep = (jeu.niveaux || []).find((n) => n.id === moi.niveau);
-        d += moi.niveauOk ? "Carte trouvée ✔ (+" + (moi.ptsNiveau ?? GEO.BAREME.niveau) + (moi.aide ? ", propositions" : "") + "). " : "Mauvaise carte" + (rep ? " (« " + rep.nom + " »)" : " (pas de réponse)") + ". ";
+        const rep = (jeu.niveaux || []).find((n) => n.id === moi.niveau), nomRep = rep ? rep.nom : moi.niveauTexte;
+        d += moi.niveauOk ? "Carte trouvée ✔ (+" + (moi.ptsNiveau ?? GEO.BAREME.niveau) + (moi.aide ? ", propositions" : "") + "). " : "Mauvaise carte" + (nomRep ? " (« " + nomRep + " »)" : " (pas de réponse)") + ". ";
       }
       if (moi.d != null) d += moi.d < 0.01 ? "Pile au bon endroit !" : "À " + Math.round(moi.d * 100) + " % de la largeur de la carte.";
     }
