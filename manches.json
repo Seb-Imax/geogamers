@@ -7,5 +7,6 @@
   {"id":"cod-mw3-3","jeu":"cod-mw3","pano":"medias/pano-cod-mw3-3.jpg","titre":"Call of Duty MW3 - Outpost","niveau":"outpost"},
   {"id":"cod-mw3-4","jeu":"cod-mw3","pano":"medias/pano-cod-mw3-4.jpg","titre":"Call of Duty MW3 - Resistance","niveau":"resistance"},
   {"id":"cod-bo2-3","jeu":"cod-bo2","pano":"medias/pano-cod-bo2-3.jpg","titre":"Call of Duty Black Ops 2 - Hijacked","niveau":"hijacked"},
-  {"id":"cod-bo2-4","jeu":"cod-bo2","pano":"medias/pano-cod-bo2-4.jpg","titre":"Call of Duty Black Ops 2 - TranZit (Town Center)","niveau":"tranzit"}
+  {"id":"cod-bo2-4","jeu":"cod-bo2","pano":"medias/pano-cod-bo2-4.jpg","titre":"Call of Duty Black Ops 2 - TranZit (Town Center)","niveau":"tranzit"},
+  {"id":"gta-1","jeu":"gta","pano":"medias/pano-gta-1.jpg","titre":"GTA 5 - Observatoire de Vinewood"}
 ]
