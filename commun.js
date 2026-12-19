@@ -277,6 +277,22 @@ window.GEO = (function () {
     };
   }
 
+  /* ---------- vignette de resultat : jaquette du jeu + vue de la map ---------- */
+  function vignette(hote, jeu, niv) {
+    if (!hote) return;
+    hote.textContent = "";
+    jeu = jeu || {}; niv = niv || null;
+    const vue = niv && niv.image, jaq = jeu.image;
+    if (!vue && !jaq) return;
+    if (vue && jaq) {
+      hote.append(h("div", { class: "duo-img" },
+        h("img", { class: "fond-map", src: vue, alt: niv.nom || "" }),
+        h("img", { class: "jaquette", src: jaq, alt: jeu.nom || "" })));
+    } else {
+      hote.append(h("img", { class: "img-jeu", src: vue || jaq, alt: jeu.nom || "" }));
+    }
+  }
+
   /* ---------- timer cube ---------- */
   function Cube(host) {
     host.classList.add("cube-hote");
@@ -325,5 +341,5 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();

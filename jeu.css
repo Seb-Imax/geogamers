@@ -81,8 +81,14 @@ input[type=text]:focus{border-color:var(--cyan)}
 .cadre-cube{position:fixed;top:0;left:0;right:0;height:0;z-index:40}  /* position:fixed cree un contexte d empilement : sans z-index ici, la feuille passerait devant le chrono */
 .toast{position:fixed;left:50%;top:92px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);border-radius:10px;padding:8px 14px;z-index:50;font-weight:700}
 
-.img-jeu{display:block;margin:0 auto 6px;max-height:120px;max-width:min(260px,70vw);border-radius:12px;border:1px solid var(--line);box-shadow:0 6px 20px #0008}
-.resultat.duo .img-jeu{max-height:150px}
+.img-jeu{display:block;margin:0 auto 6px;max-height:130px;max-width:min(260px,70vw);border-radius:12px;border:1px solid var(--line);box-shadow:0 6px 20px #0008}
+.resultat.duo .img-jeu{max-height:180px}
+.duo-img{position:relative;height:122px;margin-bottom:8px;border-radius:14px;overflow:hidden;border:1px solid var(--line);box-shadow:0 10px 26px #000a}
+.duo-img .fond-map{width:100%;height:100%;object-fit:cover;display:block}
+.duo-img::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#0b0d1cf0 0%,#0b0d1cce 22%,#0b0d1c45 46%,transparent 70%)}
+.duo-img .jaquette{position:absolute;z-index:1;left:12px;top:50%;transform:translateY(-50%);height:98px;border-radius:9px;border:1px solid #ffffff2e;box-shadow:0 6px 18px #000c}
+.resultat.duo .duo-img{height:200px}
+.resultat.duo .duo-img .jaquette{height:168px;left:18px}
 
 /* ===== resultat / podium ===== */
 .resultat{position:fixed;inset:0;display:flex;flex-direction:column;padding:16px 12px 12px;gap:10px;z-index:4;background:var(--bg)}

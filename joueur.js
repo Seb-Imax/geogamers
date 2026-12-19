@@ -269,7 +269,7 @@
     const carteJ = GEO.carteDe(jeu, mc).carte;
     const moi = (res.details || {})[jid] || {};
     $("#r-jeu").textContent = "C'était : " + jeu.nom + (niv ? " – " + niv.nom : "");
-    montrerImage($("#r-img"), jeu);
+    GEO.vignette($("#r-img"), jeu, niv);
     const pts = $("#r-pts"); pts.textContent = "+" + (moi.pts || 0); pts.classList.toggle("zero", !moi.pts);
     let d = "";
     if (!moi.repondu) d = "Pas de réponse envoyée.";
@@ -298,12 +298,6 @@
     const vv = window.visualViewport;
     const maj = () => document.documentElement.style.setProperty("--kb", Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + "px");
     vv.addEventListener("resize", maj); vv.addEventListener("scroll", maj); maj();
-  }
-
-  function montrerImage(hote, jeu) {
-    if (!hote) return;
-    hote.textContent = "";
-    if (jeu && jeu.image) hote.append(h("img", { class: "img-jeu", src: jeu.image, alt: jeu.nom }));
   }
 
   /* ---------- ecoute en direct ---------- */
