@@ -301,7 +301,7 @@ window.GEO = (function () {
     const faces = ["rotateY(0deg)", "rotateY(90deg)", "rotateY(180deg)", "rotateY(-90deg)", "rotateX(90deg)", "rotateX(-90deg)"].map((t) => {
       const f = h("b", { style: "transform:" + t + " translateZ(var(--demi))" }); c.append(f); return f;
     });
-    host.textContent = ""; host.append(c);
+    host.textContent = ""; host.append(c); host.hidden = true;   // cache tant qu'aucune manche n'a commence
     let dernier = null;
     return {
       valeur(n) { if (n === dernier) return; dernier = n; faces.forEach((f) => (f.textContent = n)); host.classList.toggle("urgent", typeof n === "number" && n <= 10); },
@@ -343,4 +343,21 @@ window.GEO = (function () {
   }
 
   return { vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+})();
+
+/* ---------- effet « verre liquide » : le reflet suit le doigt ou la souris, petit rebond au toucher ---------- */
+(function () {
+  const CIBLES = ".btn,.liste-jeux button,.zoomb button";
+  const reflet = (e) => {
+    const b = e.target && e.target.closest && e.target.closest(CIBLES); if (!b) return;
+    const r = b.getBoundingClientRect();
+    b.style.setProperty("--mx", (e.clientX - r.left) + "px"); b.style.setProperty("--my", (e.clientY - r.top) + "px");
+  };
+  document.addEventListener("pointermove", reflet, { passive: true });
+  document.addEventListener("pointerdown", (e) => {
+    reflet(e);
+    const b = e.target && e.target.closest && e.target.closest(CIBLES); if (!b || b.disabled) return;
+    b.classList.remove("hop"); void b.offsetWidth; b.classList.add("hop");
+  }, { passive: true });
+  document.addEventListener("animationend", (e) => { if (e.animationName === "hop") e.target.classList.remove("hop"); });
 })();
