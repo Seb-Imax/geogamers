@@ -1,13 +1,17 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>GeoGamers - Joueur</title><link rel="stylesheet" href="jeu.css?v=20261221b"></head>
+<title>GeoGamers - Joueur</title><link rel="stylesheet" href="jeu.css?v=20261221c"></head>
 <body><div class="fond"></div>
 
 <section id="v-attente" class="page" hidden>
   <div class="logo">GeoGamers</div>
   <h1 class="titre">En attente du maître du jeu…</h1>
   <div class="carte-ui"><div class="dim">Partie</div><div class="code" id="a-code"></div></div>
+  <div class="carte-ui"><div class="dim" style="margin-bottom:10px">Ton profil</div>
+    <div class="profil"><div class="av-hote" id="a-photo-hote"><span id="a-avatar"></span></div>
+      <input type="text" id="a-nom" maxlength="12" placeholder="Ton pseudo" autocomplete="off"></div>
+    <div class="dim" style="font-size:13px;margin-top:8px">Touche l'appareil photo pour prendre ta photo de profil.</div></div>
   <div class="carte-ui"><div class="dim" style="margin-bottom:8px">Joueurs connectés</div><div class="joueurs-liste" id="a-joueurs"></div></div>
 </section>
 
@@ -46,5 +50,5 @@
 <div class="cadre-cube"><div id="cube"></div></div>
 <div id="feuille" class="feuille" hidden></div>
 
-<script src="fb.js"></script><script src="commun.js?v=20261221b"></script><script src="joueur.js?v=20261221b"></script>
+<script src="fb.js"></script><script src="commun.js?v=20261221c"></script><script src="joueur.js?v=20261221c"></script>
 </body></html>

@@ -60,7 +60,7 @@
       if (cn) cn.addEventListener("change", () => (cn.checked ? avecNiveau.add(m.id) : avecNiveau.delete(m.id)));
       zone.append(h("div", { style: "display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;" + (ok ? "" : "opacity:.6") },
         h("label", { style: "display:flex;gap:8px;align-items:center;flex:1;min-width:220px" }, cb, (m.titre || jeu.nom || m.id) + (ok ? "" : " (réponse à placer dans « Préparer »)")),
-        cn ? h("label", { class: "dim", style: "display:flex;gap:6px;align-items:center" }, cn, "+ nom de la carte (+" + GEO.BAREME.niveau + " pts)") : null));
+        cn ? h("label", { class: "dim", style: "display:flex;gap:6px;align-items:center" }, cn, "+ bonus nom de la carte (+" + GEO.BAREME.niveau + " pts)") : null));
     });
   }
   $("#btn-copier").addEventListener("click", async () => {
@@ -106,12 +106,12 @@
         if (m && pano) pano.charger(m.pano).catch(() => toast("Image 360° introuvable"));
       }
       const rep = (partie.reponses || {})[cle(etat.idx)] || {}, n = (partie.config.ordre || []).length;
-      $("#etat").textContent = "Manche " + (etat.idx + 1) + "/" + n + " : " + Object.keys(rep).length + "/" + valeurs(joueurs).length + " ont répondu" + (GEO.demandeNiveau(partie.config, manches.find((x) => x.id === (partie.config.ordre || [])[etat.idx])) ? " · carte demandée" : "");
+      $("#etat").textContent = "Manche " + (etat.idx + 1) + "/" + n + " : " + finis(rep) + "/" + valeurs(joueurs).length + " ont terminé" + (GEO.demandeNiveau(partie.config, manches.find((x) => x.id === (partie.config.ordre || [])[etat.idx])) ? " · bonus carte" : "");
     } else if (etat.phase === "revele") { montrer("resultat"); rendreResultat(etat.idx); }
     else if (etat.phase === "fin") {
       montrer("fin"); const pod = $("#f-podium"); pod.textContent = "";
       valeurs(joueurs).sort((a, b) => (b.total || 0) - (a.total || 0)).forEach((j, i) =>
-        pod.append(h("div", { class: "rang" }, h("span", { class: "n" }, i === 0 ? "🏆" : String(i + 1)), h("span", {}, j.nom), h("span", { class: "pts" }, String(j.total || 0)))));
+        pod.append(h("div", { class: "rang" }, h("span", { class: "n" }, i === 0 ? "🏆" : String(i + 1)), GEO.avatar(j), h("span", {}, j.nom), h("span", { class: "pts" }, String(j.total || 0)))));
     }
   }
 
@@ -138,11 +138,11 @@
   function puceJoueur(j) {
     const couleur = "--c:" + GEO.COULEURS[(j.couleur || 0) % GEO.COULEURS.length];
     if (aRetirer === j.id) {
-      return h("span", { class: "puce confirme", style: couleur }, "Retirer " + j.nom + " ?",
+      return h("span", { class: "puce confirme avec-av", style: couleur }, GEO.avatar(j, "mini"), "Retirer " + j.nom + " ?",
         h("button", { class: "croix oui", type: "button", title: "Confirmer", onclick: () => retirer(j) }, "\u2714"),
         h("button", { class: "croix", type: "button", title: "Annuler", onclick: annulerRetrait }, "\u2715"));
     }
-    return h("span", { class: "puce", style: couleur }, j.nom,
+    return h("span", { class: "puce avec-av", style: couleur }, GEO.avatar(j, "mini"), j.nom,
       h("button", { class: "croix", type: "button", title: "Retirer " + j.nom, onclick: () => demanderRetrait(j.id) }, "\u2715"));
   }
 
@@ -151,9 +151,12 @@
     const etat = partie.etat; if (!etat || etat.phase !== "manche") return;
     const maintenant = FB.maintenant();
     cube.valeur(Math.max(0, Math.ceil((etat.fin - maintenant) / 1000)));
-    const nj = valeurs(partie.joueurs).length, nr = Object.keys(((partie.reponses || {})[cle(etat.idx)]) || {}).length;
+    const nj = valeurs(partie.joueurs).length, nr = finis(((partie.reponses || {})[cle(etat.idx)]) || {});
     if (maintenant > etat.fin + 1500 || (nj > 0 && nr >= nj)) reveler(etat.idx);
   }, 250);
+
+  /* un joueur a termine quand sa reponse est envoyee et qu'il n'est plus sur l'etape bonus (nom de la carte) */
+  function finis(rep) { return Object.values(rep || {}).filter((r) => r && r.fini !== false).length; }
 
   $("#btn-plus").addEventListener("click", () => FB.fusion(racine() + "/etat", { fin: (partie.etat.fin || FB.maintenant()) + 15000 }));
   $("#btn-reveler").addEventListener("click", () => FB.fusion(racine() + "/etat", { fin: FB.maintenant() }));
@@ -174,16 +177,16 @@
       for (const j of valeurs(partie.joueurs)) {
         const r = rep[j.id];
         if (!r) { details[j.id] = { pts: 0, place: false, repondu: false, jeuOk: false }; continue; }
-        const jeuOk = r.jeu === manche.jeu, aPlace = r.x != null && r.y != null;
+        // etape 1 : le jeu | etape 2 : le point (seulement si le jeu est trouve) | etape 3 : bonus du nom de la carte
+        const jeuOk = r.jeu === manche.jeu, aPlace = jeuOk && r.x != null && r.y != null;
         const niveauOk = demande ? jeuOk && r.niveau === manche.niveau : null;
-        const emplacementOk = jeuOk && (!demande || niveauOk);   // le placement n'est atteint qu'apres avoir trouve la carte
-        let pts = 0, d = null;
-        if (emplacementOk && aPlace && sol) {
+        let ptsPlace = 0, d = null;
+        if (aPlace && sol) {
           d = Math.hypot(r.x - sol.x, (r.y - sol.y) * ratio);
-          pts = GEO.points({ jeuOk, d, echelle: cj.echelle, reste: (etat.fin - r.t) / dureeMs }).pts;
+          ptsPlace = GEO.points({ jeuOk, d, echelle: cj.echelle, reste: (etat.fin - r.t) / dureeMs }).pts;
         }
         const ptsJeu = jeuOk ? GEO.BAREME.jeu : 0, ptsNiveau = niveauOk ? GEO.ptsNiveauPour(!!r.aide) : 0;
-        details[j.id] = { pts: pts + ptsJeu + ptsNiveau, ptsJeu, ptsNiveau, d, place: emplacementOk && aPlace, x: aPlace ? r.x : null, y: aPlace ? r.y : null, jeu: r.jeu ?? null, texte: r.texte ?? null, essais: r.essais ?? null, niveau: r.niveau ?? null, niveauTexte: r.niveauTexte ?? null, aide: !!r.aide, niveauOk, jeuOk, repondu: true };
+        details[j.id] = { pts: ptsJeu + ptsPlace + ptsNiveau, ptsJeu, ptsPlace, ptsNiveau, d, place: aPlace, x: aPlace ? r.x : null, y: aPlace ? r.y : null, jeu: r.jeu ?? null, texte: r.texte ?? null, essais: r.essais ?? null, niveau: r.niveau ?? null, niveauTexte: r.niveauTexte ?? null, aide: !!r.aide, niveauOk, jeuOk, repondu: true };
       }
       await FB.ecrire(racine() + "/resultats/" + cle(idx), { jeu: manche.jeu, niveau: manche.niveau || null, demande, x: sol ? sol.x : null, y: sol ? sol.y : null, details });
       const tous = (await FB.lire(racine() + "/resultats")) || {}, total = {};
@@ -202,13 +205,16 @@
     $("#r-num").textContent = "Manche " + (idx + 1) + " / " + n; $("#r-jeu").textContent = jeu.nom + (niv ? " – " + niv.nom : "");
     GEO.vignette($("#r-img"), jeu, niv, mc);
     $("#btn-suivante").textContent = idx + 1 < n ? "Manche suivante" : "Voir le podium";
-    clRes.rendre(partie.joueurs);
+    if (resAffiche !== idx) {   // premiere fois : le classement part des scores d'avant la manche et s'anime
+      const depuis = {}; valeurs(partie.joueurs).forEach((j) => (depuis[j.id] = (j.total || 0) - (((res.details || {})[j.id] || {}).pts || 0)));
+      clRes.rendre(partie.joueurs, null, depuis);
+    } else clRes.rendre(partie.joueurs);
     const det = $("#r-det"); det.textContent = "";
     valeurs(res.details).sort((a, b) => (b.pts || 0) - (a.pts || 0)).forEach((d) => {
       const j = (partie.joueurs || {})[d.id] || {};
       const nivRep = (jeu.niveaux || []).find((x) => x.id === d.niveau), nomRep = nivRep ? nivRep.nom : d.niveauTexte;
       const note = !d.repondu ? "pas de réponse" : !d.jeuOk ? (d.texte || d.jeu ? "a répondu « " + (d.texte || (jeux.find((x) => x.id === d.jeu) || {}).nom || "?") + " »" : "jeu non trouvé")
-        : "jeu ✔" + (res.demande ? (d.niveauOk ? " · carte ✔ (+" + d.ptsNiveau + (d.aide ? ", propositions" : "") + ")" : " · mauvaise carte" + (nomRep ? " (« " + nomRep + " »)" : "")) : "");
+        : "jeu ✔ · point " + (d.place ? "+" + (d.ptsPlace || 0) : "non placé") + (res.demande ? (d.niveauOk ? " · carte ✔ (+" + d.ptsNiveau + (d.aide ? ", propositions" : "") + ")" : nomRep ? " · mauvaise carte (« " + nomRep + " »)" : " · pas de bonus carte") : "");
       det.append(h("tr", {}, h("td", {}, j.nom || "?"), h("td", { class: "dim" }, note), h("td", {}, "+" + (d.pts || 0))));
     });
     if (resAffiche === idx && carteRes) { const m = GEO.marquesResultat(res, partie.joueurs, null, true); carteRes.marques(m.m, m.liens); return; }

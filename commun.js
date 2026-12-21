@@ -102,7 +102,7 @@ window.GEO = (function () {
   }
 
   /* ---------- score ---------- */
-  const BAREME = { precision: 1000, vitesse: 0, jeu: 300, niveau: 300 };   // vitesse: 0 = pas de bonus de rapidite
+  const BAREME = { precision: 100, vitesse: 0, jeu: 100, niveau: 50 };   // jeu trouve 100, placement jusqu'a 100, nom de la carte : bonus 50 (25 avec les propositions)
   const ptsNiveauPour = (aide, b) => Math.round(((b || BAREME).niveau) * (aide ? 0.5 : 1));
   function points({ jeuOk, d, echelle, reste, bareme }) {
     const b = bareme || BAREME;
@@ -309,20 +309,102 @@ window.GEO = (function () {
     };
   }
 
-  /* ---------- classement ---------- */
+  /* ---------- avatar : photo du joueur, ou son initiale sur sa couleur ---------- */
+  function avatar(j, cls) {
+    j = j || {};
+    const a = h("span", { class: "avatar" + (cls ? " " + cls : ""), style: j.couleur != null ? "--c:" + COULEURS[j.couleur % COULEURS.length] : null });
+    if (j.photo) a.append(h("img", { src: j.photo, alt: "" }));
+    else a.textContent = (String(j.nom || "?").trim().charAt(0) || "?").toUpperCase();
+    return a;
+  }
+  /* photo prise avec l'appareil : recadree en carre et reduite (quelques Ko) */
+  async function photoDepuisFichier(f, cote) {
+    cote = cote || 160;
+    const url = URL.createObjectURL(f);
+    try {
+      const im = await charger(url), s = Math.min(im.naturalWidth, im.naturalHeight);
+      const c = document.createElement("canvas"); c.width = c.height = cote;
+      c.getContext("2d").drawImage(im, (im.naturalWidth - s) / 2, (im.naturalHeight - s) / 2, s, s, 0, 0, cote, cote);
+      return c.toDataURL("image/jpeg", 0.8);
+    } finally { URL.revokeObjectURL(url); }
+  }
+
+  /* petit bouton appareil photo : ouvre directement la camera frontale sur telephone */
+  const ICONE_PHOTO = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
+  function boutonPhoto(surPhoto) {
+    const champ = h("input", { type: "file", accept: "image/*", capture: "user", class: "cache-fichier", "aria-label": "Prendre ma photo" });
+    champ.addEventListener("change", async () => {
+      const f = champ.files && champ.files[0]; champ.value = ""; if (!f) return;
+      try { surPhoto(await photoDepuisFichier(f)); } catch (e) { console.error(e); }
+    });
+    const b = h("label", { class: "btn-photo", title: "Prendre ma photo" }, champ);
+    b.insertAdjacentHTML("beforeend", ICONE_PHOTO);
+    return b;
+  }
+
+  /* ---------- classement : les lignes glissent d'une place a l'autre pendant que les scores montent ---------- */
   function Classement(host) {
-    host.classList.add("classement");
+    host.classList.add("classement", "vide");
+    const boite = h("div", { class: "cl-liste" }); host.append(boite);   // les lignes sont placees dans cette boite (le cadre garde ses marges)
+    const lignes = new Map();
+    let anim = null;
+    function ligne(j) {
+      let L = lignes.get(j.id);
+      if (!L) {
+        L = { el: h("div", { class: "ligne" }), nom: h("span", { class: "nom" }), bar: h("i"), pts: h("span", { class: "pts" }), cle: null };
+        L.el.append(h("span", { class: "avatar av" }), L.nom, h("span", { class: "bar" }, L.bar), L.pts);
+        boite.append(L.el); lignes.set(j.id, L);
+      }
+      const cle = (j.photo || "") + "|" + j.nom + "|" + j.couleur;
+      if (L.cle !== cle) { L.cle = cle; L.el.firstChild.replaceWith(avatar(j, "av")); }
+      L.nom.textContent = j.nom;
+      return L;
+    }
+    function disposer(liste, vals, maxv, moi, H) {
+      const tri = liste.slice().sort((a, b) => vals[b.id] - vals[a.id] || a.nom.localeCompare(b.nom));
+      tri.forEach((j, i) => {
+        const L = lignes.get(j.id), v = vals[j.id];
+        L.el.style.transform = "translateY(" + i * H + "px)";
+        L.el.classList.toggle("tete", i === 0 && v > 0);
+        L.el.classList.toggle("moi", j.id === moi);
+        L.pts.textContent = String(Math.round(v));
+        L.bar.style.width = Math.max(4, (v / maxv) * 100) + "%";
+      });
+      boite.style.height = tri.length * H + "px";
+    }
     return {
-      rendre(joueurs, moi) {
-        const l = valeurs(joueurs).map((j) => ({ id: j.id, nom: j.nom || "?", total: j.total || 0, couleur: j.couleur }))
-          .sort((a, b) => b.total - a.total || a.nom.localeCompare(b.nom));
-        const max = Math.max(1, ...l.map((j) => j.total));
-        host.textContent = "";
-        l.forEach((j, i) => {
-          const barre = h("i", { style: "width:" + Math.max(6, (j.total / max) * 100) + "%" });
-          host.append(h("div", { class: "ligne" + (i === 0 && j.total > 0 ? " tete" : "") + (j.id === moi ? " moi" : ""), style: "--o:" + Math.max(0.45, 1 - i * 0.12) },
-            h("span", { class: "nom" }, j.nom), h("span", { class: "bar" }, barre), h("span", { class: "pts" }, String(j.total))));
-        });
+      /* depuis : { idJoueur: score de depart } -> anime jusqu'aux totaux actuels */
+      rendre(joueurs, moi, depuis) {
+        const liste = valeurs(joueurs).map((j) => ({ id: j.id, nom: j.nom || "?", total: j.total || 0, couleur: j.couleur, photo: j.photo || null }));
+        const ids = new Set(liste.map((j) => j.id));
+        for (const [id, L] of lignes) if (!ids.has(id)) { L.el.remove(); lignes.delete(id); }
+        liste.forEach(ligne);
+        host.classList.toggle("vide", !liste.length);
+        if (!liste.length) { boite.style.height = ""; return; }
+        const premier = lignes.get(liste[0].id).el, H = (premier.offsetHeight || 20) + 4;
+        const fin = {}; liste.forEach((j) => (fin[j.id] = j.total));
+        const maxv = Math.max(1, ...liste.map((j) => j.total));
+        if (depuis) {
+          if (anim) cancelAnimationFrame(anim);
+          const debut = {}; liste.forEach((j) => (debut[j.id] = Math.min(j.total, depuis[j.id] ?? j.total)));
+          host.classList.add("fige"); disposer(liste, debut, maxv, moi, H); liste.forEach((j) => (lignes.get(j.id).place = true));
+          void boite.offsetWidth; host.classList.remove("fige");
+          const t0 = performance.now() + 700, D = 2600;
+          const pas = (t) => {
+            const k = Math.max(0, Math.min(1, (t - t0) / D)), e = 1 - Math.pow(1 - k, 3), vals = {};
+            liste.forEach((j) => (vals[j.id] = debut[j.id] + (fin[j.id] - debut[j.id]) * e));
+            disposer(liste, vals, maxv, moi, H);
+            anim = k < 1 ? requestAnimationFrame(pas) : null;
+          };
+          anim = requestAnimationFrame(pas);
+          return;
+        }
+        if (anim) return;   // une animation est en cours : on la laisse aller au bout
+        const neuves = liste.some((j) => !lignes.get(j.id).place);
+        if (neuves) host.classList.add("fige");   // une ligne qui apparait se pose directement a sa place
+        disposer(liste, fin, maxv, moi, H);
+        liste.forEach((j) => (lignes.get(j.id).place = true));
+        if (neuves) { void boite.offsetWidth; host.classList.remove("fige"); }
       }
     };
   }
@@ -342,7 +424,7 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
 
 /* ---------- effet « verre liquide » : le reflet suit le doigt ou la souris, petit rebond au toucher ---------- */

@@ -9,6 +9,7 @@
   let jid = stock.lire("geo_jid_" + code);
   if (!jid) { jid = GEO.aleaId(); stock.ecrire("geo_jid_" + code, jid); }
   const nom = (p.get("nom") || stock.lire("geo_nom") || "").trim().slice(0, 12);
+  const photo = stock.lire("geo_photo") || null;
   const racine = "parties/" + code;
   const cle = (i) => "m" + i;
   const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -37,8 +38,13 @@
       const tous = (await FB.lire(racine + "/joueurs")) || {};
       const pris = new Set(Object.values(tous).map((j) => j.couleur));
       let c = 0; while (pris.has(c)) c++;
-      await FB.ecrire(racine + "/joueurs/" + jid, { nom, couleur: c, total: 0 });
-    } else if (nom && moi.nom !== nom) await FB.fusion(racine + "/joueurs/" + jid, { nom });
+      await FB.ecrire(racine + "/joueurs/" + jid, { nom, couleur: c, total: 0, photo });
+    } else {
+      const maj = {};
+      if (nom && moi.nom !== nom) maj.nom = nom;
+      if (photo && moi.photo !== photo) maj.photo = photo;
+      if (Object.keys(maj).length) await FB.fusion(racine + "/joueurs/" + jid, maj);
+    }
   } catch { return erreurFatale("Impossible de te faire entrer dans la partie."); }
 
   const pano = GEO.Pano($("#canvas"));
@@ -49,7 +55,7 @@
   let partie = {}, vuDansLaPartie = false, idxCourant = -1, brouillon = { jeu: null, niveau: null, aide: false, x: null, y: null }, envoye = false, carteRes = null, resAffiche = -1;
   const NB_ESSAIS = 3, NB_ESSAIS_CARTE = 3;   // 3 essais pour le jeu, 3 pour la carte ecrite (1 seul avec les propositions)
   const essaisVides = () => ({ n: 0, ok: false, perdu: false, texte: null, jeuId: null });
-  const carteVide = () => ({ n: 0, ok: false, perdu: false, aide: false, texte: null, id: null });
+  const carteVide = () => ({ n: 0, ok: false, perdu: false, aide: false, texte: null, id: null, fin: false });
   let essais = essaisVides(), ec = carteVide(), msgJeu = null, msgCarte = null;
 
   /* ---------- rendu selon la phase ---------- */
@@ -63,7 +69,8 @@
     if (etat.phase === "lobby") {
       montrer("attente"); $("#a-code").textContent = code;
       const l = $("#a-joueurs"); l.textContent = "";
-      valeurs(joueurs).forEach((j) => l.append(h("span", { class: "puce", style: "--c:" + GEO.COULEURS[(j.couleur || 0) % GEO.COULEURS.length] }, j.nom)));
+      valeurs(joueurs).forEach((j) => l.append(h("span", { class: "puce avec-av", style: "--c:" + GEO.COULEURS[(j.couleur || 0) % GEO.COULEURS.length] }, GEO.avatar(j, "mini"), j.nom)));
+      majProfil(joueurs[jid]);
     } else if (etat.phase === "manche") {
       montrer("jeu");
       if (idxCourant !== etat.idx) nouvelleManche(etat);
@@ -74,7 +81,7 @@
       fermerFeuille(); montrer("fin");
       const l = valeurs(joueurs).sort((a, b) => (b.total || 0) - (a.total || 0));
       const pod = $("#f-podium"); pod.textContent = "";
-      l.forEach((j, i) => pod.append(h("div", { class: "rang" }, h("span", { class: "n" }, i === 0 ? "🏆" : String(i + 1)), h("span", {}, j.nom + (j.id === jid ? " (toi)" : "")), h("span", { class: "pts" }, String(j.total || 0)))));
+      l.forEach((j, i) => pod.append(h("div", { class: "rang" }, h("span", { class: "n" }, i === 0 ? "🏆" : String(i + 1)), GEO.avatar(j), h("span", {}, j.nom + (j.id === jid ? " (toi)" : "")), h("span", { class: "pts" }, String(j.total || 0)))));
     }
   }
 
@@ -96,27 +103,31 @@
     if (rep) {
       envoye = true; brouillon = { jeu: rep.jeu ?? null, niveau: rep.niveau ?? null, aide: !!rep.aide, x: rep.x ?? null, y: rep.y ?? null };
       essais.ok = !!m && rep.jeu === m.jeu; essais.perdu = !essais.ok; essais.n = rep.essais ?? essais.n;
+      ec.fin = rep.fini !== false;   // etape 3 (nom de la carte) encore ouverte ?
     }
   }
 
   const manchePourIdx = (i) => manches.find((x) => x.id === ((partie.config || {}).ordre || [])[i]);
+  /* l'etape 3 (nom de la carte) existe si le maitre l'a demandee et si le jeu a une liste de cartes */
+  const demandeCarte = (mc) => { const j = mc && jeux.find((x) => x.id === mc.jeu); return GEO.demandeNiveau(partie.config, mc) && !!j && (j.niveaux || []).length > 0; };
+  const enEtape3 = () => envoye && essais.ok && !!brouillon.jeu && !ec.fin && demandeCarte(manchePourIdx(idxCourant));
 
   const points_essais = () => "●".repeat(NB_ESSAIS - essais.n) + "○".repeat(essais.n);
   function majEtat() {
     const e = $("#etat"), form = $("#form-jeu"), b = $("#btn-repondre"), fb = $("#fb-jeu");
-    const n = ((partie.config || {}).ordre || []).length, mc = manchePourIdx(idxCourant);
-    const base = "Manche " + ((idxCourant || 0) + 1) + (n ? " / " + n : "") + (GEO.demandeNiveau(partie.config, mc) ? " · trouve aussi la carte (+" + GEO.BAREME.niveau + ")" : "");
-    const trouve = essais.ok && !!brouillon.jeu, devine = !envoye && !trouve && !essais.perdu;
-    form.hidden = !devine; b.hidden = envoye || !trouve;
+    const n = ((partie.config || {}).ordre || []).length, mc = manchePourIdx(idxCourant), dem = demandeCarte(mc);
+    const base = "Manche " + ((idxCourant || 0) + 1) + (n ? " / " + n : "") + (dem ? " · bonus carte +" + GEO.BAREME.niveau : "");
+    const trouve = essais.ok && !!brouillon.jeu, devine = !envoye && !trouve && !essais.perdu, e3 = enEtape3();
+    form.hidden = !devine; b.hidden = !((trouve && !envoye) || e3);
     let msg = null, cls = "";
     if (devine) { e.textContent = base; e.append(" · essais "); e.append(h("span", { class: "essais" }, points_essais())); if (msgJeu) { msg = msgJeu.t; cls = msgJeu.c; } }
+    else if (e3) { e.textContent = base + " · point envoyé ✔"; msg = "Bonus : trouve le nom de la carte (+" + GEO.BAREME.niveau + ")."; cls = "ok"; b.textContent = "Trouver le nom de la carte"; }
     else if (envoye) { e.textContent = base + " · réponse envoyée ✔"; msg = essais.perdu ? "✖ Raté, plus d'essais. En attente des autres…" : "En attente des autres…"; cls = essais.perdu ? "mal" : ""; }
     else if (essais.perdu) { e.textContent = base; msg = "✖ Raté, plus d'essais."; cls = "mal"; }
     else {
       e.textContent = base; cls = "ok";
-      const dem = GEO.demandeNiveau(partie.config, mc);
       msg = "✔ Bon jeu : " + ((jeux.find((j) => j.id === brouillon.jeu) || {}).nom || "?") + " (+" + GEO.BAREME.jeu + ")";
-      b.textContent = dem && !brouillon.niveau ? "Trouver la carte" : brouillon.x != null ? "Modifier ma réponse" : "Placer mon point";
+      b.textContent = brouillon.x != null ? "Modifier mon point" : "Placer mon point";
     }
     fb.hidden = !msg; fb.textContent = msg || ""; fb.className = "fb-jeu " + cls;
   }
@@ -148,15 +159,25 @@
 
   /* ---------- etape 2 : le nom de la carte ---------- */
   /* ecrite de memoire : 3 essais, points pleins | 6 propositions : 1 seul essai, moitie des points */
-  function finCarte(bonId) {
-    const idx = idxCourant;
-    if (ec.ok) { brouillon.niveau = bonId; brouillon.aide = ec.aide; msgCarte = null; }
+  function finCarte() {
+    const idx = idxCourant, mc = manchePourIdx(idx);
+    if ((ec.ok || ec.perdu) && !ec.fin) {
+      ec.fin = true; msgCarte = null;
+      if (ec.ok) { brouillon.niveau = mc.niveau; brouillon.aide = ec.aide; }
+      FB.fusion(racine + "/reponses/" + cle(idx) + "/" + jid, { niveau: ec.ok ? mc.niveau : (ec.id || null), aide: !!ec.aide, essaisCarte: ec.n, niveauTexte: ec.texte ?? null, fini: true }).catch(() => {});
+      setTimeout(() => { if (idxCourant === idx) { fermerFeuille(); majEtat(); } }, 1700);
+    }
     sauverEssais(idx);
     rendreFeuille(); majEtat();
-    if (ec.perdu) setTimeout(() => { if (!envoye && idxCourant === idx) envoyer(false); }, 1200);
+  }
+  function passerCarte() {
+    if (!enEtape3()) return;
+    ec.fin = true; msgCarte = null;
+    FB.fusion(racine + "/reponses/" + cle(idxCourant) + "/" + jid, { fini: true }).catch(() => {});
+    sauverEssais(idxCourant); fermerFeuille(); majEtat();
   }
   function devinerCarte(texte) {
-    if (envoye || ec.ok || ec.perdu) return;
+    if (!enEtape3() || ec.ok || ec.perdu) return;
     const mc = manchePourIdx(idxCourant), jeu = jeux.find((j) => j.id === brouillon.jeu); if (!mc || !jeu) return;
     const id = GEO.trouverNiveau(texte, jeu.niveaux);
     ec.n++; ec.id = id || ec.id; ec.texte = id ? ((jeu.niveaux.find((n) => n.id === id) || {}).nom || texte) : texte.slice(0, 24);
@@ -164,14 +185,14 @@
     if (id === mc.niveau) ec.ok = true;
     else if (fin) ec.perdu = true;
     else msgCarte = { t: (id ? "✖ Ce n'est pas cette carte." : "✖ « " + texte.slice(0, 24) + " » n'est pas une carte de " + jeu.nom + ".") + " Il te reste " + reste + " essai" + (reste > 1 ? "s" : "") + ".", c: "mal" };
-    finCarte(mc.niveau);
+    finCarte();
   }
   function choisirProposition(id) {
-    if (envoye || ec.ok || ec.perdu) return;
+    if (!enEtape3() || ec.ok || ec.perdu) return;
     const mc = manchePourIdx(idxCourant), jeu = jeux.find((j) => j.id === brouillon.jeu); if (!mc || !jeu) return;
     ec.n++; ec.aide = true; ec.id = id; ec.texte = (jeu.niveaux.find((n) => n.id === id) || {}).nom || null;
     if (id === mc.niveau) ec.ok = true; else ec.perdu = true;
-    finCarte(mc.niveau);
+    finCarte();
   }
 
   /* ---------- decompte et envoi automatique ---------- */
@@ -180,17 +201,20 @@
     const reste = Math.ceil((etat.fin - FB.maintenant()) / 1000);
     cube.valeur(Math.max(0, reste));
     if (reste <= 0 && !envoye) { if (brouillon.jeu) envoyer(true); else if (essais.n > 0) envoyerSansPoint(true); }
+    else if (reste <= 0 && enEtape3()) { ec.fin = true; FB.fusion(racine + "/reponses/" + cle(etat.idx) + "/" + jid, { fini: true }).catch(() => {}); fermerFeuille(); majEtat(); }
   }, 200);
 
   async function envoyer(auto) {
     if (envoye || !brouillon.jeu) return;
-    envoye = true; majEtat();
-    const etat = partie.etat;
+    const etat = partie.etat, dem = demandeCarte(manchePourIdx(etat.idx));
+    envoye = true; if (auto || !dem) ec.fin = true;
+    if (auto) fermerFeuille();
+    majEtat();
     try {
       await FB.ecrire(racine + "/reponses/" + cle(etat.idx) + "/" + jid,
-        { jeu: brouillon.jeu, texte: essais.texte ?? null, essais: essais.n, niveau: brouillon.niveau ?? ec.id ?? null, aide: !!brouillon.aide, essaisCarte: ec.n, niveauTexte: ec.texte ?? null, x: brouillon.x, y: brouillon.y, t: Math.min(FB.maintenant(), etat.fin) });
+        { jeu: brouillon.jeu, texte: essais.texte ?? null, essais: essais.n, niveau: null, aide: false, essaisCarte: 0, niveauTexte: null, x: brouillon.x, y: brouillon.y, t: Math.min(FB.maintenant(), etat.fin), fini: ec.fin });
       if (auto) toast("Temps écoulé : réponse envoyée");
-    } catch { envoye = false; majEtat(); toast("Échec de l'envoi, réessaie"); }
+    } catch { envoye = false; ec.fin = false; majEtat(); toast("Échec de l'envoi, réessaie"); }
   }
 
   /* plus d'essais (ou temps ecoule) sans avoir trouve le jeu : reponse vide, 0 point */
@@ -206,7 +230,7 @@
 
   /* ---------- feuille de reponse ---------- */
   function fermerFeuille() { $("#feuille").hidden = true; $("#feuille").textContent = ""; }
-  function ouvrirFeuille() { if (envoye) return; $("#feuille").hidden = false; rendreFeuille(); }
+  function ouvrirFeuille() { if (envoye && !enEtape3()) return; $("#feuille").hidden = false; rendreFeuille(); }
   $("#btn-repondre").addEventListener("click", ouvrirFeuille);
 
   function rendreFeuille() {
@@ -214,52 +238,60 @@
     const voir = h("button", { class: "btn petit", type: "button", onclick: () => { fermerFeuille(); majEtat(); } }, "Voir la vue 360°");
     if (!brouillon.jeu) { fermerFeuille(); return; }   // le jeu doit d'abord etre trouve (saisie en bas de l'ecran)
     const jeu = jeux.find((j) => j.id === brouillon.jeu) || { nom: "?", carte: null };
-    const mc = manchePourIdx((partie.etat || {}).idx);
-    // la manche demande aussi le nom de la carte (seulement si le jeu choisi a une liste de cartes)
-    const demande = GEO.demandeNiveau(partie.config, mc) && (jeu.niveaux || []).length > 0;
-    if (demande && !brouillon.niveau) {
-      const plein = GEO.ptsNiveauPour(false), moitie = GEO.ptsNiveauPour(true);
-      f.append(h("div", { class: "tete-f" }, h("h2", {}, "Quelle carte ?"), voir));
-      if (ec.perdu) {
-        f.append(h("div", { class: "fb-jeu mal" }, "✖ Raté" + (ec.texte ? " (« " + ec.texte + " »)" : "") + " : pas de point à placer cette manche."),
-          h("div", { class: "dim", style: "text-align:center" }, "Tu gardes les " + GEO.BAREME.jeu + " points du jeu trouvé."));
-        return;
-      }
-      if (!ec.aide) {
-        const champ = h("input", { type: "text", placeholder: "Écris le nom de la carte…", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
-        f.append(h("div", { class: "dim", style: "text-align:center" }, "De mémoire : +" + plein + " · essais ",
-          h("span", { class: "essais" }, "●".repeat(NB_ESSAIS_CARTE - ec.n) + "○".repeat(ec.n))));
-        f.append(h("form", { class: "saisie", onsubmit: (ev) => { ev.preventDefault(); const t = champ.value.trim(); champ.value = ""; if (t) devinerCarte(t); } },
-          champ, h("button", { class: "btn primaire", type: "submit" }, "Valider")));
-        if (msgCarte) f.append(h("div", { class: "fb-jeu " + msgCarte.c }, msgCarte.t));
-        f.append(h("div", { class: "dim", style: "text-align:center" }, "Tu ne connais pas le nom exact ?"),
-          h("button", { class: "btn", type: "button", onclick: () => {
-            ec.aide = true; msgCarte = null;
-            sauverEssais(idxCourant);   // enregistre tout de suite : revenir a l'accueil ne rend pas les points pleins
-            rendreFeuille();
-          } }, "Voir 6 propositions (+" + moitie + ", un seul essai)"));
-        setTimeout(() => champ.focus(), 50);
-      } else {
-        f.append(h("div", { class: "dim", style: "text-align:center" }, "6 propositions : +" + moitie + ", et un seul essai. Choisis bien."));
-        const liste = h("div", { class: "liste-jeux" });
-        GEO.propositions(mc.id, jeu.niveaux, mc.niveau, 6).forEach((n) => liste.append(h("button", { type: "button", onclick: () => choisirProposition(n.id) }, n.nom)));
-        f.append(liste);
-      }
+    const mc = manchePourIdx((partie.etat || {}).idx), dem = demandeCarte(mc);
+
+    /* etape 2 : placer son point sur la carte */
+    if (!envoye) {
+      const carteJ = GEO.carteDe(jeu, mc).carte;
+      const valider = h("button", { class: "btn primaire", type: "button", disabled: !!carteJ && brouillon.x == null, onclick: async () => {
+        await envoyer(false);
+        if (enEtape3()) rendreFeuille(); else fermerFeuille();
+        majEtat();
+      } }, dem ? "Valider mon point" : "Valider ma réponse");
+      f.append(h("div", { class: "tete-f" }, h("h2", {}, jeu.nom), voir));
+      if (carteJ) {
+        const zone = h("div", { class: "zone-carte" }); f.append(zone, h("div", { class: "dim", style: "text-align:center;font-size:14px" }, "Touche la carte pour placer ton point (jusqu'à +" + GEO.BAREME.precision + "). Pince pour zoomer."));
+        const carte = GEO.Carte(zone);
+        const marque = () => carte.marques(brouillon.x != null ? [{ x: brouillon.x, y: brouillon.y, couleur: GEO.COULEURS[((partie.joueurs || {})[jid] || {}).couleur || 0], type: "moi" }] : []);
+        carte.image(carteJ).then(marque);
+        carte.surTouche((pt) => { brouillon.x = pt.x; brouillon.y = pt.y; marque(); valider.disabled = false; });
+      } else f.append(h("div", { class: "sans-carte" }, "Pas de carte disponible ici : valide simplement ta réponse."));
+      if (dem) f.append(h("div", { class: "dim", style: "text-align:center;font-size:14px" }, "Ensuite, bonus de +" + GEO.BAREME.niveau + " si tu trouves le nom de la carte."));
+      f.append(valider);
       return;
     }
-    const niv = demande ? jeu.niveaux.find((n) => n.id === brouillon.niveau) : null;
-    const carteJ = GEO.carteDe(jeu, mc).carte;   // toujours la carte de la manche : le nom devine ne change pas l'image
-    const valider = h("button", { class: "btn primaire", type: "button", disabled: !!carteJ && brouillon.x == null, onclick: async () => { await envoyer(false); fermerFeuille(); } }, "Valider ma réponse");
-    const boutons = [];
-    f.append(h("div", { class: "tete-f" }, h("h2", {}, jeu.nom + (niv ? " – " + niv.nom + (brouillon.aide ? " (proposition)" : "") : "")), ...boutons, voir));
-    if (carteJ) {
-      const zone = h("div", { class: "zone-carte" }); f.append(zone, h("div", { class: "dim", style: "text-align:center;font-size:14px" }, "Touche la carte pour placer ton point. Pince pour zoomer."));
-      const carte = GEO.Carte(zone);
-      const marque = () => carte.marques(brouillon.x != null ? [{ x: brouillon.x, y: brouillon.y, couleur: GEO.COULEURS[((partie.joueurs || {})[jid] || {}).couleur || 0], type: "moi" }] : []);
-      carte.image(carteJ).then(marque);
-      carte.surTouche((pt) => { brouillon.x = pt.x; brouillon.y = pt.y; marque(); valider.disabled = false; });
-    } else f.append(h("div", { class: "sans-carte" }, "Pas de carte disponible ici : valide simplement ta réponse."));
-    f.append(valider);
+
+    /* etape 3 (bonus) : le nom de la carte — de memoire (3 essais) ou parmi 6 propositions (1 essai, moitie du bonus) */
+    if (!enEtape3() && !(ec.fin && (ec.ok || ec.perdu))) { fermerFeuille(); return; }
+    const plein = GEO.ptsNiveauPour(false), moitie = GEO.ptsNiveauPour(true);
+    f.append(h("div", { class: "tete-f" }, h("h2", {}, "Bonus : quelle carte ?"), voir));
+    if (ec.ok) { f.append(h("div", { class: "fb-jeu ok", style: "align-self:center" }, "✔ Bonne carte : " + (ec.texte || "") + " (+" + GEO.ptsNiveauPour(ec.aide) + ")")); return; }
+    if (ec.perdu) {
+      f.append(h("div", { class: "fb-jeu mal", style: "align-self:center" }, "✖ Raté" + (ec.texte ? " (« " + ec.texte + " »)" : "") + " : pas de bonus cette fois."),
+        h("div", { class: "dim", style: "text-align:center" }, "Le jeu trouvé et ton point sont bien comptés."));
+      return;
+    }
+    const passer = h("button", { class: "btn petit", type: "button", style: "align-self:center", onclick: passerCarte }, "Je ne sais pas, je passe");
+    if (!ec.aide) {
+      const champ = h("input", { type: "text", placeholder: "Écris le nom de la carte…", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
+      f.append(h("div", { class: "dim", style: "text-align:center" }, "De mémoire : +" + plein + " · essais ",
+        h("span", { class: "essais" }, "●".repeat(NB_ESSAIS_CARTE - ec.n) + "○".repeat(ec.n))));
+      f.append(h("form", { class: "saisie", onsubmit: (ev) => { ev.preventDefault(); const t = champ.value.trim(); champ.value = ""; if (t) devinerCarte(t); } },
+        champ, h("button", { class: "btn primaire", type: "submit" }, "Valider")));
+      if (msgCarte) f.append(h("div", { class: "fb-jeu " + msgCarte.c }, msgCarte.t));
+      f.append(h("div", { class: "dim", style: "text-align:center" }, "Tu ne connais pas le nom exact ?"),
+        h("button", { class: "btn", type: "button", onclick: () => {
+          ec.aide = true; msgCarte = null;
+          sauverEssais(idxCourant);   // enregistre tout de suite : revenir a l'accueil ne rend pas le bonus plein
+          rendreFeuille();
+        } }, "Voir 6 propositions (+" + moitie + ", un seul essai)"), passer);
+      setTimeout(() => champ.focus(), 50);
+    } else {
+      f.append(h("div", { class: "dim", style: "text-align:center" }, "6 propositions : +" + moitie + ", et un seul essai. Choisis bien."));
+      const liste = h("div", { class: "liste-jeux" });
+      GEO.propositions(mc.id, jeu.niveaux, mc.niveau, 6).forEach((n) => liste.append(h("button", { type: "button", onclick: () => choisirProposition(n.id) }, n.nom)));
+      f.append(liste, passer);
+    }
   }
 
   /* ---------- resultat de la manche ---------- */
@@ -278,14 +310,18 @@
     else if (!moi.jeuOk) d = moi.texte || moi.jeu ? "Tu avais répondu : " + (moi.texte || (jeux.find((j) => j.id === moi.jeu) || {}).nom || "?") + "." : "Jeu non trouvé.";
     else {
       d = "Jeu trouvé ✔ (+" + (moi.ptsJeu ?? GEO.BAREME.jeu) + "). ";
+      if (moi.place) d += "Point : +" + (moi.ptsPlace || 0) + (moi.d != null ? (moi.d < 0.01 ? " (pile au bon endroit !)" : " (à " + Math.round(moi.d * 100) + " % de la largeur)") : "") + ". ";
+      else d += "Pas de point placé. ";
       if (res.demande) {
         const rep = (jeu.niveaux || []).find((n) => n.id === moi.niveau), nomRep = rep ? rep.nom : moi.niveauTexte;
-        d += moi.niveauOk ? "Carte trouvée ✔ (+" + (moi.ptsNiveau ?? GEO.BAREME.niveau) + (moi.aide ? ", propositions" : "") + "). " : "Mauvaise carte" + (nomRep ? " (« " + nomRep + " »)" : " (pas de réponse)") + ". ";
+        d += moi.niveauOk ? "Bonus carte ✔ (+" + (moi.ptsNiveau ?? GEO.BAREME.niveau) + (moi.aide ? ", propositions" : "") + ")." : nomRep ? "Mauvaise carte (« " + nomRep + " »)." : "Pas de bonus carte.";
       }
-      if (moi.d != null) d += moi.d < 0.01 ? "Pile au bon endroit !" : "À " + Math.round(moi.d * 100) + " % de la largeur de la carte.";
     }
     $("#r-detail").textContent = d;
-    clRes.rendre(partie.joueurs, jid);
+    if (resAffiche !== idx) {   // premiere fois qu'on montre ce resultat : le classement part des scores d'avant la manche
+      const depuis = {}; GEO.valeurs(partie.joueurs).forEach((j) => (depuis[j.id] = (j.total || 0) - (((res.details || {})[j.id] || {}).pts || 0)));
+      clRes.rendre(partie.joueurs, jid, depuis);
+    } else clRes.rendre(partie.joueurs, jid);
     if (resAffiche === idx && carteRes) { const m = GEO.marquesResultat(res, partie.joueurs, jid, true); carteRes.marques(m.m, m.liens); return; }
     resAffiche = idx;
     const zone = $("#r-carte"); zone.textContent = "";
@@ -293,6 +329,30 @@
       carteRes = GEO.Carte(zone); await carteRes.image(carteJ);
       const m = GEO.marquesResultat(res, partie.joueurs, jid, true); carteRes.marques(m.m, m.liens);
     } else { carteRes = null; zone.append(h("div", { class: "sans-carte" }, "Pas de carte pour ce jeu.")); }
+  }
+
+  /* ---------- profil : pseudo et photo, modifiables dans la salle d'attente ---------- */
+  let profilPret = false;
+  function majProfil(moi) {
+    if (!moi) return;
+    const hote = $("#a-avatar");
+    const cleAv = (moi.photo || "") + "|" + moi.nom + "|" + moi.couleur;
+    if (hote.dataset.cle !== cleAv) { hote.dataset.cle = cleAv; hote.textContent = ""; hote.append(GEO.avatar(moi, "grand")); }
+    const champ = $("#a-nom");
+    if (document.activeElement !== champ) champ.value = moi.nom || "";
+    if (profilPret) return;
+    profilPret = true;
+    $("#a-photo-hote").append(GEO.boutonPhoto(async (url) => {
+      stock.ecrire("geo_photo", url);
+      try { await FB.fusion(racine + "/joueurs/" + jid, { photo: url }); } catch { toast("Photo non enregistrée, réessaie"); }
+    }));
+    const enregistrer = async () => {
+      const n = champ.value.trim().slice(0, 12); if (!n || n === ((partie.joueurs || {})[jid] || {}).nom) return;
+      stock.ecrire("geo_nom", n);
+      try { await FB.fusion(racine + "/joueurs/" + jid, { nom: n }); toast("Pseudo enregistré"); } catch { toast("Pseudo non enregistré, réessaie"); }
+    };
+    champ.addEventListener("change", enregistrer);
+    champ.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); champ.blur(); } });
   }
 
   /* le clavier du telephone ne doit pas cacher la barre de saisie */

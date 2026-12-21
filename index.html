@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>GeoGamers</title><link rel="stylesheet" href="jeu.css?v=20261221b"></head>
+<title>GeoGamers</title><link rel="stylesheet" href="jeu.css?v=20261221c"></head>
 <body><div class="fond"></div>
 <main class="page">
   <div class="logo">Soirée du jour de l'an</div>
@@ -11,7 +11,8 @@
   <form id="rejoindre" class="carte-ui" style="display:grid;gap:10px">
     <h2>Rejoindre une partie</h2>
     <input type="text" id="code" placeholder="Code (4 lettres)" maxlength="4" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.3em;text-align:center">
-    <input type="text" id="nom" placeholder="Ton pseudo" maxlength="12" autocomplete="off">
+    <div class="profil"><div class="av-hote" id="i-photo-hote"><span id="i-avatar"></span></div>
+      <input type="text" id="nom" placeholder="Ton pseudo" maxlength="12" autocomplete="off"></div>
     <button class="btn primaire" type="submit">Rejoindre</button>
     <div id="err" class="dim" style="color:var(--mal)" hidden></div>
   </form>
@@ -22,13 +23,19 @@
     <a class="btn" id="lien-prep" style="text-decoration:none;text-align:center">Préparer les manches</a>
   </div>
 </main>
-<script src="fb.js"></script><script src="commun.js?v=20261221b"></script>
+<script src="fb.js"></script><script src="commun.js?v=20261221c"></script>
 <script>
 const {$,lien}=GEO;
 $('#lien-maitre').href=lien('maitre.html'); $('#lien-prep').href=lien('preparer.html');
 const p=new URLSearchParams(location.search);
 $('#code').value=(p.get('code')||'').toUpperCase();
 try{$('#nom').value=localStorage.getItem('geo_nom')||''}catch{}
+/* photo de profil : prise sur le moment avec le petit bouton appareil photo, gardee sur ce telephone */
+let maPhoto=null; try{maPhoto=localStorage.getItem('geo_photo')}catch{}
+const majAvatar=()=>{const h_=$('#i-avatar');h_.textContent='';h_.append(GEO.avatar({nom:$('#nom').value||'?',photo:maPhoto,couleur:null},'grand'))};
+$('#i-photo-hote').append(GEO.boutonPhoto(url=>{maPhoto=url;try{localStorage.setItem('geo_photo',url)}catch{};majAvatar()}));
+$('#nom').addEventListener('input',()=>{if(!maPhoto)majAvatar()});
+majAvatar();
 $('#rejoindre').addEventListener('submit',async e=>{
   e.preventDefault();
   const code=$('#code').value.trim().toUpperCase(), nom=$('#nom').value.trim().slice(0,12), err=$('#err');
