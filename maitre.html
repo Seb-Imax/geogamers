@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>GeoGamers - Maître du jeu</title><link rel="stylesheet" href="jeu.css?v=20261221c"></head>
+<title>GeoGamers - Maître du jeu</title><link rel="stylesheet" href="jeu.css?v=20261221d"></head>
 <body><div class="fond"></div>
 
 <section id="v-debut" class="page" hidden>
@@ -29,9 +29,13 @@
 
 <section id="v-jeu" hidden>
   <div class="scene"><canvas id="canvas"></canvas></div>
+  <div class="mur" id="mur" hidden></div>
   <div class="hud-classement" id="hud-classement"></div>
-  <div class="barre-bas"><div class="etat" id="etat"></div>
-    <button class="btn" id="btn-plus">+15 s</button><button class="btn primaire" id="btn-reveler">Révéler</button></div>
+  <div class="barre-bas barre-maitre"><div class="etat" id="etat"></div>
+    <div class="boutons-maitre">
+      <button class="btn petit" id="btn-son" type="button" title="Couper ou remettre le son">Son : oui</button>
+      <button class="btn petit" id="btn-vue" type="button">Vue 360°</button>
+      <button class="btn" id="btn-plus">+15 s</button><button class="btn primaire" id="btn-reveler">Révéler</button></div></div>
 </section>
 
 <section id="v-resultat" class="resultat duo" hidden>
@@ -54,5 +58,5 @@
 </section>
 
 <div class="cadre-cube"><div id="cube"></div></div>
-<script src="fb.js"></script><script src="commun.js?v=20261221c"></script><script src="maitre.js?v=20261221c"></script>
+<script src="fb.js"></script><script src="commun.js?v=20261221d"></script><script src="maitre.js?v=20261221d"></script>
 </body></html>

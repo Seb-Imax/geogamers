@@ -31,7 +31,7 @@ button,input,select{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){.fond::before,.fond::after{animation:none}}
 
 /* ----- surface de verre commune ----- */
-.carte-ui,.puce,.etat,.fb-jeu,.toast,.hud-classement,.resultat .classement,.podium .rang,.zoomb button,.pin span,.liste-jeux button,.btn,input[type=text],select{
+.carte-ui,.puce,.etat,.fb-jeu,.toast,.hud-classement,.resultat .classement,.podium .rang,.zoomb button,.pin > span,.liste-jeux button,.btn,input[type=text],select{
   -webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou)}
 
 /* ----- boutons : pastilles de verre d'un seul tenant, reflet qui suit le doigt, rebond ----- */
@@ -91,12 +91,21 @@ input[type=checkbox]{width:18px;height:18px}
 /* ===== plein ecran de jeu ===== */
 .scene{position:fixed;inset:0}
 .scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
-.cube-hote{position:fixed;top:10px;right:10px;width:var(--cote);height:var(--cote);perspective:420px;pointer-events:none;z-index:40}
-.cube{position:relative;width:var(--cote);height:var(--cote);transform-style:preserve-3d;animation:tourne 8s linear infinite}
-.cube b{position:absolute;inset:0;display:grid;place-items:center;font-size:calc(var(--cote) * .46);font-weight:700;color:#fff;text-shadow:0 1px 6px rgba(0,0,0,.5);
-  background:linear-gradient(135deg,rgba(255,255,255,.28),rgba(255,255,255,.06) 55%,rgba(0,0,0,.18));border:1.5px solid rgba(255,255,255,.7);border-radius:8px;box-shadow:0 0 14px rgba(255,255,255,.18) inset}
-.cube-hote.urgent b{border-color:var(--mal);box-shadow:0 0 16px rgba(255,143,143,.6) inset;color:#ffe1e1}
-@keyframes tourne{from{transform:rotateX(-18deg) rotateY(0)}to{transform:rotateX(-18deg) rotateY(360deg)}}
+/* chrono : disque de verre, anneau blanc qui se vide, rouge et battant sur les 10 dernieres secondes */
+.chrono-hote{position:fixed;top:10px;right:10px;width:var(--cote);height:var(--cote);pointer-events:none;z-index:40}
+.chrono{position:relative;width:100%;height:100%;border-radius:50%;display:grid;place-items:center;
+  background:radial-gradient(circle at 35% 28%,rgba(255,255,255,.22),rgba(255,255,255,.06) 60%),rgba(36,37,40,.45);
+  -webkit-backdrop-filter:blur(16px) saturate(140%);backdrop-filter:blur(16px) saturate(140%);
+  border:1px solid rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 8px 22px rgba(0,0,0,.3)}
+.chrono svg{position:absolute;inset:3px;width:calc(100% - 6px);height:calc(100% - 6px);transform:rotate(-90deg)}
+.chrono circle{fill:none;stroke-width:7}
+.chrono .piste{stroke:rgba(255,255,255,.14)}
+.chrono .anneau{stroke:#fff;stroke-linecap:round;stroke-dasharray:100 100;transition:stroke-dashoffset .35s linear,stroke .3s;filter:drop-shadow(0 0 4px rgba(255,255,255,.5))}
+.chrono b{position:relative;font-size:calc(var(--cote) * .36);font-weight:700;color:#fff;font-variant-numeric:tabular-nums;text-shadow:0 1px 4px rgba(0,0,0,.4)}
+.chrono-hote.urgent .anneau{stroke:var(--mal);filter:drop-shadow(0 0 6px rgba(255,143,143,.8))}
+.chrono-hote.urgent b{color:#ffe1e1}
+.chrono-hote.bat .chrono{animation:bat .5s var(--ressort)}
+@keyframes bat{0%{transform:scale(1)}35%{transform:scale(1.12)}100%{transform:scale(1)}}
 .classement{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .classement.vide{display:none}
 .classement .cl-liste{position:relative}
@@ -134,7 +143,7 @@ input[type=checkbox]{width:18px;height:18px}
 .pin i{display:block;width:15px;height:15px;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 0 8px var(--c)}
 .pin.cible i{width:10px;height:10px;border-radius:2px;border-width:2px;transform:rotate(45deg);box-shadow:0 0 0 1.5px rgba(0,0,0,.6),0 0 6px var(--c)}
 .pin.moi i{box-shadow:0 0 0 2.5px #fff,0 0 12px var(--c)}
-.pin span{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:600;background:rgba(30,31,34,.7);border:1px solid var(--c);border-radius:99px;padding:2px 8px}
+.pin > span{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:600;background:rgba(30,31,34,.7);border:1px solid var(--c);border-radius:99px;padding:2px 8px}
 .zoomb{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:8px;z-index:2}
 .zoomb button{width:42px;height:42px;border-radius:50%;background:rgba(40,41,44,.55);border:1px solid var(--bord);box-shadow:var(--ombre);font-size:22px;font-weight:500;cursor:pointer;transition:transform .5s var(--ressort)}
 .zoomb button:active{transform:scale(.88);transition-duration:.1s}
@@ -199,7 +208,7 @@ table.det td:last-child{text-align:right;font-weight:700}
   .resultat.duo .res-droite{width:380px;overflow:auto;justify-content:flex-start}
   .resultat .gros{font-size:46px}
 }
-.pin.cible span{bottom:auto;top:calc(100% + 7px);border-color:var(--ok)}
+.pin.cible > span{bottom:auto;top:calc(100% + 7px);border-color:var(--ok)}
 
 /* ===== avatars et profil ===== */
 .avatar{display:inline-grid;place-items:center;flex:none;width:22px;height:22px;border-radius:50%;overflow:hidden;background:var(--c,#6d6f74);color:#1d1e21;font-weight:700;font-size:11px;line-height:1;text-shadow:none;box-shadow:0 0 0 1.5px rgba(255,255,255,.7)}
@@ -216,3 +225,48 @@ table.det td:last-child{text-align:right;font-weight:700}
   box-shadow:0 4px 14px rgba(0,0,0,.35);cursor:pointer;transition:transform .5s var(--ressort)}
 .btn-photo:active{transform:scale(.86);transition-duration:.1s}
 .cache-fichier{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}
+
+/* ===== mur des joueurs (ecran du maitre, sur la tele) ===== */
+.mur{position:fixed;left:12px;right:12px;top:12px;bottom:78px;display:grid;gap:12px;z-index:3}
+.tuile{position:relative;overflow:hidden;border-radius:26px;background:#1b1c1e;border:2px solid var(--c,rgba(255,255,255,.3));
+  box-shadow:0 0 0 1px rgba(0,0,0,.4),0 14px 34px rgba(0,0,0,.35),0 0 24px color-mix(in srgb,var(--c,#fff) 25%,transparent);transition:filter .5s,opacity .5s}
+.tuile canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.t-haut{position:absolute;left:10px;right:calc(var(--cote) + 4px);top:10px;display:flex;align-items:center;gap:8px;padding:5px 12px 5px 5px;width:max-content;max-width:calc(100% - 20px);
+  border-radius:999px;background:rgba(30,31,34,.55);-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou);border:1px solid var(--bord);font-weight:600}
+.tuile:first-child .t-haut{right:10px}
+.t-av{width:30px;height:30px;font-size:13px}
+.t-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.t-essais{letter-spacing:.15em;font-size:13px;color:#fff;white-space:nowrap}
+.t-statut{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);white-space:nowrap;padding:7px 16px;border-radius:999px;font-weight:600;font-size:15px;
+  background:rgba(30,31,34,.58);-webkit-backdrop-filter:var(--flou);backdrop-filter:var(--flou);border:1px solid var(--bord)}
+.tuile[data-etat=point] .t-statut,.tuile[data-etat=fini] .t-statut{border-color:rgba(127,224,162,.6);color:#dcffe8}
+.tuile[data-etat=perdu]{filter:grayscale(.85) brightness(.6)}
+.tuile[data-etat=perdu] .t-statut{border-color:rgba(255,143,143,.6);color:#ffe0e0}
+.tuile[data-etat=fini] canvas{filter:brightness(.8)}
+/* le joueur est sur sa carte : on floute sa vue, on ne montre rien de ce qu'il fait */
+.t-voile{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;font-size:20px;font-weight:600;
+  background:rgba(30,31,34,.35);-webkit-backdrop-filter:blur(22px) saturate(120%);backdrop-filter:blur(22px) saturate(120%);animation:entre .45s var(--ressort) both}
+.t-voile::before{content:"";position:absolute;left:50%;top:calc(50% - 64px);width:44px;height:44px;margin-left:-22px;border-radius:50%;border:2px solid rgba(255,255,255,.8);
+  border-top-color:transparent;animation:tourne-voile 1.1s linear infinite}
+@keyframes tourne-voile{to{transform:rotate(360deg)}}
+.t-flash{position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:inherit}
+.t-flash.bon{box-shadow:inset 0 0 0 4px var(--ok),inset 0 0 60px rgba(127,224,162,.55)}
+.t-flash.mal{box-shadow:inset 0 0 0 4px var(--mal),inset 0 0 60px rgba(255,143,143,.55)}
+.t-flash.go{animation:flash 1.8s ease-out}
+@keyframes flash{0%,55%{opacity:1}100%{opacity:0}}
+.barre-maitre{flex-direction:row!important;align-items:center!important;justify-content:space-between;flex-wrap:wrap}
+.barre-maitre .etat{align-self:center}
+.boutons-maitre{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:700px){.mur{bottom:150px}}
+
+/* ===== revelation : les points tombent un par un ===== */
+.pin.rv > i,.pin.rv > span{animation:tombe .55s var(--ressort) both;animation-delay:var(--d,0ms)}
+.pin.cible.rv i{animation:cible-pop .7s var(--ressort) both;animation-delay:var(--d,0ms)}
+@keyframes tombe{from{opacity:0;transform:translateY(-26px) scale(.4)}to{opacity:1;transform:none}}
+.pin.rv > span{animation-name:tombe-lab}
+@keyframes tombe-lab{from{opacity:0;transform:translateX(-50%) translateY(-14px)}to{opacity:1;transform:translateX(-50%)}}
+@keyframes cible-pop{0%{opacity:0;transform:rotate(45deg) scale(0)}60%{opacity:1;transform:rotate(45deg) scale(2.2)}100%{opacity:1;transform:rotate(45deg) scale(1)}}
+.pin.cible.rv > span{animation-name:tombe-lab}
+.pin > span .pin-av{width:15px;height:15px;font-size:7px;margin:-1px 5px -1px -5px;vertical-align:-3px;box-shadow:none}
+table.det{transition:opacity .5s}
+table.det.en-attente{opacity:0}

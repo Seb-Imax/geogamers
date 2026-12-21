@@ -19,6 +19,84 @@
   const cube = GEO.Cube($("#cube"));
   const hud = GEO.Classement($("#hud-classement"));
   const clRes = GEO.Classement($("#r-classement"));
+  const mur = Mur($("#mur"));
+
+  /* ---------- mur des joueurs (pour la tele) : ce que chacun regarde dans la vue 360, ses essais restants,
+     son etape — mais jamais ce qu'il ecrit ni sa carte, pour que personne ne puisse copier ---------- */
+  function Mur(hote) {
+    const tuiles = new Map(); let vues = {}, idx = -1, url = null, anim = null;
+    const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+    function tuile(j) {
+      let T = tuiles.get(j.id);
+      if (!T) {
+        T = { el: h("div", { class: "tuile" }), canvas: h("canvas"), haut: h("div", { class: "t-haut" }), essais: h("span", { class: "t-essais" }),
+          statut: h("div", { class: "t-statut" }), voile: h("div", { class: "t-voile" }), flash: h("div", { class: "t-flash" }),
+          cur: { y: 0, x: 0, f: 0.9 }, cible: { y: 0, x: 0, f: 0.9 }, prec: null, cle: null, url: null };
+        T.el.append(T.canvas, T.voile, T.haut, T.statut, T.flash);
+        hote.append(T.el); tuiles.set(j.id, T);
+        T.pano = GEO.Pano(T.canvas, { interactif: false });
+      }
+      const cle = (j.photo || "") + "|" + j.nom + "|" + j.couleur;
+      if (T.cle !== cle) {
+        T.cle = cle; T.haut.textContent = "";
+        T.haut.append(GEO.avatar(j, "t-av"), h("span", { class: "t-nom" }, j.nom || "?"), T.essais);
+        T.el.style.setProperty("--c", GEO.COULEURS[(j.couleur || 0) % GEO.COULEURS.length]);
+      }
+      if (T.pano && url && T.url !== url) { T.url = url; T.pano.charger(url).catch(() => {}); T.cur = { y: 0, x: 0, f: 0.9 }; T.cible = { y: 0, x: 0, f: 0.9 }; }
+      return T;
+    }
+    function flash(T, cls, son) { T.flash.className = "t-flash " + cls; void T.flash.offsetWidth; T.flash.classList.add("go"); GEO.Son.jouer(son); }
+    function boucle() {   // la camera de chaque tuile rejoint en douceur l'orientation envoyee par le telephone
+      let bouge = false;
+      for (const T of tuiles.values()) {
+        const c = T.cur, b = T.cible, dy = angle(b.y - c.y), dx = b.x - c.x, df = b.f - c.f;
+        if (Math.abs(dy) + Math.abs(dx) + Math.abs(df) < 1e-4) continue;
+        c.y += dy * 0.22; c.x += dx * 0.22; c.f += df * 0.22; bouge = true;
+        if (T.pano) T.pano.regler(c);
+      }
+      anim = requestAnimationFrame(boucle);
+      if (!bouge && hote.hidden) { cancelAnimationFrame(anim); anim = null; }
+    }
+    const relancer = () => { if (!anim) anim = requestAnimationFrame(boucle); };
+    return {
+      nb: () => tuiles.size,
+      manche(i, u) { if (i !== idx) { idx = i; url = u; for (const T of tuiles.values()) T.prec = null; } },
+      maj(joueurs, essaisM, reponsesM) {
+        const liste = valeurs(joueurs), ids = new Set(liste.map((j) => j.id));
+        for (const [id, T] of tuiles) if (!ids.has(id)) { T.el.remove(); tuiles.delete(id); }
+        const cols = liste.length <= 4 ? Math.max(1, liste.length) : Math.ceil(liste.length / 2);
+        hote.style.gridTemplateColumns = "repeat(" + cols + ",1fr)";
+        for (const j of liste) {
+          const T = tuile(j), e = (essaisM || {})[j.id] || { n: 0 }, c = e.carte || {}, r = (reponsesM || {})[j.id], v = vues[j.id] || {};
+          const surCarte = v.i === idx && !!v.c;
+          let etat = "", texte = "", voile = "", points = "";
+          if (e.perdu || (r && !e.ok)) { etat = "perdu"; texte = "✖ Jeu non trouvé"; }
+          else if (r && r.fini !== false) { etat = "fini"; texte = "✔ Terminé"; }
+          else if (r) { etat = "bonus"; texte = "Bonus : le nom de la carte"; voile = "Cherche le nom de la carte…"; points = c.aide ? "1 proposition" : "●".repeat(Math.max(0, 3 - (c.n || 0))) + "○".repeat(Math.min(3, c.n || 0)); }
+          else if (e.ok) { etat = "point"; texte = "✔ Jeu trouvé · place son point"; voile = "Place son point sur la carte…"; }
+          else { etat = "cherche"; texte = "Cherche le jeu"; points = "●".repeat(Math.max(0, 3 - (e.n || 0))) + "○".repeat(Math.min(3, e.n || 0)); }
+          T.el.dataset.etat = etat; T.statut.textContent = texte; T.essais.textContent = points;
+          T.voile.textContent = voile; T.voile.hidden = !(surCarte && voile);
+          // flash vert ou rouge a chaque essai (sans jamais dire ce qui a ete tape)
+          const p = T.prec;
+          if (p) {
+            if ((e.n || 0) > p.n && !e.ok) flash(T, "mal", "faux");
+            else if (e.ok && !p.ok) flash(T, "bon", "bon");
+            else if (c.ok && !p.cok) flash(T, "bon", "bon");
+            else if ((c.n || 0) > p.cn && !c.ok) flash(T, "mal", "faux");
+          }
+          T.prec = { n: e.n || 0, ok: !!e.ok, cok: !!c.ok, cn: c.n || 0 };
+        }
+        this.vues(vues);
+      },
+      vues(v) {
+        vues = v || {};
+        for (const [id, T] of tuiles) { const w = vues[id]; if (w && w.i === idx) { T.cible = { y: +w.y || 0, x: +w.x || 0, f: +w.f || 0.9 }; T.voile.hidden = !(w.c && T.voile.textContent); } }
+        relancer();
+      }
+    };
+  }
+  let arretVues = null, voirMur = true;
   let testSolo = false, partie = {}, arret = null, idxCourant = -1, reveleEn = -1, lobbyPret = false, carteRes = null, resAffiche = -1;
   let duree = 60, selection = new Set(), avecNiveau = new Set(), melange = false;
 
@@ -26,7 +104,9 @@
   async function demarrer(c) {
     code = c; stock.ecrire("geo_maitre_code", c);
     if (arret) arret();
-    arret = FB.ecoute(racine(), (v) => { partie = v || {}; rendre(); });
+    arret = FB.ecoute(racine(), (v) => { partie = v || {}; rendre(); }, { ignorer: ["vues"] });
+    if (arretVues) arretVues();
+    arretVues = FB.ecoute(racine() + "/vues", (v) => mur.vues(v || {}));
   }
   async function init() {
     if (code) { try { const e = await FB.lire(racine() + "/etat"); if (e) return demarrer(code); } catch {} }
@@ -100,15 +180,21 @@
       arr.forEach((j) => l.append(puceJoueur(j)));
     } else if (etat.phase === "manche") {
       montrer("jeu");
+      const mc = manches.find((x) => x.id === ((partie.config || {}).ordre || [])[etat.idx]);
       if (idxCourant !== etat.idx) {
         idxCourant = etat.idx;
-        const m = manches.find((x) => x.id === ((partie.config || {}).ordre || [])[etat.idx]);
-        if (m && pano) pano.charger(m.pano).catch(() => toast("Image 360° introuvable"));
+        if (mc && pano) pano.charger(mc.pano).catch(() => toast("Image 360° introuvable"));
       }
+      mur.manche(etat.idx, mc ? mc.pano : null);
+      const avecMur = voirMur && valeurs(joueurs).length > 0;
+      $("#mur").hidden = !avecMur; $("#hud-classement").hidden = avecMur;
+      $("#btn-vue").hidden = !valeurs(joueurs).length; $("#btn-vue").textContent = avecMur ? "Vue 360°" : "Vue des joueurs";
+      if (avecMur) mur.maj(joueurs, (partie.essais || {})[cle(etat.idx)], (partie.reponses || {})[cle(etat.idx)]);
       const rep = (partie.reponses || {})[cle(etat.idx)] || {}, n = (partie.config.ordre || []).length;
       $("#etat").textContent = "Manche " + (etat.idx + 1) + "/" + n + " : " + finis(rep) + "/" + valeurs(joueurs).length + " ont terminé" + (GEO.demandeNiveau(partie.config, manches.find((x) => x.id === (partie.config.ordre || [])[etat.idx])) ? " · bonus carte" : "");
-    } else if (etat.phase === "revele") { montrer("resultat"); rendreResultat(etat.idx); }
+    } else if (etat.phase === "revele") { $("#mur").hidden = true; montrer("resultat"); rendreResultat(etat.idx); }
     else if (etat.phase === "fin") {
+      if ($("#v-fin").hidden) GEO.Son.jouer("fin");
       montrer("fin"); const pod = $("#f-podium"); pod.textContent = "";
       valeurs(joueurs).sort((a, b) => (b.total || 0) - (a.total || 0)).forEach((j, i) =>
         pod.append(h("div", { class: "rang" }, h("span", { class: "n" }, i === 0 ? "🏆" : String(i + 1)), GEO.avatar(j), h("span", {}, j.nom), h("span", { class: "pts" }, String(j.total || 0)))));
@@ -128,6 +214,7 @@
     clearTimeout(minuteurRetrait); aRetirer = null;
     try {
       await FB.ecrire(racine() + "/joueurs/" + j.id, null);
+      FB.ecrire(racine() + "/vues/" + j.id, null).catch(() => {});
       for (const n of ["reponses", "essais"]) {          // on efface aussi ce qu'il avait envoye
         const tout = (await FB.lire(racine() + "/" + n)) || {};
         for (const m of Object.keys(tout)) if (tout[m] && tout[m][j.id]) await FB.ecrire(racine() + "/" + n + "/" + m + "/" + j.id, null);
@@ -150,13 +237,20 @@
   setInterval(() => {
     const etat = partie.etat; if (!etat || etat.phase !== "manche") return;
     const maintenant = FB.maintenant();
-    cube.valeur(Math.max(0, Math.ceil((etat.fin - maintenant) / 1000)));
+    const reste = Math.max(0, Math.ceil((etat.fin - maintenant) / 1000));
+    cube.valeur(reste, ((etat.fin || 0) - (etat.debut || 0)) / 1000);
+    if (reste !== dernierTic) { dernierTic = reste; if (reste > 0 && reste <= 10) GEO.Son.jouer(reste <= 3 ? "tac" : "tic"); }
     const nj = valeurs(partie.joueurs).length, nr = finis(((partie.reponses || {})[cle(etat.idx)]) || {});
     if (maintenant > etat.fin + 1500 || (nj > 0 && nr >= nj)) reveler(etat.idx);
   }, 250);
 
   /* un joueur a termine quand sa reponse est envoyee et qu'il n'est plus sur l'etape bonus (nom de la carte) */
   function finis(rep) { return Object.values(rep || {}).filter((r) => r && r.fini !== false).length; }
+
+  let dernierTic = null;
+  $("#btn-vue").addEventListener("click", () => { voirMur = !voirMur; rendre(); });
+  const majBoutonSon = () => ($("#btn-son").textContent = "Son : " + (GEO.Son.actif() ? "oui" : "non"));
+  $("#btn-son").addEventListener("click", () => { GEO.Son.basculer(); majBoutonSon(); }); majBoutonSon();
 
   $("#btn-plus").addEventListener("click", () => FB.fusion(racine() + "/etat", { fin: (partie.etat.fin || FB.maintenant()) + 15000 }));
   $("#btn-reveler").addEventListener("click", () => FB.fusion(racine() + "/etat", { fin: FB.maintenant() }));
@@ -205,10 +299,8 @@
     $("#r-num").textContent = "Manche " + (idx + 1) + " / " + n; $("#r-jeu").textContent = jeu.nom + (niv ? " – " + niv.nom : "");
     GEO.vignette($("#r-img"), jeu, niv, mc);
     $("#btn-suivante").textContent = idx + 1 < n ? "Manche suivante" : "Voir le podium";
-    if (resAffiche !== idx) {   // premiere fois : le classement part des scores d'avant la manche et s'anime
-      const depuis = {}; valeurs(partie.joueurs).forEach((j) => (depuis[j.id] = (j.total || 0) - (((res.details || {})[j.id] || {}).pts || 0)));
-      clRes.rendre(partie.joueurs, null, depuis);
-    } else clRes.rendre(partie.joueurs);
+    const premiere = resAffiche !== idx;
+    if (!premiere) clRes.rendre(partie.joueurs);
     const det = $("#r-det"); det.textContent = "";
     valeurs(res.details).sort((a, b) => (b.pts || 0) - (a.pts || 0)).forEach((d) => {
       const j = (partie.joueurs || {})[d.id] || {};
@@ -217,10 +309,17 @@
         : "jeu ✔ · point " + (d.place ? "+" + (d.ptsPlace || 0) : "non placé") + (res.demande ? (d.niveauOk ? " · carte ✔ (+" + d.ptsNiveau + (d.aide ? ", propositions" : "") + ")" : nomRep ? " · mauvaise carte (« " + nomRep + " »)" : " · pas de bonus carte") : "");
       det.append(h("tr", {}, h("td", {}, j.nom || "?"), h("td", { class: "dim" }, note), h("td", {}, "+" + (d.pts || 0))));
     });
-    if (resAffiche === idx && carteRes) { const m = GEO.marquesResultat(res, partie.joueurs, null, true); carteRes.marques(m.m, m.liens); return; }
+    if (!premiere) return;
+    /* premiere fois : suspense — les points tombent un par un (du plus loin au plus proche), la bonne reponse apparait,
+       puis les points de la manche s'affichent et le classement s'anime depuis les scores d'avant */
     resAffiche = idx; const zone = $("#r-carte"); zone.textContent = "";
-    if (carteJ) { carteRes = GEO.Carte(zone); await carteRes.image(carteJ); const m = GEO.marquesResultat(res, partie.joueurs, null, true); carteRes.marques(m.m, m.liens); }
+    const depuis = {}; valeurs(partie.joueurs).forEach((j) => (depuis[j.id] = (j.total || 0) - (((res.details || {})[j.id] || {}).pts || 0)));
+    det.classList.add("en-attente");
+    let duree = 0;
+    if (carteJ) { carteRes = GEO.Carte(zone); await carteRes.image(carteJ); const m = GEO.marquesResultat(res, partie.joueurs, null, true); duree = carteRes.marques(m.m, m.liens, { revelation: true, son: true }); }
     else { carteRes = null; zone.append(h("div", { class: "sans-carte" }, "Pas de carte pour ce jeu.")); }
+    setTimeout(() => det.classList.remove("en-attente"), duree);
+    clRes.rendre(partie.joueurs, null, depuis, { delai: duree + 300, son: true });
   }
 
   $("#btn-suivante").addEventListener("click", async () => {

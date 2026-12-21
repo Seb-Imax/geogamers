@@ -48,6 +48,17 @@
   } catch { return erreurFatale("Impossible de te faire entrer dans la partie."); }
 
   const pano = GEO.Pano($("#canvas"));
+  /* ce que je regarde est montre sur la tele (jamais la carte ni mes reponses) : orientation de la vue + carte ouverte ou non */
+  let vueEnvoi = 0, vueMinuteur = null, derniereVue = null;
+  function publierVue() {
+    const etat = partie.etat; if (!pano || !etat || etat.phase !== "manche") return;
+    const v = pano.vue(), obj = { y: +v.y.toFixed(3), x: +v.x.toFixed(3), f: +v.f.toFixed(3), c: !$("#feuille").hidden, i: etat.idx };
+    const k = JSON.stringify(obj); if (k === derniereVue) return;
+    const att = 160 - (Date.now() - vueEnvoi);
+    if (att > 0) { clearTimeout(vueMinuteur); vueMinuteur = setTimeout(publierVue, att); return; }
+    derniereVue = k; vueEnvoi = Date.now(); FB.ecrire(racine + "/vues/" + jid, obj).catch(() => {});
+  }
+  if (pano) pano.surVue(publierVue);
   const cube = GEO.Cube($("#cube"));
   const hud = GEO.Classement($("#hud-classement"));
   const clRes = GEO.Classement($("#r-classement"));
@@ -140,6 +151,7 @@
     if (r.famille) { msgJeu = { t: "Précise le titre exact (ex : « Black Ops 2 »). Cet essai n'est pas compté.", c: "" }; majEtat(); return; }
     essais.n++; essais.texte = texte.slice(0, 40); essais.jeuId = r.id || null;
     const bon = r.id === mc.jeu;
+    GEO.Son.jouer(bon ? "bon" : "faux");
     if (bon) { essais.ok = true; brouillon.jeu = mc.jeu; msgJeu = null; }
     else if (essais.n >= NB_ESSAIS) { essais.perdu = true; msgJeu = null; }
     else { const reste = NB_ESSAIS - essais.n; msgJeu = { t: "✖ Ce n'est pas ça. Il te reste " + reste + " essai" + (reste > 1 ? "s" : "") + ".", c: "mal" }; }
@@ -162,7 +174,7 @@
   function finCarte() {
     const idx = idxCourant, mc = manchePourIdx(idx);
     if ((ec.ok || ec.perdu) && !ec.fin) {
-      ec.fin = true; msgCarte = null;
+      ec.fin = true; msgCarte = null; GEO.Son.jouer(ec.ok ? "bon" : "faux");
       if (ec.ok) { brouillon.niveau = mc.niveau; brouillon.aide = ec.aide; }
       FB.fusion(racine + "/reponses/" + cle(idx) + "/" + jid, { niveau: ec.ok ? mc.niveau : (ec.id || null), aide: !!ec.aide, essaisCarte: ec.n, niveauTexte: ec.texte ?? null, fini: true }).catch(() => {});
       setTimeout(() => { if (idxCourant === idx) { fermerFeuille(); majEtat(); } }, 1700);
@@ -199,7 +211,7 @@
   setInterval(() => {
     const etat = partie.etat; if (!etat || etat.phase !== "manche") return;
     const reste = Math.ceil((etat.fin - FB.maintenant()) / 1000);
-    cube.valeur(Math.max(0, reste));
+    cube.valeur(Math.max(0, reste), ((etat.fin || 0) - (etat.debut || 0)) / 1000);
     if (reste <= 0 && !envoye) { if (brouillon.jeu) envoyer(true); else if (essais.n > 0) envoyerSansPoint(true); }
     else if (reste <= 0 && enEtape3()) { ec.fin = true; FB.fusion(racine + "/reponses/" + cle(etat.idx) + "/" + jid, { fini: true }).catch(() => {}); fermerFeuille(); majEtat(); }
   }, 200);
@@ -229,8 +241,8 @@
   }
 
   /* ---------- feuille de reponse ---------- */
-  function fermerFeuille() { $("#feuille").hidden = true; $("#feuille").textContent = ""; }
-  function ouvrirFeuille() { if (envoye && !enEtape3()) return; $("#feuille").hidden = false; rendreFeuille(); }
+  function fermerFeuille() { $("#feuille").hidden = true; $("#feuille").textContent = ""; publierVue(); }
+  function ouvrirFeuille() { if (envoye && !enEtape3()) return; $("#feuille").hidden = false; rendreFeuille(); publierVue(); }
   $("#btn-repondre").addEventListener("click", ouvrirFeuille);
 
   function rendreFeuille() {
@@ -318,17 +330,17 @@
       }
     }
     $("#r-detail").textContent = d;
-    if (resAffiche !== idx) {   // premiere fois qu'on montre ce resultat : le classement part des scores d'avant la manche
-      const depuis = {}; GEO.valeurs(partie.joueurs).forEach((j) => (depuis[j.id] = (j.total || 0) - (((res.details || {})[j.id] || {}).pts || 0)));
-      clRes.rendre(partie.joueurs, jid, depuis);
-    } else clRes.rendre(partie.joueurs, jid);
-    if (resAffiche === idx && carteRes) { const m = GEO.marquesResultat(res, partie.joueurs, jid, true); carteRes.marques(m.m, m.liens); return; }
+    if (resAffiche === idx) { clRes.rendre(partie.joueurs, jid); return; }
+    /* premiere fois qu'on montre ce resultat : les points tombent un par un, puis le classement s'anime depuis les scores d'avant */
     resAffiche = idx;
+    const depuis = {}; GEO.valeurs(partie.joueurs).forEach((j) => (depuis[j.id] = (j.total || 0) - (((res.details || {})[j.id] || {}).pts || 0)));
     const zone = $("#r-carte"); zone.textContent = "";
+    let duree = 0;
     if (carteJ) {
       carteRes = GEO.Carte(zone); await carteRes.image(carteJ);
-      const m = GEO.marquesResultat(res, partie.joueurs, jid, true); carteRes.marques(m.m, m.liens);
+      const m = GEO.marquesResultat(res, partie.joueurs, jid, true); duree = carteRes.marques(m.m, m.liens, { revelation: true });
     } else { carteRes = null; zone.append(h("div", { class: "sans-carte" }, "Pas de carte pour ce jeu.")); }
+    clRes.rendre(partie.joueurs, jid, depuis, { delai: duree + 300 });
   }
 
   /* ---------- profil : pseudo et photo, modifiables dans la salle d'attente ---------- */
@@ -373,5 +385,5 @@
   }
 
   /* ---------- ecoute en direct ---------- */
-  FB.ecoute(racine, (v) => { partie = v || {}; rendre(); });
+  FB.ecoute(racine, (v) => { partie = v || {}; rendre(); }, { ignorer: ["vues"] });
 })();

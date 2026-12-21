@@ -56,9 +56,12 @@ window.FB = (function () {
     return racine;
   }
 
-  /** ecoute(chemin, rappel) : rappel(valeurComplete) a chaque changement.
+  /** ecoute(chemin, rappel, options) : rappel(valeurComplete) a chaque changement.
+      options.ignorer : sous-branches a ne pas suivre (ex. ["vues"], le flux tres frequent des cameras des joueurs).
       Renvoie une fonction pour arreter l'ecoute. */
-  function ecoute(chemin, rappel) {
+  function ecoute(chemin, rappel, options) {
+    const ignorer = new Set((options && options.ignorer) || []);
+    const ignore = (p) => { const k = String(p).split("/").filter(Boolean)[0]; return k != null && ignorer.has(k); };
     let miroir = null, vivant = true, source = null;
     const ouvrir = () => {
       if (!vivant) return;
@@ -66,6 +69,10 @@ window.FB = (function () {
       const appliquer = (e, fusionner) => {
         let m; try { m = JSON.parse(e.data); } catch { return; }
         if (!m) return;
+        if (ignorer.size) {
+          if (m.path !== "/" && ignore(m.path)) return;
+          if (m.path === "/" && m.data && typeof m.data === "object") { m.data = Object.assign({}, m.data); ignorer.forEach((k) => delete m.data[k]); }
+        }
         if (fusionner && m.path === "/" && m.data && typeof m.data === "object") {
           for (const [k, v] of Object.entries(m.data)) miroir = poser(miroir, "/" + k, v);
         } else if (fusionner) {
