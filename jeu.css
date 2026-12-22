@@ -270,3 +270,32 @@ table.det td:last-child{text-align:right;font-weight:700}
 .pin > span .pin-av{width:15px;height:15px;font-size:7px;margin:-1px 5px -1px -5px;vertical-align:-3px;box-shadow:none}
 table.det{transition:opacity .5s}
 table.det.en-attente{opacity:0}
+
+/* ===== revelation au rythme du maitre ===== */
+.det-nom{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+table.det tr.a-reveler td{padding-top:5px;padding-bottom:5px}
+table.det tr.revele{animation:monte .5s var(--ressort) both}
+.resultat .gros.attente{color:var(--dim);text-shadow:none;animation:attente 1.6s ease-in-out infinite}
+@keyframes attente{50%{opacity:.45}}
+.choix-musique{display:flex;flex-wrap:wrap;gap:8px}
+
+/* ===== telephone tenu a l'horizontale : tout doit rester visible ou defiler ===== */
+@media (orientation:landscape) and (max-height:560px){
+  :root{--cote:44px;--demi:22px}
+  .hud-classement{display:none}
+  .barre-bas{left:auto;width:min(420px,52vw)}
+  /* la carte occupe la moitie gauche, le reste defile a droite */
+  .feuille{overflow-y:auto;padding:10px 12px}
+  .feuille:has(> .zone-carte){padding-left:calc(56% + 22px)}
+  .feuille > .zone-carte{position:fixed;left:12px;top:12px;bottom:12px;width:56%;flex:none}
+  .feuille .tete-f{min-height:36px}
+  .liste-jeux{flex:none;overflow:visible;grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* resultat du joueur : carte a droite, scores et classement a gauche (defilables) */
+  .resultat:not(.duo){overflow-y:auto;padding:10px 12px;padding-right:calc(52% + 22px)}
+  .resultat:not(.duo) > .zone-carte{position:fixed;right:12px;top:12px;bottom:12px;width:52%;min-height:0;flex:none}
+  .resultat:not(.duo) .duo-img{height:84px}
+  .resultat:not(.duo) .duo-img .jaquette{height:68px}
+  .resultat .gros{font-size:32px}
+  .resultat:not(.duo) > *{flex:none}
+  .page{padding:12px 16px}
+}

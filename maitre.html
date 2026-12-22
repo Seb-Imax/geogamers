@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>GeoGamers - Maître du jeu</title><link rel="stylesheet" href="jeu.css?v=20261221d"></head>
+<title>GeoGamers - Maître du jeu</title><link rel="stylesheet" href="jeu.css?v=20261222a"></head>
 <body><div class="fond"></div>
 
 <section id="v-debut" class="page" hidden>
@@ -23,6 +23,11 @@
     <div id="l-manches" style="display:grid;gap:6px"></div>
     <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="l-melange"> Mélanger l'ordre</label>
   </div>
+  <div class="carte-ui" style="display:grid;gap:12px">
+    <div class="dim">Musique des manches (sur cet écran uniquement)</div>
+    <div class="choix-musique" id="l-musique"></div>
+    <div class="ligne-reglage"><span style="min-width:120px">Volume</span><input type="range" id="l-volume" min="0" max="100" step="5"></div>
+  </div>
   <div id="l-avert" class="dim" style="color:var(--mal)" hidden></div>
   <button class="btn primaire" id="btn-lancer">Lancer la partie</button>
 </section>
@@ -33,6 +38,7 @@
   <div class="hud-classement" id="hud-classement"></div>
   <div class="barre-bas barre-maitre"><div class="etat" id="etat"></div>
     <div class="boutons-maitre">
+      <button class="btn petit" id="btn-musique" type="button" title="Changer de musique">Musique : Tension</button>
       <button class="btn petit" id="btn-son" type="button" title="Couper ou remettre le son">Son : oui</button>
       <button class="btn petit" id="btn-vue" type="button">Vue 360°</button>
       <button class="btn" id="btn-plus">+15 s</button><button class="btn primaire" id="btn-reveler">Révéler</button></div></div>
@@ -46,6 +52,7 @@
   <div class="res-droite">
     <div class="classement" id="r-classement"></div>
     <table class="det" id="r-det"></table>
+    <button class="btn" id="btn-tout" type="button">Tout révéler</button>
     <button class="btn primaire" id="btn-suivante">Manche suivante</button>
   </div>
 </section>
@@ -58,5 +65,5 @@
 </section>
 
 <div class="cadre-cube"><div id="cube"></div></div>
-<script src="fb.js"></script><script src="commun.js?v=20261221d"></script><script src="maitre.js?v=20261221d"></script>
+<script src="fb.js"></script><script src="commun.js?v=20261222a"></script><script src="maitre.js?v=20261222a"></script>
 </body></html>

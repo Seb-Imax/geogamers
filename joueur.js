@@ -62,6 +62,7 @@
   const cube = GEO.Cube($("#cube"));
   const hud = GEO.Classement($("#hud-classement"));
   const clRes = GEO.Classement($("#r-classement"));
+  const revelation = GEO.Revelation($("#r-carte"), clRes, { moi: jid });
 
   let partie = {}, vuDansLaPartie = false, idxCourant = -1, brouillon = { jeu: null, niveau: null, aide: false, x: null, y: null }, envoye = false, carteRes = null, resAffiche = -1;
   const NB_ESSAIS = 3, NB_ESSAIS_CARTE = 3;   // 3 essais pour le jeu, 3 pour la carte ecrite (1 seul avec les propositions)
@@ -316,7 +317,8 @@
     const moi = (res.details || {})[jid] || {};
     $("#r-jeu").textContent = "C'était : " + jeu.nom + (niv ? " – " + niv.nom : "");
     GEO.vignette($("#r-img"), jeu, niv, mc);
-    const pts = $("#r-pts"); pts.textContent = "+" + (moi.pts || 0); pts.classList.toggle("zero", !moi.pts);
+    const pts = $("#r-pts"), vu = !!(res.vus || {})[jid];
+    pts.textContent = vu ? "+" + (moi.pts || 0) : "?"; pts.classList.toggle("zero", vu && !moi.pts); pts.classList.toggle("attente", !vu);
     let d = "";
     if (!moi.repondu) d = "Pas de réponse envoyée.";
     else if (!moi.jeuOk) d = moi.texte || moi.jeu ? "Tu avais répondu : " + (moi.texte || (jeux.find((j) => j.id === moi.jeu) || {}).nom || "?") + "." : "Jeu non trouvé.";
@@ -329,18 +331,8 @@
         d += moi.niveauOk ? "Bonus carte ✔ (+" + (moi.ptsNiveau ?? GEO.BAREME.niveau) + (moi.aide ? ", propositions" : "") + ")." : nomRep ? "Mauvaise carte (« " + nomRep + " »)." : "Pas de bonus carte.";
       }
     }
-    $("#r-detail").textContent = d;
-    if (resAffiche === idx) { clRes.rendre(partie.joueurs, jid); return; }
-    /* premiere fois qu'on montre ce resultat : les points tombent un par un, puis le classement s'anime depuis les scores d'avant */
-    resAffiche = idx;
-    const depuis = {}; GEO.valeurs(partie.joueurs).forEach((j) => (depuis[j.id] = (j.total || 0) - (((res.details || {})[j.id] || {}).pts || 0)));
-    const zone = $("#r-carte"); zone.textContent = "";
-    let duree = 0;
-    if (carteJ) {
-      carteRes = GEO.Carte(zone); await carteRes.image(carteJ);
-      const m = GEO.marquesResultat(res, partie.joueurs, jid, true); duree = carteRes.marques(m.m, m.liens, { revelation: true });
-    } else { carteRes = null; zone.append(h("div", { class: "sans-carte" }, "Pas de carte pour ce jeu.")); }
-    clRes.rendre(partie.joueurs, jid, depuis, { delai: duree + 300 });
+    $("#r-detail").textContent = vu ? d : "Le maître révèle les résultats un par un… suspense !";
+    await revelation.maj(idx, res, partie.joueurs, carteJ);
   }
 
   /* ---------- profil : pseudo et photo, modifiables dans la salle d'attente ---------- */

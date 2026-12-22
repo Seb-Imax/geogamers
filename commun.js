@@ -296,12 +296,82 @@ window.GEO = (function () {
       }
       return rv ? tTraits + 700 : 0;
     }
+    /* revelation au rythme du maitre : on ajoute un point (avec sa chute) puis son trait vers la bonne reponse */
+    function ajouterPin(m, anim) {
+      const lab = m.etiquette ? h("span", {}, m.joueur ? avatar(m.joueur, "pin-av") : null, m.etiquette) : null;
+      const pin = h("div", { class: "pin " + (m.type || "point") + (anim ? " rv" : ""), style: "left:" + m.x * 100 + "%;top:" + m.y * 100 + "%;--c:" + (m.couleur || "#ff4fa3") + (anim ? ";--d:0ms" : "") }, h("i"), lab);
+      pins.append(pin); return pin;
+    }
+    function ajouterTrait(l, delai) {
+      const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
+      ln.setAttribute("x1", l.a.x * 100); ln.setAttribute("y1", l.a.y * 100); ln.setAttribute("x2", l.a.x * 100); ln.setAttribute("y2", l.a.y * 100);
+      ln.setAttribute("stroke", l.couleur || "#fff"); ln.setAttribute("stroke-width", "2");
+      ln.setAttribute("stroke-dasharray", "6 5"); ln.setAttribute("vector-effect", "non-scaling-stroke");
+      svg.append(ln);
+      minuteurs.push(setTimeout(() => {
+        const t0 = performance.now(), D = 650;
+        const pas = (t) => { const k = Math.min(1, (t - t0) / D), e = 1 - Math.pow(1 - k, 3);
+          ln.setAttribute("x2", (l.a.x + (l.b.x - l.a.x) * e) * 100); ln.setAttribute("y2", (l.a.y + (l.b.y - l.a.y) * e) * 100);
+          if (k < 1) requestAnimationFrame(pas); };
+        requestAnimationFrame(pas);
+      }, delai || 0));
+    }
+    function vider() { minuteurs.forEach(clearTimeout); minuteurs = []; pins.textContent = ""; svg.textContent = ""; }
     return {
       image(url) { return new Promise((ok) => { img.onload = () => { s = 1; tx = ty = 0; ajuster(); ok(); }; img.src = url || ""; if (!url) ok(); }); },
       surTouche(f) { onTap = f; },
-      marques,
+      marques, ajouterPin, ajouterTrait, vider,
       ratio: () => ratio,
       ajuster
+    };
+  }
+
+  /* ---------- revelation d'une manche, au rythme du maitre ----------
+     res.vus = { idJoueur: heure } : les joueurs deja reveles par le maitre (dans l'ordre qu'il a choisi).
+     La bonne reponse apparait d'abord ; a chaque joueur revele, son point tombe, son trait file vers la bonne reponse
+     et son score de la manche s'ajoute au classement. */
+  function Revelation(zone, classement, opts) {
+    opts = opts || {};
+    let etat = { idx: -1 };
+    const couleurDe = (j) => COULEURS[((j || {}).couleur || 0) % COULEURS.length];
+    function totaux(res, joueurs, vus) {
+      const avant = {}, aff = {}, liste = {};
+      for (const j of valeurs(joueurs)) {
+        const g = (((res.details || {})[j.id] || {}).pts) || 0;
+        avant[j.id] = (j.total || 0) - g; aff[j.id] = avant[j.id] + (vus[j.id] ? g : 0);
+        liste[j.id] = Object.assign({}, j, { total: aff[j.id] });
+      }
+      return { avant, aff, liste };
+    }
+    return {
+      vus: (res) => (res && res.vus) || {},
+      async maj(idx, res, joueurs, carteJ) {
+        if (!res) return;
+        const vus = (res.vus) || {}, t = totaux(res, joueurs, vus);
+        if (etat.idx !== idx) {
+          const e = etat = { idx, montres: new Set(), affiche: t.avant, carte: null };
+          zone.textContent = "";
+          classement.rendre(Object.fromEntries(valeurs(joueurs).map((j) => [j.id, Object.assign({}, j, { total: t.avant[j.id] })])), opts.moi);
+          e.pret = (async () => {
+            if (!carteJ) { zone.append(h("div", { class: "sans-carte" }, "Pas de carte pour ce jeu.")); return; }
+            e.carte = Carte(zone); await e.carte.image(carteJ);
+            if (res.x != null) { e.carte.ajouterPin({ x: res.x, y: res.y, couleur: "#3be37a", type: "cible", etiquette: "Bonne réponse" }, true); if (opts.son) Son.jouer("cible"); }
+          })();
+        }
+        const e = etat; await e.pret; if (etat !== e) return;
+        const nouveaux = Object.entries(vus).sort((a, b) => a[1] - b[1]).map((x) => x[0]).filter((id) => !e.montres.has(id));
+        nouveaux.forEach((id, k) => {
+          e.montres.add(id);
+          const d = (res.details || {})[id] || {}, j = (joueurs || {})[id] || {};
+          if (e.carte && d.place) {
+            e.carte.ajouterPin({ x: d.x, y: d.y, couleur: couleurDe(j), type: id === opts.moi ? "moi" : "point", etiquette: (j.nom || "?") + " · +" + (d.pts || 0), joueur: Object.assign({ id }, j) }, true);
+            if (res.x != null) e.carte.ajouterTrait({ a: { x: d.x, y: d.y }, b: { x: res.x, y: res.y }, couleur: couleurDe(j) }, 380);
+          }
+          if (opts.son) Son.jouer(d.pts ? "pop" : "faux");
+        });
+        if (nouveaux.length) { classement.rendre(t.liste, opts.moi, e.affiche, { delai: 600, son: opts.son }); e.affiche = t.aff; }
+        else classement.rendre(t.liste, opts.moi);
+      }
     };
   }
 
@@ -371,6 +441,111 @@ window.GEO = (function () {
       jouer(n) { if (actif && sons[n]) try { sons[n](); } catch {} },
       actif: () => actif,
       basculer() { actif = !actif; try { localStorage.setItem("geo_son", actif ? "1" : "0"); } catch {} if (actif) ac(); return actif; }
+    };
+  })();
+
+  /* ---------- musique d'ambiance : composee en direct par le navigateur (aucun fichier, aucun droit d'auteur) ---------- */
+  const Musique = (function () {
+    const AMBIANCES = [
+      { id: "tension", nom: "Tension" }, { id: "lofi", nom: "Lo-fi" }, { id: "arcade", nom: "Arcade" },
+      { id: "mystere", nom: "Mystère" }, { id: "aleatoire", nom: "Aléatoire" }, { id: "aucune", nom: "Aucune" }];
+    let ctx = null, sortie = null, echo = null, bruit = null, minuteur = null, style = null, prochain = 0, pas = 0, intense = false, drone = [];
+    let choix = "tension", vol = 0.6;
+    try { choix = localStorage.getItem("geo_musique") || "tension"; vol = +(localStorage.getItem("geo_volume") ?? 0.6); } catch {}
+    const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
+    function init() {
+      if (ctx) { if (ctx.state === "suspended") ctx.resume(); return ctx; }
+      const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
+      ctx = new C(); sortie = ctx.createGain(); sortie.gain.value = 0; sortie.connect(ctx.destination);
+      echo = ctx.createDelay(1); const fb = ctx.createGain(), we = ctx.createGain(); fb.gain.value = 0.32; we.gain.value = 0.28;
+      echo.connect(fb).connect(echo); echo.connect(we).connect(sortie);
+      bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return ctx;
+    }
+    document.addEventListener("pointerdown", () => { if (ctx && ctx.state === "suspended") ctx.resume(); }, { passive: true });
+    const env = (g, t, a, v, r) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + r); };
+    function ton(t, f, type, a, v, r, filtre, versEcho) {
+      const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.value = f; env(g, t, a, v, r);
+      let n = o; if (filtre) { const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = filtre; n.connect(lp); n = lp; }
+      n.connect(g); g.connect(sortie); if (versEcho) g.connect(echo);
+      o.start(t); o.stop(t + a + r + 0.05);
+    }
+    function souffle(t, freq, type, v, r) {
+      const s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+      s.buffer = bruit; f.type = type; f.frequency.value = freq; env(g, t, 0.002, v, r);
+      s.connect(f).connect(g).connect(sortie); s.start(t, Math.random() * 0.5); s.stop(t + r + 0.05);
+    }
+    function grosse(t, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(130, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.22); env(g, t, 0.003, v, 0.3); o.connect(g).connect(sortie); o.start(t); o.stop(t + 0.4); }
+    const charl = (t, v) => souffle(t, 8000, "highpass", v, 0.045);
+    const caisse = (t, v) => { souffle(t, 1900, "bandpass", v, 0.16); ton(t, 190, "triangle", 0.002, v * 0.5, 0.08); };
+    const accord = (racine, type) => (type === "m7" ? [0, 3, 7, 10] : type === "M7" ? [0, 4, 7, 11] : type === "m" ? [0, 3, 7] : [0, 4, 7]).map((i) => racine + i);
+    const GRILLE = [[57, "m7"], [53, "M7"], [48, "M7"], [55, "M"]];   // la mineur, fa, do, sol
+    const PENTA = [57, 60, 62, 64, 67, 69, 72, 74, 76];
+    const MOTIF = [0, 3, 5, 2, 7, 4, 6, 1];
+    /* chaque ambiance joue un pas (double croche) a l'instant t */
+    const STYLES = {
+      tension: { bpm: 92, pas(t, p) {
+        const b = p % 16, mes = Math.floor(p / 16) % 4;
+        if (b === 0 || b === 3) grosse(t, b === 0 ? 0.55 : 0.32);
+        if (intense && b % 2 === 0) charl(t, 0.07); else if (b === 8) charl(t, 0.06);
+        if (b === 0) ton(t, mtof([45, 41, 48, 43][mes]), "sawtooth", 0.3, 0.07, 3.2, 420);
+        if ([6, 11, 14].includes(b) && (p >> 4) % 2) ton(t, mtof(PENTA[MOTIF[(p + mes) % 8]] + 12), "triangle", 0.004, 0.05, 0.5, 0, true);
+      } },
+      lofi: { bpm: 78, pas(t, p) {
+        const b = p % 16, mes = Math.floor(p / 16) % 4, [r, ty] = GRILLE[mes], sw = b % 2 ? 0.035 : 0;
+        if (b === 0) accord(r, ty).forEach((n) => ton(t, mtof(n), "triangle", 0.25, 0.035, 2.6, 1400, true));
+        if (b === 0 || b === 7) ton(t, mtof(r - 24), "sine", 0.01, 0.16, 0.6);
+        if (b === 0 || b === 10) grosse(t, 0.42);
+        if (b === 4 || b === 12) caisse(t, 0.12);
+        if (b % 2 === 0 || intense) charl(t + sw, b % 4 === 2 ? 0.05 : 0.03);
+      } },
+      arcade: { bpm: 124, pas(t, p) {
+        const b = p % 16, mes = Math.floor(p / 16) % 4, [r, ty] = GRILLE[mes], notes = accord(r, ty);
+        ton(t, mtof(notes[[0, 1, 2, 3, 2, 1][b % 6] % notes.length] + 12), "square", 0.003, 0.028, 0.11, 2600);
+        if (b % 2 === 0) ton(t, mtof(r - 12 + (b % 8 === 6 ? 7 : 0)), "square", 0.003, 0.05, 0.12, 900);
+        if (b % 4 === 0) grosse(t, 0.4);
+        if (b === 4 || b === 12) caisse(t, 0.1);
+        if (intense || b % 4 === 2) charl(t, 0.04);
+      } },
+      mystere: { bpm: 70, pas(t, p) {
+        const b = p % 16, mes = Math.floor(p / 16) % 4, [r, ty] = GRILLE[mes];
+        if (b === 0) accord(r - 12, ty).forEach((n) => ton(t, mtof(n), "sine", 1.2, 0.03, 3.4, 900));
+        if ([0, 5, 9, 13].includes(b) && (p * 7) % 3 !== 1) ton(t, mtof(PENTA[MOTIF[(p >> 1) % 8]] + 12), "sine", 0.004, 0.06, 1.2, 0, true);
+        if (intense && b % 4 === 0) grosse(t, 0.25);
+      } },
+      revelation: { bpm: 60, pas(t, p) {   // battement de coeur sourd pendant la revelation
+        const b = p % 16;
+        if (b === 0 || b === 3) grosse(t, b === 0 ? 0.35 : 0.2);
+        if (b === 0 && (p >> 4) % 2 === 0) ton(t, mtof(33), "sawtooth", 0.8, 0.05, 3.5, 260);
+      } }
+    };
+    function boucle() {
+      if (!style) return;
+      const st = STYLES[style], duree = 60 / st.bpm / 4;
+      while (prochain < ctx.currentTime + 0.12) { try { st.pas(prochain, pas); } catch {} prochain += duree; pas++; }
+    }
+    function jouer(id) {
+      if (id === style) return;
+      if (!init()) return;
+      if (minuteur) clearInterval(minuteur);
+      style = STYLES[id] ? id : null; pas = 0; prochain = ctx.currentTime + 0.05;
+      const g = sortie.gain, t = ctx.currentTime; g.cancelScheduledValues(t); g.setValueAtTime(Math.max(0.0001, g.value), t);
+      if (!style) { g.linearRampToValueAtTime(0, t + 0.8); return; }
+      g.linearRampToValueAtTime(0.5 * vol, t + 1.2);
+      minuteur = setInterval(boucle, 25); boucle();
+    }
+    function resoudre(c, idx) { if (c !== "aleatoire") return c; const l = ["tension", "lofi", "arcade", "mystere"]; return l[((idx || 0) * 7 + 3) % l.length]; }
+    return {
+      AMBIANCES,
+      choix: () => choix,
+      volume: () => vol,
+      choisir(c) { choix = c; try { localStorage.setItem("geo_musique", c); } catch {} },
+      reglerVolume(v) { vol = Math.max(0, Math.min(1, v)); try { localStorage.setItem("geo_volume", String(vol)); } catch {} if (ctx && style) sortie.gain.setTargetAtTime(0.5 * vol, ctx.currentTime, 0.1); },
+      manche(idx) { jouer(resoudre(choix, idx)); },      // musique de la manche (selon le choix du maitre)
+      revelation() { jouer("revelation"); },
+      arreter() { jouer(null); },
+      intensite(b) { intense = !!b; },
+      nom: (c) => (AMBIANCES.find((a) => a.id === c) || { nom: c }).nom
     };
   })();
 
@@ -496,7 +671,7 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { Son, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
 
 /* ---------- effet « verre liquide » : le reflet suit le doigt ou la souris, petit rebond au toucher ---------- */
