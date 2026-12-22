@@ -136,22 +136,29 @@
   async function construireReglages() {
     lobbyPret = true;
     try { solutions = (await FB.lire("solutions")) || {}; } catch { solutions = {}; }
-    selection = new Set(manches.filter((m) => solutions[m.id]).map((m) => m.id)); avecNiveau = new Set();
-    difficultes = {}; manches.forEach((m) => (difficultes[m.id] = +m.difficulte || 1));
+    /* les reglages du salon sont gardes d'une partie a l'autre (manches choisies, niveaux, bonus carte, duree, melange) */
+    let sauv = null; try { sauv = JSON.parse(stock.lire("geo_reglages") || "null"); } catch {}
+    const connues = new Set((sauv && sauv.connues) || []);
+    selection = new Set(manches.filter((m) => solutions[m.id] && (!sauv || (sauv.selection || []).includes(m.id) || !connues.has(m.id))).map((m) => m.id));
+    avecNiveau = new Set(((sauv && sauv.carte) || []).filter((id) => solutions[id]));
+    difficultes = {}; manches.forEach((m) => (difficultes[m.id] = +((sauv && sauv.difficultes) || {})[m.id] || +m.difficulte || 1));
+    if (sauv && sauv.duree) duree = sauv.duree;
+    melange = !!(sauv && sauv.melange); $("#l-melange").checked = melange;
+    const sauver = () => stock.ecrire("geo_reglages", JSON.stringify({ duree, melange, selection: [...selection], carte: [...avecNiveau], difficultes, connues: manches.map((m) => m.id) }));
     const sl = $("#l-duree"); sl.value = duree; $("#l-duree-v").textContent = duree + " s";
-    sl.oninput = () => { duree = +sl.value; $("#l-duree-v").textContent = duree + " s"; };
-    $("#l-melange").onchange = (e) => (melange = e.target.checked);
+    sl.oninput = () => { duree = +sl.value; $("#l-duree-v").textContent = duree + " s"; sauver(); };
+    $("#l-melange").onchange = (e) => { melange = e.target.checked; sauver(); };
     const zone = $("#l-manches"); zone.textContent = "";
     manches.forEach((m) => {
       const ok = !!solutions[m.id], jeu = jeux.find((j) => j.id === m.jeu) || {};
-      const cb = h("input", { type: "checkbox", disabled: !ok, checked: ok });
-      cb.addEventListener("change", () => (cb.checked ? selection.add(m.id) : selection.delete(m.id)));
+      const cb = h("input", { type: "checkbox", disabled: !ok, checked: ok && selection.has(m.id) });
+      cb.addEventListener("change", () => { cb.checked ? selection.add(m.id) : selection.delete(m.id); sauver(); });
       const peutNiveau = !!m.niveau && (jeu.niveaux || []).length > 0;
-      const cn = peutNiveau ? h("input", { type: "checkbox", disabled: !ok }) : null;
-      if (cn) cn.addEventListener("change", () => (cn.checked ? avecNiveau.add(m.id) : avecNiveau.delete(m.id)));
+      const cn = peutNiveau ? h("input", { type: "checkbox", disabled: !ok, checked: ok && avecNiveau.has(m.id) }) : null;
+      if (cn) cn.addEventListener("change", () => { cn.checked ? avecNiveau.add(m.id) : avecNiveau.delete(m.id); sauver(); });
       const niv = h("div", { class: "choix-niveau", title: "Niveau de difficulté : multiplie les points de la manche" });
       const majNiv = () => { niv.textContent = ""; [1, 2, 3].forEach((n) => niv.append(h("button", { type: "button", class: "btn petit" + (difficultes[m.id] === n ? " primaire" : ""), disabled: !ok,
-        onclick: () => { difficultes[m.id] = n; majNiv(); } }, "Niv. " + n))); };
+        onclick: () => { difficultes[m.id] = n; majNiv(); sauver(); } }, "Niv. " + n))); };
       majNiv();
       zone.append(h("div", { style: "display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;" + (ok ? "" : "opacity:.6") },
         h("label", { style: "display:flex;gap:8px;align-items:center;flex:1;min-width:220px" }, cb, (m.titre || jeu.nom || m.id) + (ok ? "" : " (réponse à placer dans « Préparer »)")), niv,

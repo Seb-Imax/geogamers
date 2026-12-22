@@ -317,3 +317,26 @@ table.det tr.revele{animation:monte .5s var(--ressort) both}
 .annonce.niv2 .a-coef{background:var(--or)}
 .annonce.niv3{border-color:rgba(255,143,143,.75);box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 30px 80px rgba(0,0,0,.45),0 0 60px rgba(255,143,143,.25)}
 .annonce.niv3 .a-coef{background:var(--mal)}
+
+/* ===== ecran du maitre tenu a l'horizontale (telephone) ===== */
+@media (orientation:landscape) and (max-height:560px){
+  /* la barre du maitre : une seule ligne en bas, l'etat a gauche, les boutons a droite */
+  .barre-bas.barre-maitre{left:10px;right:10px;width:auto;bottom:8px;flex-wrap:nowrap!important;gap:8px}
+  .barre-maitre .etat{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:7px 14px;font-size:13px}
+  .boutons-maitre{flex:none;flex-wrap:nowrap;gap:6px}
+  .boutons-maitre .btn{min-height:34px;padding:6px 13px;font-size:13px}
+  .mur{bottom:58px;top:8px;left:8px;right:8px;gap:8px}
+  .t-statut{font-size:12px;padding:5px 12px;bottom:8px}
+  .t-haut{top:6px;left:6px;font-size:13px}.t-av{width:24px;height:24px}
+  .annonce{padding:16px 28px}.annonce .a-niv{font-size:44px}
+  /* resultat du maitre : la carte reste fixe a droite, tout le reste defile a gauche */
+  .resultat.duo{display:block;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:10px 12px;padding-right:calc(52% + 22px)}
+  .resultat.duo .res-gauche,.resultat.duo .res-droite{display:flex;flex-direction:column;gap:8px;width:auto;overflow:visible;min-height:0}
+  .resultat.duo .res-droite{margin-top:10px;padding-bottom:16px}
+  .resultat.duo #r-carte{position:fixed;right:12px;top:12px;bottom:12px;width:52%;min-height:0;flex:none}
+  .resultat.duo .duo-img{height:96px}
+  .resultat.duo .duo-img .jaquette{height:80px;left:10px}
+  .resultat.duo .gros{font-size:24px}
+  /* resultat du joueur : defilement garanti */
+  .resultat:not(.duo){-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+}

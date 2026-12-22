@@ -37,12 +37,16 @@ window.GEO = (function () {
   /* un jeu peut avoir plusieurs "niveaux" (cartes) : ex. Call of Duty -> Nuketown, Cargo...
      chaque niveau a son nom, sa mini-carte et son echelle */
   const niveauDe = (jeu, manche) => ((jeu || {}).niveaux || []).find((n) => manche && n.id === manche.niveau) || null;
+  /* tolerance du placement selon la taille de la carte : plus la carte est petite, plus il faut etre precis.
+     Points du placement = 100 x exp(-distance / tolerance), la distance etant en fraction de la largeur de la carte. */
+  const TAILLES = { "tres-petite": 0.045, petite: 0.06, moyenne: 0.08, grande: 0.12, immense: 0.2 };
   /* carte et echelle effectives d'une manche (ne servent que si le jeu repondu est le bon) */
   const carteDe = (jeu, manche) => {
     jeu = jeu || {};
     if (!manche || manche.jeu !== jeu.id) return { carte: jeu.carte, echelle: jeu.echelle };
     const niv = niveauDe(jeu, manche);
-    return { carte: manche.carte !== undefined ? manche.carte : ((niv && niv.carte) || jeu.carte), echelle: manche.echelle || (niv && niv.echelle) || jeu.echelle };
+    const tol = (o) => o && (o.echelle || TAILLES[o.taille]);
+    return { carte: manche.carte !== undefined ? manche.carte : ((niv && niv.carte) || jeu.carte), echelle: tol(manche) || tol(niv) || tol(jeu) };
   };
   /* cette manche demande-t-elle aussi le nom de la carte ? (choix du maitre dans la salle d'attente) */
   const demandeNiveau = (cfg, manche) => !!manche && !!manche.niveau && !!((cfg || {}).niveaux || {})[manche.id];
@@ -697,7 +701,7 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
 
 /* ---------- effet « verre liquide » : le reflet suit le doigt ou la souris, petit rebond au toucher ---------- */
