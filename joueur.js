@@ -122,23 +122,27 @@
   const manchePourIdx = (i) => manches.find((x) => x.id === ((partie.config || {}).ordre || [])[i]);
   /* l'etape 3 (nom de la carte) existe si le maitre l'a demandee et si le jeu a une liste de cartes */
   const demandeCarte = (mc) => { const j = mc && jeux.find((x) => x.id === mc.jeu); return GEO.demandeNiveau(partie.config, mc) && !!j && (j.niveaux || []).length > 0; };
+  /* niveau de la manche : tous les points sont multiplies (x2 au niveau 2, x3 au niveau 3) */
+  const coef = () => GEO.coefDe(partie.config, ((partie.config || {}).ordre || [])[idxCourant]);
+  const P = (n) => n * coef();
   const enEtape3 = () => envoye && essais.ok && !!brouillon.jeu && !ec.fin && demandeCarte(manchePourIdx(idxCourant));
 
   const points_essais = () => "●".repeat(NB_ESSAIS - essais.n) + "○".repeat(essais.n);
   function majEtat() {
     const e = $("#etat"), form = $("#form-jeu"), b = $("#btn-repondre"), fb = $("#fb-jeu");
     const n = ((partie.config || {}).ordre || []).length, mc = manchePourIdx(idxCourant), dem = demandeCarte(mc);
-    const base = "Manche " + ((idxCourant || 0) + 1) + (n ? " / " + n : "") + (dem ? " · bonus carte +" + GEO.BAREME.niveau : "");
+    const dif = GEO.difficulteDe(partie.config, (mc || {}).id);
+    const base = "Manche " + ((idxCourant || 0) + 1) + (n ? " / " + n : "") + (dif > 1 ? " · niveau " + dif + " (×" + coef() + ")" : "") + (dem ? " · bonus carte +" + P(GEO.BAREME.niveau) : "");
     const trouve = essais.ok && !!brouillon.jeu, devine = !envoye && !trouve && !essais.perdu, e3 = enEtape3();
     form.hidden = !devine; b.hidden = !((trouve && !envoye) || e3);
     let msg = null, cls = "";
     if (devine) { e.textContent = base; e.append(" · essais "); e.append(h("span", { class: "essais" }, points_essais())); if (msgJeu) { msg = msgJeu.t; cls = msgJeu.c; } }
-    else if (e3) { e.textContent = base + " · point envoyé ✔"; msg = "Bonus : trouve le nom de la carte (+" + GEO.BAREME.niveau + ")."; cls = "ok"; b.textContent = "Trouver le nom de la carte"; }
+    else if (e3) { e.textContent = base + " · point envoyé ✔"; msg = "Bonus : trouve le nom de la carte (+" + P(GEO.BAREME.niveau) + ")."; cls = "ok"; b.textContent = "Trouver le nom de la carte"; }
     else if (envoye) { e.textContent = base + " · réponse envoyée ✔"; msg = essais.perdu ? "✖ Raté, plus d'essais. En attente des autres…" : "En attente des autres…"; cls = essais.perdu ? "mal" : ""; }
     else if (essais.perdu) { e.textContent = base; msg = "✖ Raté, plus d'essais."; cls = "mal"; }
     else {
       e.textContent = base; cls = "ok";
-      msg = "✔ Bon jeu : " + ((jeux.find((j) => j.id === brouillon.jeu) || {}).nom || "?") + " (+" + GEO.BAREME.jeu + ")";
+      msg = "✔ Bon jeu : " + ((jeux.find((j) => j.id === brouillon.jeu) || {}).nom || "?") + " (+" + P(GEO.BAREME.jeu) + ")";
       b.textContent = brouillon.x != null ? "Modifier mon point" : "Placer mon point";
     }
     fb.hidden = !msg; fb.textContent = msg || ""; fb.className = "fb-jeu " + cls;
@@ -263,22 +267,22 @@
       } }, dem ? "Valider mon point" : "Valider ma réponse");
       f.append(h("div", { class: "tete-f" }, h("h2", {}, jeu.nom), voir));
       if (carteJ) {
-        const zone = h("div", { class: "zone-carte" }); f.append(zone, h("div", { class: "dim", style: "text-align:center;font-size:14px" }, "Touche la carte pour placer ton point (jusqu'à +" + GEO.BAREME.precision + "). Pince pour zoomer."));
+        const zone = h("div", { class: "zone-carte" }); f.append(zone, h("div", { class: "dim", style: "text-align:center;font-size:14px" }, "Touche la carte pour placer ton point (jusqu'à +" + P(GEO.BAREME.precision) + "). Pince pour zoomer."));
         const carte = GEO.Carte(zone);
         const marque = () => carte.marques(brouillon.x != null ? [{ x: brouillon.x, y: brouillon.y, couleur: GEO.COULEURS[((partie.joueurs || {})[jid] || {}).couleur || 0], type: "moi" }] : []);
         carte.image(carteJ).then(marque);
         carte.surTouche((pt) => { brouillon.x = pt.x; brouillon.y = pt.y; marque(); valider.disabled = false; });
       } else f.append(h("div", { class: "sans-carte" }, "Pas de carte disponible ici : valide simplement ta réponse."));
-      if (dem) f.append(h("div", { class: "dim", style: "text-align:center;font-size:14px" }, "Ensuite, bonus de +" + GEO.BAREME.niveau + " si tu trouves le nom de la carte."));
+      if (dem) f.append(h("div", { class: "dim", style: "text-align:center;font-size:14px" }, "Ensuite, bonus de +" + P(GEO.BAREME.niveau) + " si tu trouves le nom de la carte."));
       f.append(valider);
       return;
     }
 
     /* etape 3 (bonus) : le nom de la carte — de memoire (3 essais) ou parmi 6 propositions (1 essai, moitie du bonus) */
     if (!enEtape3() && !(ec.fin && (ec.ok || ec.perdu))) { fermerFeuille(); return; }
-    const plein = GEO.ptsNiveauPour(false), moitie = GEO.ptsNiveauPour(true);
+    const plein = P(GEO.ptsNiveauPour(false)), moitie = P(GEO.ptsNiveauPour(true));
     f.append(h("div", { class: "tete-f" }, h("h2", {}, "Bonus : quelle carte ?"), voir));
-    if (ec.ok) { f.append(h("div", { class: "fb-jeu ok", style: "align-self:center" }, "✔ Bonne carte : " + (ec.texte || "") + " (+" + GEO.ptsNiveauPour(ec.aide) + ")")); return; }
+    if (ec.ok) { f.append(h("div", { class: "fb-jeu ok", style: "align-self:center" }, "✔ Bonne carte : " + (ec.texte || "") + " (+" + P(GEO.ptsNiveauPour(ec.aide)) + ")")); return; }
     if (ec.perdu) {
       f.append(h("div", { class: "fb-jeu mal", style: "align-self:center" }, "✖ Raté" + (ec.texte ? " (« " + ec.texte + " »)" : "") + " : pas de bonus cette fois."),
         h("div", { class: "dim", style: "text-align:center" }, "Le jeu trouvé et ton point sont bien comptés."));
@@ -317,7 +321,7 @@
     const moi = (res.details || {})[jid] || {};
     $("#r-jeu").textContent = "C'était : " + jeu.nom + (niv ? " – " + niv.nom : "");
     GEO.vignette($("#r-img"), jeu, niv, mc);
-    const pts = $("#r-pts"), vu = !!(res.vus || {})[jid];
+    const pts = $("#r-pts"), vu = !!(res.vus || {})[jid] && !!res.cibleVue;   // mon score n'apparait qu'une fois la bonne reponse revelee
     pts.textContent = vu ? "+" + (moi.pts || 0) : "?"; pts.classList.toggle("zero", vu && !moi.pts); pts.classList.toggle("attente", !vu);
     let d = "";
     if (!moi.repondu) d = "Pas de réponse envoyée.";
@@ -331,7 +335,8 @@
         d += moi.niveauOk ? "Bonus carte ✔ (+" + (moi.ptsNiveau ?? GEO.BAREME.niveau) + (moi.aide ? ", propositions" : "") + ")." : nomRep ? "Mauvaise carte (« " + nomRep + " »)." : "Pas de bonus carte.";
       }
     }
-    $("#r-detail").textContent = vu ? d : "Le maître révèle les résultats un par un… suspense !";
+    if (vu && (res.coef || 1) > 1) d += " Niveau " + (res.coef === 2 ? 2 : 3) + " : points ×" + res.coef + ".";
+    $("#r-detail").textContent = vu ? d : (res.vus || {})[jid] ? "Ton point est sur la carte… attends la bonne réponse !" : "Le maître révèle les résultats un par un… suspense !";
     await revelation.maj(idx, res, partie.joueurs, carteJ);
   }
 

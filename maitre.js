@@ -99,7 +99,7 @@
   }
   let arretVues = null, voirMur = true;
   let testSolo = false, partie = {}, arret = null, idxCourant = -1, reveleEn = -1, lobbyPret = false, carteRes = null, resAffiche = -1;
-  let duree = 60, selection = new Set(), avecNiveau = new Set(), melange = false;
+  let duree = 60, selection = new Set(), avecNiveau = new Set(), melange = false, difficultes = {};
 
   /* ---------- demarrage / reprise ---------- */
   async function demarrer(c) {
@@ -110,9 +110,18 @@
     arretVues = FB.ecoute(racine() + "/vues", (v) => mur.vues(v || {}));
   }
   async function init() {
-    if (code) { try { const e = await FB.lire(racine() + "/etat"); if (e) return demarrer(code); } catch {} }
+    /* une partie precedente existe : on propose de la continuer, ou d'en demarrer une nouvelle */
+    let e = null, cfg = null;
+    if (code) { try { [e, cfg] = await Promise.all([FB.lire(racine() + "/etat"), FB.lire(racine() + "/config")]); } catch {} }
+    const b = $("#btn-continuer");
+    if (e && e.phase !== "fin") {
+      const n = ((cfg || {}).ordre || []).length;
+      b.textContent = "Continuer la partie " + code + (e.phase === "lobby" ? " (salle d'attente)" : " (manche " + ((e.idx || 0) + 1) + (n ? " / " + n : "") + ")");
+      b.hidden = false; $("#btn-creer").classList.remove("primaire");
+    } else { b.hidden = true; $("#btn-creer").classList.add("primaire"); }
     montrer("debut");
   }
+  $("#btn-continuer").addEventListener("click", () => { if (code) demarrer(code); });
   $("#btn-creer").addEventListener("click", async () => {
     try {
       let c, essais = 0;
@@ -128,6 +137,7 @@
     lobbyPret = true;
     try { solutions = (await FB.lire("solutions")) || {}; } catch { solutions = {}; }
     selection = new Set(manches.filter((m) => solutions[m.id]).map((m) => m.id)); avecNiveau = new Set();
+    difficultes = {}; manches.forEach((m) => (difficultes[m.id] = +m.difficulte || 1));
     const sl = $("#l-duree"); sl.value = duree; $("#l-duree-v").textContent = duree + " s";
     sl.oninput = () => { duree = +sl.value; $("#l-duree-v").textContent = duree + " s"; };
     $("#l-melange").onchange = (e) => (melange = e.target.checked);
@@ -139,8 +149,12 @@
       const peutNiveau = !!m.niveau && (jeu.niveaux || []).length > 0;
       const cn = peutNiveau ? h("input", { type: "checkbox", disabled: !ok }) : null;
       if (cn) cn.addEventListener("change", () => (cn.checked ? avecNiveau.add(m.id) : avecNiveau.delete(m.id)));
+      const niv = h("div", { class: "choix-niveau", title: "Niveau de difficulté : multiplie les points de la manche" });
+      const majNiv = () => { niv.textContent = ""; [1, 2, 3].forEach((n) => niv.append(h("button", { type: "button", class: "btn petit" + (difficultes[m.id] === n ? " primaire" : ""), disabled: !ok,
+        onclick: () => { difficultes[m.id] = n; majNiv(); } }, "Niv. " + n))); };
+      majNiv();
       zone.append(h("div", { style: "display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;" + (ok ? "" : "opacity:.6") },
-        h("label", { style: "display:flex;gap:8px;align-items:center;flex:1;min-width:220px" }, cb, (m.titre || jeu.nom || m.id) + (ok ? "" : " (réponse à placer dans « Préparer »)")),
+        h("label", { style: "display:flex;gap:8px;align-items:center;flex:1;min-width:220px" }, cb, (m.titre || jeu.nom || m.id) + (ok ? "" : " (réponse à placer dans « Préparer »)")), niv,
         cn ? h("label", { class: "dim", style: "display:flex;gap:6px;align-items:center" }, cn, "+ bonus nom de la carte (+" + GEO.BAREME.niveau + " pts)") : null));
     });
   }
@@ -156,9 +170,11 @@
       av.textContent = "Aucun joueur n'est connecté. Reclique sur « Lancer la partie » pour jouer seul, en test.";
       av.hidden = false; return;
     }
-    if (melange) ordre.sort(() => Math.random() - 0.5);
-    try { const niveaux = {}; ordre.forEach((id) => { if (avecNiveau.has(id)) niveaux[id] = true; });
-      await FB.ecrire(racine() + "/config", { duree, ordre, niveaux }); await lancerManche(0, duree); }
+    // les manches s'enchainent du niveau 1 au niveau 3 (melangees a l'interieur de chaque niveau si demande)
+    const alea = {}; ordre.forEach((id) => (alea[id] = melange ? Math.random() : 0));
+    ordre = ordre.map((id, i) => ({ id, i })).sort((a, b) => (difficultes[a.id] || 1) - (difficultes[b.id] || 1) || alea[a.id] - alea[b.id] || a.i - b.i).map((x) => x.id);
+    try { const niveaux = {}, dif = {}; ordre.forEach((id) => { if (avecNiveau.has(id)) niveaux[id] = true; dif[id] = difficultes[id] || 1; });
+      await FB.ecrire(racine() + "/config", { duree, ordre, niveaux, difficultes: dif }); await lancerManche(0, duree); }
     catch { toast("Échec du lancement, réessaie"); }
   });
 
@@ -186,6 +202,7 @@
       if (idxCourant !== etat.idx) {
         idxCourant = etat.idx;
         GEO.Musique.manche(etat.idx);
+        annoncer(etat.idx);
         if (mc && pano) pano.charger(mc.pano).catch(() => toast("Image 360° introuvable"));
       }
       mur.manche(etat.idx, mc ? mc.pano : null);
@@ -194,7 +211,7 @@
       $("#btn-vue").hidden = !valeurs(joueurs).length; $("#btn-vue").textContent = avecMur ? "Vue 360°" : "Vue des joueurs";
       if (avecMur) mur.maj(joueurs, (partie.essais || {})[cle(etat.idx)], (partie.reponses || {})[cle(etat.idx)]);
       const rep = (partie.reponses || {})[cle(etat.idx)] || {}, n = (partie.config.ordre || []).length;
-      $("#etat").textContent = "Manche " + (etat.idx + 1) + "/" + n + " : " + finis(rep) + "/" + valeurs(joueurs).length + " ont terminé" + (GEO.demandeNiveau(partie.config, manches.find((x) => x.id === (partie.config.ordre || [])[etat.idx])) ? " · bonus carte" : "");
+      $("#etat").textContent = "Manche " + (etat.idx + 1) + "/" + n + " : " + finis(rep) + "/" + valeurs(joueurs).length + " ont terminé" + (GEO.coefDe(partie.config, (partie.config.ordre || [])[etat.idx]) > 1 ? " · niveau " + GEO.difficulteDe(partie.config, (partie.config.ordre || [])[etat.idx]) + " (points ×" + GEO.coefDe(partie.config, (partie.config.ordre || [])[etat.idx]) + ")" : "") + (GEO.demandeNiveau(partie.config, manches.find((x) => x.id === (partie.config.ordre || [])[etat.idx])) ? " · bonus carte" : "");
     } else if (etat.phase === "revele") { $("#mur").hidden = true; montrer("resultat"); rendreResultat(etat.idx); }
     else if (etat.phase === "fin") {
       if ($("#v-fin").hidden) { GEO.Musique.arreter(); GEO.Son.jouer("fin"); }
@@ -276,6 +293,7 @@
     $("#btn-tout").disabled = true;
     const restants = valeurs(partie.joueurs).filter((j) => !(res.vus || {})[j.id]);
     for (const j of restants) { if ((partie.etat || {}).idx !== idx) break; await reveler1(idx, j.id); await new Promise((r) => setTimeout(r, 1400)); }
+    if ((partie.etat || {}).idx === idx && !res.cibleVue) { await new Promise((r) => setTimeout(r, 600)); await revelerCible(idx); }   // la bonne reponse en dernier
     $("#btn-tout").disabled = false;
   });
   $("#btn-vue").addEventListener("click", () => { voirMur = !voirMur; rendre(); });
@@ -309,10 +327,12 @@
           d = Math.hypot(r.x - sol.x, (r.y - sol.y) * ratio);
           ptsPlace = GEO.points({ jeuOk, d, echelle: cj.echelle, reste: (etat.fin - r.t) / dureeMs }).pts;
         }
-        const ptsJeu = jeuOk ? GEO.BAREME.jeu : 0, ptsNiveau = niveauOk ? GEO.ptsNiveauPour(!!r.aide) : 0;
-        details[j.id] = { pts: ptsJeu + ptsPlace + ptsNiveau, ptsJeu, ptsPlace, ptsNiveau, d, place: aPlace, x: aPlace ? r.x : null, y: aPlace ? r.y : null, jeu: r.jeu ?? null, texte: r.texte ?? null, essais: r.essais ?? null, niveau: r.niveau ?? null, niveauTexte: r.niveauTexte ?? null, aide: !!r.aide, niveauOk, jeuOk, repondu: true };
+        const k = GEO.coefDe(partie.config, manche.id);   // niveau 2 : x2, niveau 3 : x3
+        const ptsJeu = (jeuOk ? GEO.BAREME.jeu : 0) * k, ptsNiveau = (niveauOk ? GEO.ptsNiveauPour(!!r.aide) : 0) * k;
+        ptsPlace = Math.round(ptsPlace * k);
+        details[j.id] = { pts: ptsJeu + ptsPlace + ptsNiveau, ptsJeu, ptsPlace, ptsNiveau, coef: k, d, place: aPlace, x: aPlace ? r.x : null, y: aPlace ? r.y : null, jeu: r.jeu ?? null, texte: r.texte ?? null, essais: r.essais ?? null, niveau: r.niveau ?? null, niveauTexte: r.niveauTexte ?? null, aide: !!r.aide, niveauOk, jeuOk, repondu: true };
       }
-      await FB.ecrire(racine() + "/resultats/" + cle(idx), { jeu: manche.jeu, niveau: manche.niveau || null, demande, x: sol ? sol.x : null, y: sol ? sol.y : null, details });
+      await FB.ecrire(racine() + "/resultats/" + cle(idx), { jeu: manche.jeu, niveau: manche.niveau || null, demande, coef: GEO.coefDe(cfg, manche.id), x: sol ? sol.x : null, y: sol ? sol.y : null, details });
       const tous = (await FB.lire(racine() + "/resultats")) || {}, total = {};
       for (const res of Object.values(tous)) for (const [jid, d] of Object.entries(res.details || {})) total[jid] = (total[jid] || 0) + (d.pts || 0);
       for (const j of valeurs(partie.joueurs)) await FB.fusion(racine() + "/joueurs/" + j.id, { total: total[j.id] || 0 });
@@ -330,7 +350,7 @@
     GEO.vignette($("#r-img"), jeu, niv, mc);
     $("#btn-suivante").textContent = idx + 1 < n ? "Manche suivante" : "Voir le podium";
     /* le maitre revele les joueurs un par un, dans l'ordre qu'il veut (l'ordre d'arrivee ne trahit rien) */
-    const vus = res.vus || {}, det = $("#r-det"); det.textContent = "";
+    const vus = res.vus || {}, cibleVue = !!res.cibleVue, det = $("#r-det"); det.textContent = "";
     const restants = valeurs(partie.joueurs).filter((j) => !vus[j.id]);
     for (const j of valeurs(partie.joueurs)) {
       const d = (res.details || {})[j.id] || {};
@@ -341,14 +361,32 @@
           h("td", {}, h("button", { class: "btn petit primaire", type: "button", onclick: (ev) => { ev.currentTarget.disabled = true; reveler1(idx, j.id); } }, "Révéler"))));
         continue;
       }
+      if (!cibleVue) {   // revele mais bonne reponse encore cachee : on ne dit rien qui trahisse sa precision
+        det.append(h("tr", { class: "revele" }, nom, h("td", { class: "dim" }, d.place ? "point posé" : "pas de point"), h("td", { class: "dim" }, "?")));
+        continue;
+      }
       const note = !d.repondu ? "pas de réponse" : !d.jeuOk ? (d.texte || d.jeu ? "a répondu « " + (d.texte || (jeux.find((x) => x.id === d.jeu) || {}).nom || "?") + " »" : "jeu non trouvé")
         : "jeu ✔ · point " + (d.place ? "+" + (d.ptsPlace || 0) : "non placé") + (res.demande ? (d.niveauOk ? " · carte ✔ (+" + d.ptsNiveau + (d.aide ? ", propositions" : "") + ")" : nomRep ? " · mauvaise carte (« " + nomRep + " »)" : " · pas de bonus carte") : "");
       det.append(h("tr", { class: "revele" }, nom, h("td", { class: "dim" }, note), h("td", {}, "+" + (d.pts || 0))));
     }
-    $("#btn-tout").hidden = !restants.length;
+    $("#btn-tout").hidden = !restants.length && cibleVue;
+    $("#btn-cible").hidden = cibleVue;
+    $("#r-coef").textContent = (res.coef || 1) > 1 ? "Niveau " + (res.coef === 2 ? 2 : 3) + " · points ×" + res.coef : "";
     if (revelation.dernier !== idx) { revelation.dernier = idx; GEO.Musique.revelation(); }
     await revelation.maj(idx, res, partie.joueurs, carteJ);
   }
+  /* grande annonce au debut de chaque manche : numero et niveau (points x2, x3) */
+  function annoncer(idx) {
+    const cfg = partie.config || {}, id = (cfg.ordre || [])[idx], n = (cfg.ordre || []).length;
+    const dif = GEO.difficulteDe(cfg, id), k = GEO.coefDe(cfg, id), a = $("#annonce");
+    a.textContent = ""; a.className = "annonce niv" + dif;
+    a.append(h("div", { class: "a-num" }, "Manche " + (idx + 1) + " / " + n), h("div", { class: "a-niv" }, "Niveau " + dif), k > 1 ? h("div", { class: "a-coef" }, "Points ×" + k) : null);
+    a.hidden = false; void a.offsetWidth; a.classList.add("go");
+    if (dif > 1) GEO.Son.jouer("cible");
+    clearTimeout(annoncer.t); annoncer.t = setTimeout(() => (a.hidden = true), 2900);
+  }
+  function revelerCible(idx) { return FB.fusion(racine() + "/resultats/" + cle(idx), { cibleVue: FB.maintenant() }).catch(() => toast("Échec, réessaie")); }
+  $("#btn-cible").addEventListener("click", () => revelerCible((partie.etat || {}).idx));
   function reveler1(idx, id) { return FB.fusion(racine() + "/resultats/" + cle(idx) + "/vus", { [id]: FB.maintenant() }).catch(() => toast("Échec, réessaie")); }
 
 

@@ -102,7 +102,11 @@ window.GEO = (function () {
   }
 
   /* ---------- score ---------- */
-  const BAREME = { precision: 100, vitesse: 0, jeu: 100, niveau: 50 };   // jeu trouve 100, placement jusqu'a 100, nom de la carte : bonus 50 (25 avec les propositions)
+  const BAREME = { precision: 100, vitesse: 0, jeu: 100, niveau: 50 };
+  /* niveau de difficulte d'une manche (choisi dans le salon) : multiplie tous les points de la manche */
+  const COEFS = { 1: 1, 2: 2, 3: 3 };
+  const difficulteDe = (config, idManche) => +(((config || {}).difficultes || {})[idManche]) || 1;
+  const coefDe = (config, idManche) => COEFS[difficulteDe(config, idManche)] || 1;   // jeu trouve 100, placement jusqu'a 100, nom de la carte : bonus 50 (25 avec les propositions)
   const ptsNiveauPour = (aide, b) => Math.round(((b || BAREME).niveau) * (aide ? 0.5 : 1));
   function points({ jeuOk, d, echelle, reste, bareme }) {
     const b = bareme || BAREME;
@@ -327,49 +331,71 @@ window.GEO = (function () {
   }
 
   /* ---------- revelation d'une manche, au rythme du maitre ----------
-     res.vus = { idJoueur: heure } : les joueurs deja reveles par le maitre (dans l'ordre qu'il a choisi).
-     La bonne reponse apparait d'abord ; a chaque joueur revele, son point tombe, son trait file vers la bonne reponse
-     et son score de la manche s'ajoute au classement. */
+     res.vus = { idJoueur: heure } : joueurs reveles par le maitre, dans l'ordre qu'il choisit ; leur point tombe sur la carte.
+     res.cibleVue : le maitre a revele la bonne reponse ; les traits filent alors vers elle et les scores s'ajoutent.
+     Avant la bonne reponse, aucun score n'est montre : il trahirait qui est le plus proche. */
   function Revelation(zone, classement, opts) {
     opts = opts || {};
     let etat = { idx: -1 };
     const couleurDe = (j) => COULEURS[((j || {}).couleur || 0) % COULEURS.length];
-    function totaux(res, joueurs, vus) {
-      const avant = {}, aff = {}, liste = {};
+    function totaux(res, joueurs) {
+      const vus = res.vus || {}, ok = !!res.cibleVue, avant = {}, aff = {}, liste = {};
       for (const j of valeurs(joueurs)) {
         const g = (((res.details || {})[j.id] || {}).pts) || 0;
-        avant[j.id] = (j.total || 0) - g; aff[j.id] = avant[j.id] + (vus[j.id] ? g : 0);
+        avant[j.id] = (j.total || 0) - g; aff[j.id] = avant[j.id] + (ok && vus[j.id] ? g : 0);
         liste[j.id] = Object.assign({}, j, { total: aff[j.id] });
       }
       return { avant, aff, liste };
     }
+    const avecTotal = (joueurs, tot) => Object.fromEntries(valeurs(joueurs).map((j) => [j.id, Object.assign({}, j, { total: tot[j.id] })]));
     return {
-      vus: (res) => (res && res.vus) || {},
       async maj(idx, res, joueurs, carteJ) {
         if (!res) return;
-        const vus = (res.vus) || {}, t = totaux(res, joueurs, vus);
+        const vus = res.vus || {}, t = totaux(res, joueurs);
         if (etat.idx !== idx) {
-          const e = etat = { idx, montres: new Set(), affiche: t.avant, carte: null };
+          const e = etat = { idx, montres: new Map(), cible: false, traits: new Set(), affiche: t.avant, carte: null };
           zone.textContent = "";
-          classement.rendre(Object.fromEntries(valeurs(joueurs).map((j) => [j.id, Object.assign({}, j, { total: t.avant[j.id] })])), opts.moi);
+          classement.rendre(avecTotal(joueurs, t.avant), opts.moi);
           e.pret = (async () => {
             if (!carteJ) { zone.append(h("div", { class: "sans-carte" }, "Pas de carte pour ce jeu.")); return; }
             e.carte = Carte(zone); await e.carte.image(carteJ);
-            if (res.x != null) { e.carte.ajouterPin({ x: res.x, y: res.y, couleur: "#3be37a", type: "cible", etiquette: "Bonne réponse" }, true); if (opts.son) Son.jouer("cible"); }
           })();
         }
         const e = etat; await e.pret; if (etat !== e) return;
+        const det = (id) => (res.details || {})[id] || {};
+        const etiquette = (id) => { const j = (joueurs || {})[id] || {}; return (j.nom || "?") + (e.cible ? " · +" + (det(id).pts || 0) : ""); };
+        // 1. les joueurs nouvellement reveles : leur point tombe (sans score tant que la bonne reponse est cachee)
         const nouveaux = Object.entries(vus).sort((a, b) => a[1] - b[1]).map((x) => x[0]).filter((id) => !e.montres.has(id));
-        nouveaux.forEach((id, k) => {
-          e.montres.add(id);
-          const d = (res.details || {})[id] || {}, j = (joueurs || {})[id] || {};
-          if (e.carte && d.place) {
-            e.carte.ajouterPin({ x: d.x, y: d.y, couleur: couleurDe(j), type: id === opts.moi ? "moi" : "point", etiquette: (j.nom || "?") + " · +" + (d.pts || 0), joueur: Object.assign({ id }, j) }, true);
-            if (res.x != null) e.carte.ajouterTrait({ a: { x: d.x, y: d.y }, b: { x: res.x, y: res.y }, couleur: couleurDe(j) }, 380);
-          }
-          if (opts.son) Son.jouer(d.pts ? "pop" : "faux");
+        nouveaux.forEach((id) => {
+          const d = det(id), j = (joueurs || {})[id] || {};
+          let pin = null;
+          if (e.carte && d.place) pin = e.carte.ajouterPin({ x: d.x, y: d.y, couleur: couleurDe(j), type: id === opts.moi ? "moi" : "point", etiquette: etiquette(id), joueur: Object.assign({ id }, j) }, true);
+          e.montres.set(id, pin);
+          if (opts.son) Son.jouer(d.place ? "pop" : "faux");
         });
-        if (nouveaux.length) { classement.rendre(t.liste, opts.moi, e.affiche, { delai: 600, son: opts.son }); e.affiche = t.aff; }
+        // 2. la bonne reponse, quand le maitre la revele
+        let cibleNeuve = false;
+        if (res.cibleVue && !e.cible) {
+          e.cible = cibleNeuve = true;
+          if (e.carte && res.x != null) e.carte.ajouterPin({ x: res.x, y: res.y, couleur: "#3be37a", type: "cible", etiquette: "Bonne réponse" }, true);
+          if (opts.son) Son.jouer("cible");
+          for (const [id, pin] of e.montres) {   // les etiquettes deja posees affichent maintenant les points
+            const lab = pin && pin.querySelector(":scope > span"); if (!lab) continue;
+            lab.lastChild.textContent = etiquette(id);
+          }
+        }
+        // 3. un trait de chaque joueur revele vers la bonne reponse
+        if (e.cible && e.carte && res.x != null) {
+          let k = 0;
+          for (const id of e.montres.keys()) {
+            if (e.traits.has(id)) continue; e.traits.add(id);
+            const d = det(id), j = (joueurs || {})[id] || {}; if (!d.place) continue;
+            e.carte.ajouterTrait({ a: { x: d.x, y: d.y }, b: { x: res.x, y: res.y }, couleur: couleurDe(j) }, (cibleNeuve ? 700 : 380) + 220 * k++);
+          }
+        }
+        // 4. le classement : seuls comptent les joueurs reveles, une fois la bonne reponse montree
+        const change = valeurs(joueurs).some((j) => t.aff[j.id] !== e.affiche[j.id]);
+        if (change) { classement.rendre(t.liste, opts.moi, e.affiche, { delai: cibleNeuve ? 1100 : 600, son: opts.son }); e.affiche = t.aff; }
         else classement.rendre(t.liste, opts.moi);
       }
     };
@@ -671,7 +697,7 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
 
 /* ---------- effet « verre liquide » : le reflet suit le doigt ou la souris, petit rebond au toucher ---------- */

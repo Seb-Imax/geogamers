@@ -1,13 +1,14 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>GeoGamers - Maître du jeu</title><link rel="stylesheet" href="jeu.css?v=20261222a"></head>
+<title>GeoGamers - Maître du jeu</title><link rel="stylesheet" href="jeu.css?v=20261222b"></head>
 <body><div class="fond"></div>
 
 <section id="v-debut" class="page" hidden>
   <div class="logo">Maître du jeu</div>
   <h1 class="titre">Nouvelle partie</h1>
-  <button class="btn primaire" id="btn-creer">Créer une partie</button>
+  <button class="btn primaire" id="btn-continuer" hidden>Continuer la partie</button>
+  <button class="btn primaire" id="btn-creer">Démarrer une nouvelle partie</button>
   <a class="btn" id="lien-prep" style="text-decoration:none;text-align:center">Préparer les manches</a>
 </section>
 
@@ -35,6 +36,7 @@
 <section id="v-jeu" hidden>
   <div class="scene"><canvas id="canvas"></canvas></div>
   <div class="mur" id="mur" hidden></div>
+  <div class="annonce" id="annonce" hidden></div>
   <div class="hud-classement" id="hud-classement"></div>
   <div class="barre-bas barre-maitre"><div class="etat" id="etat"></div>
     <div class="boutons-maitre">
@@ -52,6 +54,8 @@
   <div class="res-droite">
     <div class="classement" id="r-classement"></div>
     <table class="det" id="r-det"></table>
+    <div class="dim" id="r-coef" style="text-align:center"></div>
+    <button class="btn primaire" id="btn-cible" type="button">Révéler la bonne réponse</button>
     <button class="btn" id="btn-tout" type="button">Tout révéler</button>
     <button class="btn primaire" id="btn-suivante">Manche suivante</button>
   </div>
@@ -65,5 +69,5 @@
 </section>
 
 <div class="cadre-cube"><div id="cube"></div></div>
-<script src="fb.js"></script><script src="commun.js?v=20261222a"></script><script src="maitre.js?v=20261222a"></script>
+<script src="fb.js"></script><script src="commun.js?v=20261222b"></script><script src="maitre.js?v=20261222b"></script>
 </body></html>
