@@ -168,6 +168,19 @@
   $("#btn-copier").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(lienJoueurs()); toast("Lien copié"); } catch { toast(lienJoueurs()); }
   });
+  /* ---------- intro animee (bouton a part, avant de lancer la partie) ---------- */
+  $("#btn-intro").addEventListener("click", () => {
+    if (!window.GEO_Intro) return toast("Intro indisponible");
+    const melanger = (a) => a.map((x) => [Math.random(), x]).sort((u, v) => u[0] - v[0]).map((x) => x[1]);
+    // pas de spoiler : d'abord les lieux qui ne sont pas au programme de la partie
+    const horsPartie = manches.filter((m) => !selection.has(m.id)), auProgramme = manches.filter((m) => selection.has(m.id));
+    const images = [...melanger(horsPartie), ...melanger(auProgramme)].map((m) => m.image || m.pano).slice(0, 5);
+    const gta = jeux.find((j) => j.id === "gta"), carte = (gta && gta.carte) || (jeux.find((j) => j.carte) || {}).carte;
+    const js = valeurs(partie.joueurs || {}).sort((a, b) => (a.couleur || 0) - (b.couleur || 0));
+    GEO.Musique.arreter(); apercu = false;
+    GEO_Intro.jouer({ joueurs: js, images, carte });
+  });
+
   $("#btn-lancer").addEventListener("click", async () => {
     const av = $("#l-avert"); av.hidden = true;
     let ordre = manches.filter((m) => selection.has(m.id)).map((m) => m.id);

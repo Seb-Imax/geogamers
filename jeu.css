@@ -340,3 +340,54 @@ table.det tr.revele{animation:monte .5s var(--ressort) both}
   /* resultat du joueur : defilement garanti */
   .resultat:not(.duo){-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
 }
+
+/* ===== intro animee ===== */
+.intro{position:fixed;inset:0;z-index:200;background:#07080a;color:#fff;overflow:hidden;opacity:0;transition:opacity .6s;font-family:inherit}
+.intro.on{opacity:1}
+.in-fond{position:absolute;inset:-20%;background:radial-gradient(40% 35% at 30% 40%,rgba(255,255,255,.10),transparent 70%),radial-gradient(35% 30% at 70% 65%,rgba(160,180,255,.10),transparent 70%);animation:in-derive 14s ease-in-out infinite alternate}
+@keyframes in-derive{to{transform:translate(6%,-4%) rotate(8deg)}}
+.in-calque{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4vh;padding:4vw}
+.in-passer{position:absolute;right:16px;top:16px;z-index:3;opacity:.7}
+.in-sous{position:absolute;left:50%;bottom:6vh;transform:translate(-50%,10px);max-width:80vw;text-align:center;font-size:clamp(14px,2.2vw,24px);opacity:0;transition:.4s;text-shadow:0 2px 12px #000}
+.in-sous.on{opacity:.85;transform:translate(-50%,0)}
+.intro.secoue .in-calque{animation:in-secoue .4s}
+@keyframes in-secoue{20%{transform:translate(-8px,4px)}40%{transform:translate(7px,-5px)}60%{transform:translate(-4px,3px)}80%{transform:translate(3px,-2px)}}
+.intro.flash::after{content:"";position:absolute;inset:0;background:#fff;animation:in-flash .9s forwards;pointer-events:none}
+@keyframes in-flash{from{opacity:.9}to{opacity:0}}
+/* logo en eclats */
+.in-logo{display:flex;gap:.04em;font-weight:800;font-size:clamp(40px,11vw,170px);letter-spacing:-.02em}
+.in-logo span{display:inline-block;padding:.02em .08em;border-radius:.12em;background:linear-gradient(160deg,rgba(255,255,255,.22),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.25);backdrop-filter:blur(6px);
+  transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.4);opacity:0;filter:blur(8px);animation:in-eclat 1.6s cubic-bezier(.2,.9,.25,1) forwards;animation-delay:calc(var(--i)*35ms)}
+@keyframes in-eclat{60%{opacity:1}to{transform:none;opacity:1;filter:none}}
+.in-logo.pose span{background:none;border-color:transparent;backdrop-filter:none;text-shadow:0 0 40px rgba(255,255,255,.45);transition:.5s}
+.in-logo.pose{animation:in-brille 2.5s ease-out}
+@keyframes in-brille{from{filter:brightness(2.2)}to{filter:none}}
+/* montage */
+.in-montage{position:absolute;inset:0;display:grid;place-items:center}
+.in-img{position:absolute;width:min(78vw,140vh);aspect-ratio:16/9;border-radius:28px;background-size:cover;background-position:center;border:1px solid rgba(255,255,255,.3);box-shadow:0 30px 80px rgba(0,0,0,.6);
+  opacity:0;transform:scale(1.25) rotate(calc(var(--rx)*-4deg));filter:blur(14px) saturate(.6);transition:opacity .35s,transform 1.4s cubic-bezier(.2,.8,.2,1),filter .5s}
+.in-img.on{opacity:1;transform:scale(1) rotate(calc(var(--rx)*2deg));filter:blur(3px) saturate(.8) brightness(.8)}
+.in-carte{position:absolute;width:min(62vw,95vh);aspect-ratio:1;border-radius:28px;background-size:cover;background-position:center;border:1px solid rgba(255,255,255,.3);opacity:0;transform:scale(.8);transition:.6s cubic-bezier(.34,1.56,.64,1);filter:grayscale(.6) brightness(.75)}
+.in-carte.on{opacity:1;transform:none}
+.in-pin{position:absolute;width:22px;height:22px;margin:-11px;border-radius:50%;background:var(--c);border:3px solid #fff;box-shadow:0 0 0 8px color-mix(in srgb,var(--c) 30%,transparent),0 6px 16px #000;animation:in-tombe .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes in-tombe{from{transform:translateY(-60vh) scale(1.6);opacity:0}}
+/* joueurs */
+.in-titre{font-size:clamp(24px,5vw,64px);font-weight:700;text-align:center;animation:in-monte .7s cubic-bezier(.2,.9,.25,1)}
+.in-titre.gros{font-size:clamp(32px,7vw,96px)}
+@keyframes in-monte{from{opacity:0;transform:translateY(30px);filter:blur(10px)}}
+.in-joueurs{display:flex;flex-wrap:wrap;justify-content:center;gap:3vw}
+.in-joueur{display:flex;flex-direction:column;align-items:center;gap:14px;padding:22px 26px;border-radius:28px;background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.04));border:1px solid rgba(255,255,255,.25);
+  box-shadow:0 0 0 2px var(--c),0 0 60px color-mix(in srgb,var(--c) 45%,transparent);opacity:0;transform:scale(2.2);filter:blur(10px)}
+.in-joueur.on{opacity:1;transform:none;filter:none;transition:.45s cubic-bezier(.2,1.3,.4,1)}
+.in-joueur b{font-size:clamp(18px,3vw,38px)}
+.avatar.in-av{width:clamp(80px,14vw,170px);height:clamp(80px,14vw,170px);font-size:clamp(36px,6vw,80px)}
+/* regles */
+.in-regle{display:flex;align-items:center;gap:3vw;font-size:clamp(30px,7vw,100px);font-weight:800;opacity:0;transform:scale(1.4);filter:blur(12px)}
+.in-regle.on{opacity:1;transform:none;filter:none;transition:.5s cubic-bezier(.2,1.2,.4,1)}
+.in-num{display:grid;place-items:center;width:1.4em;height:1.4em;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(255,255,255,.1)}
+.in-coef{flex-direction:column;gap:1vh;font-size:clamp(28px,6vw,84px)}
+.in-coef span:first-child{color:#f3c867}.in-coef span:last-child{color:#ff6b6b}
+.in-compte{font-size:clamp(90px,30vw,360px);font-weight:800;animation:in-pulse .8s cubic-bezier(.2,.9,.25,1)}
+.in-compte.go{font-size:clamp(60px,14vw,200px)}
+@keyframes in-pulse{from{transform:scale(2.4);opacity:0;filter:blur(14px)}}
+@media (prefers-reduced-motion:reduce){.intro *{animation-duration:.01s!important;transition-duration:.01s!important}}
