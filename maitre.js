@@ -172,13 +172,10 @@
   $("#btn-intro").addEventListener("click", () => {
     if (!window.GEO_Intro) return toast("Intro indisponible");
     const melanger = (a) => a.map((x) => [Math.random(), x]).sort((u, v) => u[0] - v[0]).map((x) => x[1]);
-    // pas de spoiler : d'abord les lieux qui ne sont pas au programme de la partie
-    const horsPartie = manches.filter((m) => !selection.has(m.id)), auProgramme = manches.filter((m) => selection.has(m.id));
-    const images = [...melanger(horsPartie), ...melanger(auProgramme)].map((m) => m.image || m.pano).slice(0, 5);
-    const gta = jeux.find((j) => j.id === "gta"), carte = (gta && gta.carte) || (jeux.find((j) => j.carte) || {}).carte;
+    const images = melanger(manches.filter((m) => m.image || m.pano)).map((m) => m.image || m.pano).slice(0, 6);
     const js = valeurs(partie.joueurs || {}).sort((a, b) => (a.couleur || 0) - (b.couleur || 0));
     GEO.Musique.arreter(); apercu = false;
-    GEO_Intro.jouer({ joueurs: js, images, carte });
+    GEO_Intro.jouer({ joueurs: js, images, manches: selection.size });
   });
 
   $("#btn-lancer").addEventListener("click", async () => {
