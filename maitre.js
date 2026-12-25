@@ -422,7 +422,7 @@
     const dif = GEO.difficulteDe(cfg, id), a = $("#annonce");
     a.textContent = ""; a.className = "annonce niv" + dif;
     a.append(...[h("div", { class: "a-num" }, "Manche " + (idx + 1) + " / " + n), h("div", { class: "a-niv" }, "Niveau " + dif), h("div", { class: "a-jauge" }, h("i"))]);   // « points doubles », c'est Géo qui le dit
-    a.hidden = false; void a.offsetWidth; a.classList.add("go"); const duree = geoTele.annonce(idx, dif, partie.joueurs, n) || 2900; a.style.setProperty("--fin", duree - 500 + "ms");   // la carte reste le temps de sa phrase
+    a.hidden = false; void a.offsetWidth; a.classList.add("go"); const duree = geoTele.annonce(idx, dif, partie.joueurs, n, idx === 0 || GEO.difficulteDe(cfg, cfg.ordre[idx - 1]) !== dif) || 2900; a.style.setProperty("--fin", duree - 500 + "ms");   // la carte reste le temps de sa phrase
     if (dif > 1) GEO.Son.jouer("cible");
     clearTimeout(annoncer.t); annoncer.t = setTimeout(() => (a.hidden = true), duree);
   }

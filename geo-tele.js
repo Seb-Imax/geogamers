@@ -15,8 +15,8 @@ window.GeoTele = function () {
       "{nom}, enlève le doigt de ton nez, ça va commencer !",
       "{nom}, retire la main de ton slip, t'as besoin de tes deux mains !"
     ],
-    niveau2: ["Points doublés.", "Points doublés. C'est le moment de se réveiller, {nom}."],
-    niveau3: ["Points triplés.", "Points triplés. Ceux qui sont nuls vont le rester, mais trois fois plus."],
+    niveau2: ["Points doublés. C'est le moment de se réveiller, {nom}."],                    // une seule fois, en entrant dans le niveau ; {nom} = le dernier du classement
+    niveau3: ["Points triplés. Ceux qui sont nuls vont le rester, mais trois fois plus."],     // une seule fois aussi
     derniereManche: ["Dernière manche{points} ! {nom}, c'est maintenant ou jamais."],        // {nom} = le dernier du classement
     premierCoup: [                                   // il trouve le jeu au premier essai
       "{nom}, du premier coup ! Contrôle antidopage, s'il vous plaît.",
@@ -180,10 +180,10 @@ window.GeoTele = function () {
     niveau(n) { if (n === niveau) return; niveau = n; g.couleur(COULEUR[n] || "bleu"); },
     cacher() { if (!scene) return; oublier(); g.taire(); g.minuteur(null, 0, true); pose = bloque = false; $("#cube").classList.remove("habite"); scene = ""; suivi = null; visible = false; g.cacher(); },
     /* debut de manche : il s'ecrase sur l'annonce, puis file se changer en chrono */
-    annonce(idx, dif, joueurs, nb) {
+    annonce(idx, dif, joueurs, nb, entree) {            // entree : premiere manche de ce niveau
       if (!entrer("annonce", idx)) return 0; dit10 = dit0 = false; mi = reserve = null; moqueries = bulles = 0; temps = [60, 1]; const retard = pose ? 580 : 0, nom = auHasard(joueurs);
-      const queue = nb > 1 && idx === nb - 1 ? bout(Object.values(joueurs || {}), (j) => j.total, -1) : null, cle = queue && envie("derniereManche") ? "derniereManche" : "niveau" + dif;
-      aDire = cle === "derniereManche" ? tirer(cle, { nom: queue.nom, points: ["", ", points doublés", ", points triplés"][dif - 1] }) : idx === 0 || envie(cle) ? tirer(cle, { nom, manche: idx + 1 }) : null; if (aDire && aDire.join().includes(nom)) dernierNom = nom;
+      const traine = bout(Object.values(joueurs || {}), (j) => j.total, -1), cap = dif > 1 && entree, cle = !cap && traine && nb > 1 && idx === nb - 1 && envie("derniereManche") ? "derniereManche" : dif > 1 && !entree ? "" : "niveau" + dif;
+      aDire = cle === "derniereManche" ? tirer(cle, { nom: traine.nom, points: ["", ", points doublés", ", points triplés"][dif - 1] }) : cle && (entree || envie(cle)) ? tirer(cle, { nom: cap && traine ? traine.nom : nom, manche: idx + 1 }) : null; if (aDire && aDire.join().includes(nom)) dernierNom = nom;
       const depart = aDire ? 1200 + lecture(aDire[0]) : 2550;
       partir(() => {
         g.humeur("neutre").regarder(); api.niveau(dif); placer(true);
