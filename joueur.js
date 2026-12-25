@@ -66,6 +66,15 @@
   const majValider = () => $("#btn-deviner").classList.toggle("attend", !$("#saisie").value.trim());
   $("#saisie").addEventListener("input", majValider);
   const hud = GEO.Classement($("#hud-classement"));
+  /* le classement reste range derriere un petit bouton (qui montre ma place) : la vue 360 garde tout l'ecran */
+  function ouvrirClassement(oui) { $("#hud-classement").classList.toggle("is-open", oui); $("#btn-rang").classList.toggle("is-active", oui); $("#btn-rang").setAttribute("aria-expanded", String(oui)); }
+  $("#btn-rang").addEventListener("click", () => ouvrirClassement(!$("#hud-classement").classList.contains("is-open")));
+  $("#hud-classement").addEventListener("click", () => ouvrirClassement(false));
+  $("#canvas").addEventListener("pointerdown", () => ouvrirClassement(false));
+  function majRang(joueurs) {
+    const l = valeurs(joueurs), moi = (joueurs[jid] || {}).total || 0, r = 1 + l.filter((j) => (j.total || 0) > moi).length;
+    $("#rang").textContent = l.some((j) => j.total) ? (r === 1 ? "1er" : r + "e") : "";   // pas de place tant que personne n'a marque
+  }
   const clRes = GEO.Classement($("#r-classement"));
   const revelation = GEO.Revelation($("#r-carte"), clRes, { moi: jid });
 
@@ -81,7 +90,7 @@
     const joueurs = partie.joueurs || {};
     if (joueurs[jid]) vuDansLaPartie = true;
     else if (vuDansLaPartie) return retireDeLaPartie();
-    hud.rendre(joueurs, jid);
+    hud.rendre(joueurs, jid); majRang(joueurs);
     cube.cacher(etat.phase !== "manche");
     if (etat.phase === "lobby") {
       montrer("attente"); $("#a-code").textContent = code;
@@ -104,7 +113,7 @@
 
   function nouvelleManche(etat) {
     idxCourant = etat.idx; brouillon = { jeu: null, niveau: null, aide: false, x: null, y: null }; envoye = false; msgCarte = null;
-    essais = essaisVides(); ec = carteVide(); msgJeu = null; $("#saisie").value = ""; majValider();
+    essais = essaisVides(); ec = carteVide(); msgJeu = null; $("#saisie").value = ""; majValider(); ouvrirClassement(false);
     fermerFeuille();
     const id = ((partie.config || {}).ordre || [])[etat.idx];
     const m = manches.find((x) => x.id === id);
@@ -255,7 +264,7 @@
 
   /* ---------- feuille de reponse ---------- */
   function fermerFeuille() { $("#feuille").hidden = true; $("#feuille").textContent = ""; publierVue(); }
-  function ouvrirFeuille() { if (envoye && !enEtape3()) return; $("#feuille").hidden = false; rendreFeuille(); publierVue(); }
+  function ouvrirFeuille() { if (envoye && !enEtape3()) return; ouvrirClassement(false); $("#feuille").hidden = false; rendreFeuille(); publierVue(); }
   $("#btn-repondre").addEventListener("click", ouvrirFeuille);
 
   function rendreFeuille() {
