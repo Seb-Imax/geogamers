@@ -24,7 +24,7 @@
   const texteCache = (id) => !$(id).querySelector(".txt").offsetWidth;
   const eTexte = h("span"), eFinis = h("span", { class: "dim" }), eNiveau = h("span"), eBonus = h("span", { class: "dim e-bonus" }, "Bonus carte"); $("#etat").append(eTexte, eNiveau, eFinis, eBonus);
   const geoTele = GeoTele();
-  const mur = Mur($("#mur"), (tuile, bon, nom) => geoTele.essai(tuile, bon, nom));
+  const mur = Mur($("#mur"), (tuile, quoi, nom) => geoTele.essai(tuile, quoi, nom));
   const revelation = GEO.Revelation($("#r-carte"), clRes, { son: true });
 
   /* ---------- mur des joueurs (pour la tele) : ce que chacun regarde dans la vue 360, ses essais restants,
@@ -51,7 +51,7 @@
       if (T.pano && url && T.url !== url) { T.url = url; T.pano.charger(url).catch(() => {}); T.cur = { y: 0, x: 0, f: 0.9 }; T.cible = { y: 0, x: 0, f: 0.9 }; }
       return T;
     }
-    function flash(T, cls, son) { T.flash.className = "t-flash " + cls; void T.flash.offsetWidth; T.flash.classList.add("go"); GEO.Son.jouer(son); surEssai(T.el, cls === "bon", T.nom); }
+    function flash(T, cls, son, quoi) { T.flash.className = "t-flash " + cls; void T.flash.offsetWidth; T.flash.classList.add("go"); GEO.Son.jouer(son); surEssai(T.el, quoi, T.nom); }
     function boucle() {   // la camera de chaque tuile rejoint en douceur l'orientation envoyee par le telephone
       let bouge = false;
       for (const T of tuiles.values()) {
@@ -87,12 +87,13 @@
           // flash vert ou rouge a chaque essai (sans jamais dire ce qui a ete tape)
           const p = T.prec;
           if (p) {
-            if ((e.n || 0) > p.n && !e.ok) flash(T, "mal", "faux");
-            else if (e.ok && !p.ok) flash(T, "bon", "bon");
-            else if (c.ok && !p.cok) flash(T, "bon", "bon");
-            else if ((c.n || 0) > p.cn && !c.ok) flash(T, "mal", "faux");
+            if ((e.n || 0) > p.n && !e.ok) flash(T, "mal", "faux", e.perdu || e.n >= 3 ? "rate" : "erreur");
+            else if (e.ok && !p.ok) flash(T, "bon", "bon", (e.n || 0) <= 1 ? "premierCoup" : e.n >= 3 ? "dernierEssai" : "bon");
+            else if (c.ok && !p.cok) flash(T, "bon", "bon", "bon");
+            else if ((c.n || 0) > p.cn && !c.ok) flash(T, "mal", "faux", "erreur");
+            else if (c.aide && !p.aide) surEssai(T.el, "aide", T.nom);
           }
-          T.prec = { n: e.n || 0, ok: !!e.ok, cok: !!c.ok, cn: c.n || 0 };
+          T.prec = { n: e.n || 0, ok: !!e.ok, cok: !!c.ok, cn: c.n || 0, aide: !!c.aide };
         }
         this.vues(vues);
       },
@@ -284,15 +285,18 @@
   }
 
   /* ---------- boucle : decompte, revelation automatique ---------- */
+  let finTous = 0;
   setInterval(() => {
     const etat = partie.etat; if (!etat || etat.phase !== "manche") return;
     const maintenant = FB.maintenant();
     const reste = Math.max(0, Math.ceil((etat.fin - maintenant) / 1000));
     const part = Math.max(0, Math.min(1, (etat.fin - maintenant) / Math.max(1, (etat.fin || 0) - (etat.debut || 0)))); cube.valeur(reste);
-    GEO.Musique.intensite(reste <= 10); geoTele.tic(reste, part);
+    GEO.Musique.intensite(reste <= 10); geoTele.tic(reste, part, !Object.values((partie.essais || {})[cle(etat.idx)] || {}).some((e) => e && e.ok));
     if (reste !== dernierTic) { dernierTic = reste; if (reste > 0 && reste <= 10) GEO.Son.jouer(reste <= 3 ? "tac" : "tic"); }
     const nj = valeurs(partie.joueurs).length, nr = finis(((partie.reponses || {})[cle(etat.idx)]) || {});
-    if ((maintenant > etat.fin + 1500 && (!geoTele.parle() || maintenant > etat.fin + 5000)) || (nj > 0 && nr >= nj)) reveler(etat.idx);
+    // tout le monde a fini, ou le temps est ecoule : on revele, mais Géo finit d'abord sa phrase (5 s de plus au maximum)
+    const tous = nj > 0 && nr >= nj; finTous = tous ? finTous || maintenant : 0;
+    const depuis = Math.max(tous ? maintenant - finTous : -1, maintenant - etat.fin - 1500); if (depuis >= 0 && (!geoTele.parle() || depuis > 5000)) reveler(etat.idx);
   }, 250);
 
   /* un joueur a termine quand sa reponse est envoyee et qu'il n'est plus sur l'etape bonus (nom de la carte) */
@@ -333,7 +337,7 @@
   const majBoutonSon = () => outil("#btn-son", "Son : " + (GEO.Son.actif() ? "oui" : "non"), !GEO.Son.actif());
   $("#btn-son").addEventListener("click", () => { GEO.Son.basculer(); majBoutonSon(); }); majBoutonSon();
 
-  $("#btn-plus").addEventListener("click", () => FB.fusion(racine() + "/etat", { fin: (partie.etat.fin || FB.maintenant()) + 15000 }));
+  $("#btn-plus").addEventListener("click", () => { FB.fusion(racine() + "/etat", { fin: (partie.etat.fin || FB.maintenant()) + 15000 }); geoTele.rallonge(); });
   $("#btn-reveler").addEventListener("click", () => FB.fusion(racine() + "/etat", { fin: FB.maintenant() }));
 
   async function reveler(idx) {
@@ -418,7 +422,7 @@
     const dif = GEO.difficulteDe(cfg, id), a = $("#annonce");
     a.textContent = ""; a.className = "annonce niv" + dif;
     a.append(...[h("div", { class: "a-num" }, "Manche " + (idx + 1) + " / " + n), h("div", { class: "a-niv" }, "Niveau " + dif), h("div", { class: "a-jauge" }, h("i"))]);   // « points doubles », c'est Géo qui le dit
-    a.hidden = false; void a.offsetWidth; a.classList.add("go"); const duree = geoTele.annonce(idx, dif, partie.joueurs) || 2900; a.style.setProperty("--fin", duree - 500 + "ms");   // la carte reste le temps de sa phrase
+    a.hidden = false; void a.offsetWidth; a.classList.add("go"); const duree = geoTele.annonce(idx, dif, partie.joueurs, n) || 2900; a.style.setProperty("--fin", duree - 500 + "ms");   // la carte reste le temps de sa phrase
     if (dif > 1) GEO.Son.jouer("cible");
     clearTimeout(annoncer.t); annoncer.t = setTimeout(() => (a.hidden = true), duree);
   }

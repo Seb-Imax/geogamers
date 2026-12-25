@@ -281,6 +281,8 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
   .resultat.duo{flex-direction:row;padding:22px;gap:24px;overflow:hidden}
   .resultat.duo .res-droite{width:400px;overflow:auto;margin:-22px -22px -22px -10px;padding:22px 22px 22px 10px}
 }
+/* grand ecran du maitre : le zoom passe a gauche, la marge de droite est pour Géo et sa bulle */
+@media (min-width:900px){.maitre .resultat .zoomb{right:auto;left:14px}}
 /* maitre sur telephone en portrait : la carte garde une vraie hauteur et la page defile */
 @media (max-width:819px) and (orientation:portrait){
   .resultat.duo .res-gauche{flex:none}
