@@ -351,14 +351,22 @@ window.Geo = function (hote, opts) {
 
   /* ---------- la bulle ---------- */
   function placerBulle() {
-    if (!bulle) return; const c = bulle.cote, e = T * .5 * mel(c === "haut" || c === "bas" ? 1.02 : 1.18, 1.52, mue());
-    bulle.el.style.transform = "translate(" + (px + (c === "droite" ? e : c === "gauche" ? -e : 0)).toFixed(1) + "px," + (py + (c === "haut" ? -e : c === "bas" ? e : 0)).toFixed(1) + "px)";
+    if (!bulle) return; const c = bulle.cote, e = T * .5 * mel(c === "haut" || c === "bas" ? 1.02 : 1.18, 1.52, mue()); if (c === "sous") bulle.el.style.setProperty("--r", (T * .74).toFixed(1) + "px");
+    bulle.el.style.transform = "translate(" + (px + (c === "droite" ? e : c === "gauche" ? -e : 0)).toFixed(1) + "px," + (py + (c === "haut" ? -e : c === "bas" || c === "sous" ? e : 0)).toFixed(1) + "px)";
   }
   function taire() { if (!bulle) return; const b = bulle; bulle = null; b.el.classList.add("sort"); setTimeout(() => b.el.remove(), 320); b.fin(); }
+  const espaces = (x) => x.replace(/ ([!?;:»])/g, "\u00a0$1");          // « ! » et « ? » ne passent jamais seuls a la ligne
+  const police = (o) => (o.police || bor(Tv * .125, window.innerWidth < 900 ? 15 : 21, 46)).toFixed(1) + "px";
+  /* la phrase tient-elle dans la place prevue ? */
+  function tient(texte, o) {
+    const el = document.createElement("div"), b = document.createElement("div"); el.className = "geo-bulle " + (o.cote || "droite"); el.style.visibility = "hidden"; b.style.fontSize = police(o); if (o.max) b.style.maxWidth = Math.round(o.max) + "px"; el.append(b);
+    espaces(texte).split(" ").forEach((m) => { const s = document.createElement("span"); s.textContent = m; b.append(s, " "); }); hote.append(el);
+    const ok = !(o.max && [...b.children].some((s) => s.offsetLeft + s.offsetWidth > b.clientWidth)) && !(o.haut && b.offsetHeight > o.haut); el.remove(); return ok;
+  }
   function dire(texte, o) {
-    o = o || {}; taire();
+    o = o || {}; taire(); texte = espaces(texte);
     return new Promise((fin) => {
-      const el = document.createElement("div"), b = document.createElement("div"); el.className = "geo-bulle " + (o.cote || "droite"); b.setAttribute("role", "status"); b.style.fontSize = bor(Tv * .125, window.innerWidth < 900 ? 15 : 21, 46).toFixed(1) + "px"; el.append(b); if (o.max) b.style.maxWidth = Math.round(o.max) + "px";
+      const el = document.createElement("div"), b = document.createElement("div"); el.className = "geo-bulle " + (o.cote || "droite"); b.setAttribute("role", "status"); b.style.fontSize = police(o); el.append(b); if (o.max) b.style.maxWidth = Math.round(o.max) + "px";
       const mots = texte.split(" "); mots.forEach((m, i) => { const s = document.createElement("span"); s.textContent = m; s.style.animationDelay = 160 + i * 95 + "ms"; b.append(s, i < mots.length - 1 ? " " : ""); });
       hote.append(el);
       if ((o.max && [...b.children].some((s) => s.offsetLeft + s.offsetWidth > b.clientWidth)) || (o.haut && b.offsetHeight > o.haut)) { el.remove(); fin(false); return; }   // pas la place : il se tait plutot que de cacher le jeu
@@ -387,7 +395,7 @@ window.Geo = function (hote, opts) {
       return api;
     },
     presse: () => !!temps, enChrono: () => mV === 1,
-    dire, taire, position: () => [px, py],
+    dire, taire, tient, enTrainDeParler: () => !!bulle, position: () => [px, py],
     detruire() { detruit = true; taire(); hC.remove(); if (sil) sil.remove(); }
   };
   if (!opts.manuel) { let av = performance.now(); const b = (n) => { if (detruit) return; if (opts.dedans && !hC.isConnected) { detruit = true; return; } if (hC.getClientRects().length) maj((n - av) / 1000); av = n; requestAnimationFrame(b); }; requestAnimationFrame(b); }

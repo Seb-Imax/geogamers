@@ -107,7 +107,8 @@
       fermerFeuille(); montrer("fin");
       const l = valeurs(joueurs).sort((a, b) => (b.total || 0) - (a.total || 0));
       const pod = $("#f-podium"); pod.textContent = "";
-      l.forEach((j, i) => pod.append(h("div", { class: "rang" }, h("span", { class: "n" }, i === 0 ? "🏆" : String(i + 1)), GEO.avatar(j), h("span", {}, j.nom + (j.id === jid ? " (toi)" : "")), h("span", { class: "pts" }, String(j.total || 0)))));
+      l.forEach((j) => { const place = 1 + l.filter((x) => (x.total || 0) > (j.total || 0)).length;      // a egalite de points, meme place
+        pod.append(h("div", { class: "rang" + (place === 1 ? " premier" : "") }, h("span", { class: "n" }, place === 1 ? "🏆" : String(place)), GEO.avatar(j), h("span", {}, j.nom + (j.id === jid ? " (toi)" : "")), h("span", { class: "pts" }, String(j.total || 0)))); });
     }
   }
 

@@ -24,7 +24,7 @@
   const texteCache = (id) => !$(id).querySelector(".txt").offsetWidth;
   const eTexte = h("span"), eFinis = h("span", { class: "dim" }), eNiveau = h("span"), eBonus = h("span", { class: "dim e-bonus" }, "Bonus carte"); $("#etat").append(eTexte, eNiveau, eFinis, eBonus);
   const geoTele = GeoTele();
-  const mur = Mur($("#mur"), (tuile, bon) => geoTele.essai(tuile, bon));
+  const mur = Mur($("#mur"), (tuile, bon, nom) => geoTele.essai(tuile, bon, nom));
   const revelation = GEO.Revelation($("#r-carte"), clRes, { son: true });
 
   /* ---------- mur des joueurs (pour la tele) : ce que chacun regarde dans la vue 360, ses essais restants,
@@ -44,14 +44,14 @@
       }
       const cle = (j.photo || "") + "|" + j.nom + "|" + j.couleur;
       if (T.cle !== cle) {
-        T.cle = cle; T.haut.textContent = "";
+        T.cle = cle; T.nom = j.nom; T.haut.textContent = "";
         T.haut.append(GEO.avatar(j, "t-av"), h("span", { class: "t-nom" }, j.nom || "?"), T.essais);
         T.el.style.setProperty("--c", GEO.COULEURS[(j.couleur || 0) % GEO.COULEURS.length]);
       }
       if (T.pano && url && T.url !== url) { T.url = url; T.pano.charger(url).catch(() => {}); T.cur = { y: 0, x: 0, f: 0.9 }; T.cible = { y: 0, x: 0, f: 0.9 }; }
       return T;
     }
-    function flash(T, cls, son) { T.flash.className = "t-flash " + cls; void T.flash.offsetWidth; T.flash.classList.add("go"); GEO.Son.jouer(son); surEssai(T.el, cls === "bon"); }
+    function flash(T, cls, son) { T.flash.className = "t-flash " + cls; void T.flash.offsetWidth; T.flash.classList.add("go"); GEO.Son.jouer(son); surEssai(T.el, cls === "bon", T.nom); }
     function boucle() {   // la camera de chaque tuile rejoint en douceur l'orientation envoyee par le telephone
       let bouge = false;
       for (const T of tuiles.values()) {
@@ -245,8 +245,8 @@
     else if (etat.phase === "fin") {
       if ($("#v-fin").hidden) { GEO.Musique.arreter(); GEO.Son.jouer("fin"); }
       montrer("fin"); const pod = $("#f-podium"); pod.textContent = "";
-      valeurs(joueurs).sort((a, b) => (b.total || 0) - (a.total || 0)).forEach((j, i) =>
-        pod.append(h("div", { class: "rang" }, h("span", { class: "n" }, i === 0 ? "🏆" : String(i + 1)), GEO.avatar(j), h("span", {}, j.nom), h("span", { class: "pts" }, String(j.total || 0)))));
+      valeurs(joueurs).sort((a, b) => (b.total || 0) - (a.total || 0)).forEach((j, i, l) => { const place = 1 + l.filter((x) => (x.total || 0) > (j.total || 0)).length;      // a egalite de points, meme place
+        pod.append(h("div", { class: "rang" + (place === 1 ? " premier" : "") }, h("span", { class: "n" }, place === 1 ? "🏆" : String(place)), GEO.avatar(j), h("span", {}, j.nom), h("span", { class: "pts" }, String(j.total || 0)))); });
       geoTele.podium(joueurs);
     }
   }
@@ -292,7 +292,7 @@
     GEO.Musique.intensite(reste <= 10); geoTele.tic(reste, part);
     if (reste !== dernierTic) { dernierTic = reste; if (reste > 0 && reste <= 10) GEO.Son.jouer(reste <= 3 ? "tac" : "tic"); }
     const nj = valeurs(partie.joueurs).length, nr = finis(((partie.reponses || {})[cle(etat.idx)]) || {});
-    if (maintenant > etat.fin + 1500 || (nj > 0 && nr >= nj)) reveler(etat.idx);
+    if ((maintenant > etat.fin + 1500 && (!geoTele.parle() || maintenant > etat.fin + 5000)) || (nj > 0 && nr >= nj)) reveler(etat.idx);
   }, 250);
 
   /* un joueur a termine quand sa reponse est envoyee et qu'il n'est plus sur l'etape bonus (nom de la carte) */
@@ -418,9 +418,9 @@
     const dif = GEO.difficulteDe(cfg, id), a = $("#annonce");
     a.textContent = ""; a.className = "annonce niv" + dif;
     a.append(...[h("div", { class: "a-num" }, "Manche " + (idx + 1) + " / " + n), h("div", { class: "a-niv" }, "Niveau " + dif), h("div", { class: "a-jauge" }, h("i"))]);   // « points doubles », c'est Géo qui le dit
-    a.hidden = false; void a.offsetWidth; a.classList.add("go"); geoTele.annonce(idx, dif);
+    a.hidden = false; void a.offsetWidth; a.classList.add("go"); const duree = geoTele.annonce(idx, dif, partie.joueurs) || 2900; a.style.setProperty("--fin", duree - 500 + "ms");   // la carte reste le temps de sa phrase
     if (dif > 1) GEO.Son.jouer("cible");
-    clearTimeout(annoncer.t); annoncer.t = setTimeout(() => (a.hidden = true), 2900);
+    clearTimeout(annoncer.t); annoncer.t = setTimeout(() => (a.hidden = true), duree);
   }
   function revelerCible(idx) { return FB.fusion(racine() + "/resultats/" + cle(idx), { cibleVue: FB.maintenant() }).catch(() => toast("Échec, réessaie")); }
   $("#btn-cible").addEventListener("click", () => revelerCible((partie.etat || {}).idx));
