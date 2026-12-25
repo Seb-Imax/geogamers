@@ -307,7 +307,7 @@
     }
     const passer = h("button", { class: "btn petit", type: "button", style: "align-self:center", onclick: passerCarte }, "Je ne sais pas, je passe");
     if (!ec.aide) {
-      const champ = h("input", { type: "text", placeholder: "Écris le nom de la carte…", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
+      const champ = h("input", { type: "search", placeholder: "Écris le nom de la carte…", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
       f.append(h("div", { class: "dim", style: "text-align:center" }, "De mémoire : +" + plein + "   ", GEO.essais(NB_ESSAIS_CARTE - ec.n, NB_ESSAIS_CARTE)));
       const ok = h("button", { class: "btn primaire attend", type: "submit" }, "Valider");
       champ.addEventListener("input", () => ok.classList.toggle("attend", !champ.value.trim()));
@@ -382,11 +382,21 @@
     champ.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); champ.blur(); } });
   }
 
-  /* le clavier du telephone ne doit pas cacher la barre de saisie */
+  /* le clavier du telephone ne doit pas cacher la barre de saisie.
+     Chrome sur Android annonce une zone visible un peu trop haute (il oublie la barre de gestes, et parfois sa barre blanche de
+     remplissage) : clavier ouvert, on ajoute donc une vraie marge (classe « clavier », voir jeu.css). Sans clavier, rien ne change. */
   if (window.visualViewport) {
-    const vv = window.visualViewport;
-    const maj = () => document.documentElement.style.setProperty("--kb", Math.max(0, window.innerHeight - vv.height - vv.offsetTop) + "px");
-    vv.addEventListener("resize", maj); vv.addEventListener("scroll", maj); maj();
+    const vv = window.visualViewport, page = document.documentElement;
+    const maj = () => {
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop), ouvert = window.innerHeight - vv.height > 120 && vv.scale < 1.05;   // moins de 120 px : c'est la barre d'adresse, pas un clavier
+      page.style.setProperty("--kb", kb + "px"); page.style.setProperty("--vh-vue", vv.height + "px"); page.style.setProperty("--vt", (ouvert ? vv.offsetTop : 0) + "px");
+      page.classList.toggle("clavier", ouvert);
+      const a = document.activeElement, f = ouvert && a && a.closest(".feuille");   // bonus « nom de la carte » : on fait defiler la feuille si le champ est trop bas
+      if (f) { const trop = a.getBoundingClientRect().bottom - (vv.offsetTop + vv.height - Math.min(60, vv.height * .22)); if (trop > 0) f.scrollTop += trop; }
+    };
+    const suivre = () => [0, 120, 350, 700, 1200].forEach((ms) => setTimeout(maj, ms));   // la barre blanche arrive parfois apres le clavier, sans prevenir
+    vv.addEventListener("resize", maj); vv.addEventListener("scroll", maj);
+    document.addEventListener("focusin", suivre); document.addEventListener("focusout", suivre); maj();
   }
 
   /* le maitre du jeu m'a retire de la partie */

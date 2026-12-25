@@ -65,9 +65,10 @@ button,input,select{font:inherit;color:inherit}
 @keyframes hop{0%{transform:scale(1)}30%{transform:scale(.95)}65%{transform:scale(1.025)}100%{transform:scale(1)}}
 
 /* ---------- 4. champs : creuses dans la matiere ---------- */
-input[type=text]{width:100%;min-height:50px;background:var(--creux);border:0;border-radius:999px;padding:12px 22px;font-size:18px;outline:none;box-shadow:var(--enfonce);transition:box-shadow .6s var(--coule)}
-input[type=text]::placeholder{color:#7d8792;opacity:1}
-input[type=text]:focus{box-shadow:var(--enfonce),0 0 0 2px var(--bleu-2),0 0 22px rgba(56,189,248,.18)}
+input:is([type=text],[type=search]){-webkit-appearance:none;appearance:none;width:100%;min-height:50px;background:var(--creux);border:0;border-radius:999px;padding:12px 22px;font-size:18px;outline:none;box-shadow:var(--enfonce);transition:box-shadow .6s var(--coule)}
+input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;display:none}
+input:is([type=text],[type=search])::placeholder{color:#7d8792;opacity:1}
+input:is([type=text],[type=search]):focus{box-shadow:var(--enfonce),0 0 0 2px var(--bleu-2),0 0 22px rgba(56,189,248,.18)}
 select{background:var(--creux);border:0;border-radius:18px;box-shadow:var(--enfonce)}
 /* interrupteur */
 input[type=checkbox]{appearance:none;-webkit-appearance:none;position:relative;flex:none;overflow:hidden;width:48px;height:28px;margin:0;border-radius:99px;background:var(--creux);box-shadow:var(--enfonce-petit);cursor:pointer}
@@ -132,6 +133,10 @@ input[type=range]:focus-visible{outline:2px solid var(--bleu-2);outline-offset:4
 .barre-bas{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--kb,0px));display:flex;flex-direction:column;gap:9px;align-items:stretch;z-index:6}
 .barre-bas > .btn{box-shadow:var(--flottant)}
 .barre-bas > .btn.primaire{box-shadow:0 10px 28px rgba(0,0,0,.36),var(--halo)}
+/* clavier ouvert : la saisie remonte nettement au-dessus de lui (sans clavier, rien ne bouge) */
+.clavier .barre-bas:not(.barre-maitre){bottom:calc(var(--kb,0px) + clamp(38px,var(--vh-vue,460px)*.125,60px))}
+.clavier :is(.cadre-cube,.etapes,.btn-rang){translate:0 var(--vt,0px)}
+.clavier .feuille{overflow-y:auto;padding-bottom:calc(var(--kb,0px) + 60px)}
 .saisie{display:flex;gap:9px}
 .saisie input{flex:1;min-width:0}
 .saisie .btn{flex:none}
@@ -460,11 +465,16 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 
 /* ---------- 15. telephone tenu a l'horizontale : tout reste visible ou defile ---------- */
 @media (max-width:560px){:root{--cote:62px}}
+@media (max-width:380px){.clavier .btn-rang{display:none}}   /* tres petit ecran : la saisie remonte jusqu'a lui */
 @media (orientation:landscape) and (max-height:560px){
   :root{--cote:56px}
   .page{padding:14px 18px}
   .hud-classement:not(.volet){display:none}
   .barre-bas:not(.barre-maitre){left:auto;width:min(420px,52vw)}
+  /* clavier ouvert a l'horizontale : il ne reste qu'une bande, on garde le chrono, le message et la saisie */
+  .clavier .barre-bas:not(.barre-maitre){left:12px;right:calc(var(--cote) + 24px);width:auto}
+  .clavier .barre-bas .etat,.clavier :is(.etapes,.btn-rang){display:none}
+  .clavier .feuille .tete-f{padding-right:calc(var(--cote) + 8px)}
   /* la carte occupe la moitie gauche, le reste defile a droite */
   .feuille{overflow-y:auto;padding:68px 14px 12px}
   .feuille:has(> .zone-carte){padding-left:calc(56% + 24px)}
