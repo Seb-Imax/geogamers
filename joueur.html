@@ -1,29 +1,29 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>GeoGamers - Joueur</title><link rel="stylesheet" href="jeu.css?v=20261222c"></head>
+<meta name="theme-color" content="#14171b"><title>GeoGamers - Joueur</title><link rel="stylesheet" href="jeu.css?v=20261225a"></head>
 <body><div class="fond"></div>
 
 <section id="v-attente" class="page" hidden>
-  <div class="logo">GeoGamers</div>
-  <h1 class="titre">En attente du maître du jeu…</h1>
+  <header class="entete"><div><div class="logo">GeoGamers</div><h1 class="titre">En attente du maître du jeu…</h1></div><div class="goutte" aria-hidden="true"><i></i><i></i></div></header>
   <div class="carte-ui"><div class="dim">Partie</div><div class="code" id="a-code"></div></div>
   <div class="carte-ui"><div class="dim" style="margin-bottom:10px">Ton profil</div>
     <div class="profil"><div class="av-hote" id="a-photo-hote"><span id="a-avatar"></span></div>
       <input type="text" id="a-nom" maxlength="12" placeholder="Ton pseudo" autocomplete="off"></div>
-    <div class="dim" style="font-size:13px;margin-top:8px">Touche l'appareil photo pour prendre ta photo de profil.</div></div>
+    <div class="dim" style="font-size:14px;margin-top:12px">Touche l'appareil photo pour prendre ta photo de profil.</div></div>
   <div class="carte-ui"><div class="dim" style="margin-bottom:8px">Joueurs connectés</div><div class="joueurs-liste" id="a-joueurs"></div></div>
 </section>
 
 <section id="v-jeu" hidden>
   <div class="scene"><canvas id="canvas"></canvas></div>
+  <div id="etapes"></div>
   <div class="hud-classement" id="hud-classement"></div>
   <div class="barre-bas">
     <div class="etat" id="etat"></div>
     <div class="fb-jeu" id="fb-jeu" hidden></div>
     <form class="saisie" id="form-jeu" autocomplete="off" hidden>
       <input type="text" id="saisie" maxlength="40" placeholder="Écris le nom du jeu…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="send" aria-label="Nom du jeu">
-      <button class="btn primaire" id="btn-deviner" type="submit">Valider</button>
+      <button class="btn primaire attend" id="btn-deviner" type="submit">Valider</button>
     </form>
     <button class="btn primaire" id="btn-repondre" hidden>Choisir sur la carte</button>
   </div>
@@ -50,5 +50,5 @@
 <div class="cadre-cube"><div id="cube"></div></div>
 <div id="feuille" class="feuille" hidden></div>
 
-<script src="fb.js"></script><script src="commun.js?v=20261222c"></script><script src="joueur.js?v=20261222c"></script>
+<script src="fb.js"></script><script src="commun.js?v=20261225a"></script><script src="joueur.js?v=20261225a"></script>
 </body></html>

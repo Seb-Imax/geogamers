@@ -258,7 +258,7 @@ window.GEO_Intro = (function () {
       a(b, () => { const s = plateau.querySelector(id + " span"); if (s) typer(s, long, ms(.85)); });
       a(b + 1.25, () => { const box = plateau.querySelector(id); if (!box) return; const s = box.querySelector("span");
         anim(s, [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(8px)" }], 160, ENTREE).onfinish = () => {
-          s.textContent = ""; s.append(h("s", {}, long), h("em", {}, " ➜ "), h("b", {}, court), " ✅"); anim(s, [{ opacity: 0, transform: "scale(1.25)" }, { opacity: 1, transform: "none" }], 300, RESSORT); };
+          s.textContent = ""; s.append(h("s", {}, long), h("em", {}, " ➜ "), h("b", {}, court), " ✅"); anim(s, [{ opacity: 0, transform: "scale(1.25)", filter: "blur(0px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], 300, RESSORT); };
         box.classList.add("ok"); pulseCible = 1.2; secouer(.5); });
     };
     raccourci("#iv-s1", "Black Ops 2", "BO2", 33);

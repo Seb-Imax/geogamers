@@ -409,9 +409,10 @@ window.GEO = (function () {
   function vignette(hote, jeu, niv, manche) {
     if (manche && manche.image) niv = { nom: manche.titre || "", image: manche.image };
     if (!hote) return;
-    hote.textContent = "";
     jeu = jeu || {}; niv = niv || null;
-    const vue = niv && niv.image, jaq = jeu.image;
+    const vue = niv && niv.image, jaq = jeu.image, cle = (vue || "") + "|" + (jaq || "");
+    if (hote.dataset.cle === cle) return;   // deja affichee : sinon elle clignoterait a chaque revelation
+    hote.dataset.cle = cle; hote.textContent = "";
     if (!vue && !jaq) return;
     if (vue && jaq) {
       hote.append(h("div", { class: "duo-img" },
@@ -425,18 +426,19 @@ window.GEO = (function () {
   /* ---------- chrono : disque de verre, anneau qui se vide, secondes au centre (toujours visible) ---------- */
   function Cube(host) {   // le nom est garde pour ne rien changer ailleurs
     host.classList.add("chrono-hote");
-    host.innerHTML = '<div class="chrono"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="piste" cx="50" cy="50" r="44"/><circle class="anneau" cx="50" cy="50" r="44" pathLength="100"/></svg><b></b></div>';
-    const b = host.querySelector("b"), anneau = host.querySelector(".anneau");
+    host.innerHTML = '<div class="chrono"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="piste" cx="50" cy="50" r="44"/><circle class="anneau" cx="50" cy="50" r="44" pathLength="100"/><g class="bille"><circle cx="94" cy="50" r="5"/></g></svg><b></b></div>';
+    const b = host.querySelector("b"), anneau = host.querySelector(".anneau"), bille = host.querySelector(".bille");
     host.hidden = true;   // cache tant qu'aucune manche n'a commence
     let dernier = null;
     return {
       valeur(n, total) {
         const frac = total > 0 ? Math.max(0, Math.min(1, n / total)) : 1;
         anneau.style.strokeDashoffset = String(100 - frac * 100);
+        bille.style.transform = "rotate(" + (frac * 360).toFixed(2) + "deg)";
         if (n === dernier) return; dernier = n;
         b.textContent = n;
         const urgent = typeof n === "number" && n <= 10;
-        host.classList.toggle("urgent", urgent);
+        host.classList.toggle("urgent", urgent); host.classList.toggle("is-low", !urgent && frac <= 0.4);   // bleu, puis dore, puis rouge
         if (urgent && n > 0) { host.classList.remove("bat"); void host.offsetWidth; host.classList.add("bat"); }
       },
       cacher(v) { host.hidden = !!v; }
@@ -613,6 +615,43 @@ window.GEO = (function () {
   }
 
   /* ---------- classement : les lignes glissent d'une place a l'autre pendant que les scores montent ---------- */
+  /* essais restants : trois logements creuses, un essai perdu s'eteint en douceur (on garde les memes elements) */
+  function essais(reste, total, el) {
+    el = el || h("span", { class: "essais", role: "img" });
+    if (el.children.length !== total || el.childNodes.length !== total) { el.textContent = ""; for (let i = 0; i < total; i++) el.append(h("i", { class: i < reste ? "on" : "" })); }
+    [...el.children].forEach((p, i) => p.classList.toggle("on", i < reste));
+    el.setAttribute("aria-label", reste + " essai" + (reste > 1 ? "s" : "") + " sur " + total);
+    return el;
+  }
+  /* badge de niveau : « Niv. 2 ×2 » */
+  function badge(dif, coef, el) {
+    el = el || h("span"); el.className = "badge lvl-" + dif;
+    el.textContent = "Niv. " + dif + (coef > 1 ? " ×" + coef : "");
+    return el;
+  }
+  /* barre d'etapes : un tube creux que le liquide remplit d'une etape a l'autre */
+  function Etapes(host) {
+    host.classList.add("etapes"); let n = 0;
+    return {
+      maj(etape, total, rate) {   // etape 1, 2, 3 ; total + 1 = tout est fait
+        if (n !== total) { n = total; host.textContent = ""; ["Jeu", "Point", "Bonus"].slice(0, total).forEach((t, i) => host.append(h("span", { "data-t": t }, (i + 1) + ". " + t))); }
+        [...host.children].forEach((s, i) => {
+          const fait = i + 1 < etape && !rate;
+          s.classList.toggle("is-done", fait); s.classList.toggle("is-active", i + 1 === etape || (etape > total && i + 1 === total));
+          s.textContent = (fait ? "✓ " : rate && i === 0 ? "✕ " : (i + 1) + ". ") + s.dataset.t;
+        });
+        host.classList.toggle("is-error", !!rate);
+        host.style.setProperty("--rempli", Math.min(1, etape / total));
+      }
+    };
+  }
+  const goutte = () => h("div", { class: "goutte", "aria-hidden": "true" }, h("i"), h("i"));
+  /* la rainure d'un curseur se remplit jusqu'au bouton */
+  function glissiere(el) {
+    const maj = () => { const a = +el.min || 0, b = +el.max || 100, k = (el.value - a) / (b - a); el.style.setProperty("--v", "calc(" + (k * 100).toFixed(1) + "% + " + (13 - k * 26).toFixed(1) + "px)"); };
+    el.addEventListener("input", maj); maj(); return maj;
+  }
+
   function Classement(host) {
     host.classList.add("classement", "vide");
     const boite = h("div", { class: "cl-liste" }); host.append(boite);   // les lignes sont placees dans cette boite (le cadre garde ses marges)
@@ -652,7 +691,7 @@ window.GEO = (function () {
         liste.forEach(ligne);
         host.classList.toggle("vide", !liste.length);
         if (!liste.length) { boite.style.height = ""; return; }
-        const premier = lignes.get(liste[0].id).el, H = (premier.offsetHeight || 20) + 4;
+        const premier = lignes.get(liste[0].id).el, H = (premier.offsetHeight || 22) + (parseFloat(getComputedStyle(boite).rowGap) || 4);
         const fin = {}; liste.forEach((j) => (fin[j.id] = j.total));
         const maxv = Math.max(1, ...liste.map((j) => j.total));
         if (depuis) {
@@ -701,10 +740,10 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { essais, badge, Etapes, goutte, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
 
-/* ---------- effet « verre liquide » : le reflet suit le doigt ou la souris, petit rebond au toucher ---------- */
+/* ---------- boutons : un reflet unique suit le doigt ou la souris, petit rebond au toucher ---------- */
 (function () {
   const CIBLES = ".btn,.liste-jeux button,.zoomb button";
   const reflet = (e) => {

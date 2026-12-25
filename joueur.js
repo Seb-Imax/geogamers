@@ -60,6 +60,11 @@
   }
   if (pano) pano.surVue(publierVue);
   const cube = GEO.Cube($("#cube"));
+  const etapes = GEO.Etapes($("#etapes"));
+  const eTexte = h("span"), eNiveau = h("span"), eEssais = GEO.essais(3, 3); $("#etat").append(eTexte, eNiveau, eEssais);
+  /* « Valider » reste creux tant que rien n'est ecrit, puis se remplit */
+  const majValider = () => $("#btn-deviner").classList.toggle("attend", !$("#saisie").value.trim());
+  $("#saisie").addEventListener("input", majValider);
   const hud = GEO.Classement($("#hud-classement"));
   const clRes = GEO.Classement($("#r-classement"));
   const revelation = GEO.Revelation($("#r-carte"), clRes, { moi: jid });
@@ -99,7 +104,7 @@
 
   function nouvelleManche(etat) {
     idxCourant = etat.idx; brouillon = { jeu: null, niveau: null, aide: false, x: null, y: null }; envoye = false; msgCarte = null;
-    essais = essaisVides(); ec = carteVide(); msgJeu = null; $("#saisie").value = "";
+    essais = essaisVides(); ec = carteVide(); msgJeu = null; $("#saisie").value = ""; majValider();
     fermerFeuille();
     const id = ((partie.config || {}).ordre || [])[etat.idx];
     const m = manches.find((x) => x.id === id);
@@ -127,21 +132,24 @@
   const P = (n) => n * coef();
   const enEtape3 = () => envoye && essais.ok && !!brouillon.jeu && !ec.fin && demandeCarte(manchePourIdx(idxCourant));
 
-  const points_essais = () => "●".repeat(NB_ESSAIS - essais.n) + "○".repeat(essais.n);
   function majEtat() {
-    const e = $("#etat"), form = $("#form-jeu"), b = $("#btn-repondre"), fb = $("#fb-jeu");
+    const form = $("#form-jeu"), b = $("#btn-repondre"), fb = $("#fb-jeu");
     const n = ((partie.config || {}).ordre || []).length, mc = manchePourIdx(idxCourant), dem = demandeCarte(mc);
     const dif = GEO.difficulteDe(partie.config, (mc || {}).id);
-    const base = "Manche " + ((idxCourant || 0) + 1) + (n ? " / " + n : "") + (dif > 1 ? " · niveau " + dif + " (×" + coef() + ")" : "") + (dem ? " · bonus carte +" + P(GEO.BAREME.niveau) : "");
+    const base = "Manche " + ((idxCourant || 0) + 1) + (n ? " / " + n : "");
+    GEO.badge(dif, coef(), eNiveau);
     const trouve = essais.ok && !!brouillon.jeu, devine = !envoye && !trouve && !essais.perdu, e3 = enEtape3();
+    const total = dem ? 3 : 2;
+    etapes.maj(essais.perdu ? 1 : devine ? 1 : trouve && !envoye ? 2 : e3 ? 3 : total + 1, total, essais.perdu || (envoye && !essais.ok));
+    GEO.essais(Math.max(0, NB_ESSAIS - essais.n), NB_ESSAIS, eEssais); eEssais.hidden = !devine;
     form.hidden = !devine; b.hidden = !((trouve && !envoye) || e3);
     let msg = null, cls = "";
-    if (devine) { e.textContent = base; e.append(" · essais "); e.append(h("span", { class: "essais" }, points_essais())); if (msgJeu) { msg = msgJeu.t; cls = msgJeu.c; } }
-    else if (e3) { e.textContent = base + " · point envoyé ✔"; msg = "Bonus : trouve le nom de la carte (+" + P(GEO.BAREME.niveau) + ")."; cls = "ok"; b.textContent = "Trouver le nom de la carte"; }
-    else if (envoye) { e.textContent = base + " · réponse envoyée ✔"; msg = essais.perdu ? "✖ Raté, plus d'essais. En attente des autres…" : "En attente des autres…"; cls = essais.perdu ? "mal" : ""; }
-    else if (essais.perdu) { e.textContent = base; msg = "✖ Raté, plus d'essais."; cls = "mal"; }
+    if (devine) { eTexte.textContent = base; if (msgJeu) { msg = msgJeu.t; cls = msgJeu.c; } }
+    else if (e3) { eTexte.textContent = base + " · point envoyé"; msg = "Bonus : trouve le nom de la carte (+" + P(GEO.BAREME.niveau) + ")."; cls = "ok"; b.textContent = "Trouver le nom de la carte"; }
+    else if (envoye) { eTexte.textContent = base + " · envoyé ✔"; msg = essais.perdu ? "✖ Raté, plus d'essais. En attente des autres…" : "En attente des autres…"; cls = essais.perdu ? "mal" : ""; }
+    else if (essais.perdu) { eTexte.textContent = base; msg = "✖ Raté, plus d'essais."; cls = "mal"; }
     else {
-      e.textContent = base; cls = "ok";
+      eTexte.textContent = base; cls = "ok";
       msg = "✔ Bon jeu : " + ((jeux.find((j) => j.id === brouillon.jeu) || {}).nom || "?") + " (+" + P(GEO.BAREME.jeu) + ")";
       b.textContent = brouillon.x != null ? "Modifier mon point" : "Placer mon point";
     }
@@ -160,7 +168,7 @@
     if (bon) { essais.ok = true; brouillon.jeu = mc.jeu; msgJeu = null; }
     else if (essais.n >= NB_ESSAIS) { essais.perdu = true; msgJeu = null; }
     else { const reste = NB_ESSAIS - essais.n; msgJeu = { t: "✖ Ce n'est pas ça. Il te reste " + reste + " essai" + (reste > 1 ? "s" : "") + ".", c: "mal" }; }
-    $("#saisie").value = "";
+    $("#saisie").value = ""; majValider();
     majEtat();
     const idx = idxCourant;
     sauverEssais(idx);
@@ -282,19 +290,20 @@
     if (!enEtape3() && !(ec.fin && (ec.ok || ec.perdu))) { fermerFeuille(); return; }
     const plein = P(GEO.ptsNiveauPour(false)), moitie = P(GEO.ptsNiveauPour(true));
     f.append(h("div", { class: "tete-f" }, h("h2", {}, "Bonus : quelle carte ?"), voir));
-    if (ec.ok) { f.append(h("div", { class: "fb-jeu ok", style: "align-self:center" }, "✔ Bonne carte : " + (ec.texte || "") + " (+" + P(GEO.ptsNiveauPour(ec.aide)) + ")")); return; }
+    if (ec.ok) { f.append(h("div", { class: "fb-jeu ok" }, "✔ Bonne carte : " + (ec.texte || "") + " (+" + P(GEO.ptsNiveauPour(ec.aide)) + ")")); return; }
     if (ec.perdu) {
-      f.append(h("div", { class: "fb-jeu mal", style: "align-self:center" }, "✖ Raté" + (ec.texte ? " (« " + ec.texte + " »)" : "") + " : pas de bonus cette fois."),
+      f.append(h("div", { class: "fb-jeu mal" }, "✖ Raté" + (ec.texte ? " (« " + ec.texte + " »)" : "") + " : pas de bonus cette fois."),
         h("div", { class: "dim", style: "text-align:center" }, "Le jeu trouvé et ton point sont bien comptés."));
       return;
     }
     const passer = h("button", { class: "btn petit", type: "button", style: "align-self:center", onclick: passerCarte }, "Je ne sais pas, je passe");
     if (!ec.aide) {
       const champ = h("input", { type: "text", placeholder: "Écris le nom de la carte…", autocomplete: "off", autocapitalize: "off", spellcheck: "false" });
-      f.append(h("div", { class: "dim", style: "text-align:center" }, "De mémoire : +" + plein + " · essais ",
-        h("span", { class: "essais" }, "●".repeat(NB_ESSAIS_CARTE - ec.n) + "○".repeat(ec.n))));
+      f.append(h("div", { class: "dim", style: "text-align:center" }, "De mémoire : +" + plein + "   ", GEO.essais(NB_ESSAIS_CARTE - ec.n, NB_ESSAIS_CARTE)));
+      const ok = h("button", { class: "btn primaire attend", type: "submit" }, "Valider");
+      champ.addEventListener("input", () => ok.classList.toggle("attend", !champ.value.trim()));
       f.append(h("form", { class: "saisie", onsubmit: (ev) => { ev.preventDefault(); const t = champ.value.trim(); champ.value = ""; if (t) devinerCarte(t); } },
-        champ, h("button", { class: "btn primaire", type: "submit" }, "Valider")));
+        champ, ok));
       if (msgCarte) f.append(h("div", { class: "fb-jeu " + msgCarte.c }, msgCarte.t));
       f.append(h("div", { class: "dim", style: "text-align:center" }, "Tu ne connais pas le nom exact ?"),
         h("button", { class: "btn", type: "button", onclick: () => {

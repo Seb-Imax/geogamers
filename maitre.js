@@ -19,6 +19,7 @@
   const cube = GEO.Cube($("#cube"));
   const hud = GEO.Classement($("#hud-classement"));
   const clRes = GEO.Classement($("#r-classement"));
+  const eTexte = h("span"), eFinis = h("span", { class: "dim" }), eNiveau = h("span"), eBonus = h("span", { class: "dim" }, "Bonus carte"); $("#etat").append(eTexte, eNiveau, eFinis, eBonus);
   const mur = Mur($("#mur"));
   const revelation = GEO.Revelation($("#r-carte"), clRes, { son: true });
 
@@ -30,7 +31,7 @@
     function tuile(j) {
       let T = tuiles.get(j.id);
       if (!T) {
-        T = { el: h("div", { class: "tuile" }), canvas: h("canvas"), haut: h("div", { class: "t-haut" }), essais: h("span", { class: "t-essais" }),
+        T = { el: h("div", { class: "tuile" }), canvas: h("canvas"), haut: h("div", { class: "t-haut" }), essais: h("span", { class: "essais t-essais", role: "img" }),
           statut: h("div", { class: "t-statut" }), voile: h("div", { class: "t-voile" }), flash: h("div", { class: "t-flash" }),
           cur: { y: 0, x: 0, f: 0.9 }, cible: { y: 0, x: 0, f: 0.9 }, prec: null, cle: null, url: null };
         T.el.append(T.canvas, T.voile, T.haut, T.statut, T.flash);
@@ -61,7 +62,7 @@
     const relancer = () => { if (!anim) anim = requestAnimationFrame(boucle); };
     return {
       nb: () => tuiles.size,
-      manche(i, u) { if (i !== idx) { idx = i; url = u; for (const T of tuiles.values()) T.prec = null; } },
+      manche(i, u) { if (i !== idx) { idx = i; url = u; for (const T of tuiles.values()) { T.prec = null; T.flash.className = "t-flash"; } } },
       maj(joueurs, essaisM, reponsesM) {
         const liste = valeurs(joueurs), ids = new Set(liste.map((j) => j.id));
         for (const [id, T] of tuiles) if (!ids.has(id)) { T.el.remove(); tuiles.delete(id); }
@@ -70,14 +71,15 @@
         for (const j of liste) {
           const T = tuile(j), e = (essaisM || {})[j.id] || { n: 0 }, c = e.carte || {}, r = (reponsesM || {})[j.id], v = vues[j.id] || {};
           const surCarte = v.i === idx && !!v.c;
-          let etat = "", texte = "", voile = "", points = "";
+          let etat = "", texte = "", voile = "", restants = -1;
           if (e.perdu || (r && !e.ok)) { etat = "perdu"; texte = "✖ Jeu non trouvé"; }
           else if (r && r.fini !== false) { etat = "fini"; texte = "✔ Terminé"; }
-          else if (r) { etat = "bonus"; texte = "Bonus : le nom de la carte"; voile = "Cherche le nom de la carte…"; points = c.aide ? "1 proposition" : "●".repeat(Math.max(0, 3 - (c.n || 0))) + "○".repeat(Math.min(3, c.n || 0)); }
+          else if (r) { etat = "bonus"; texte = "Bonus : le nom de la carte"; voile = "Cherche le nom de la carte…"; restants = c.aide ? -1 : Math.max(0, 3 - (c.n || 0)); }
           else if (e.ok) { etat = "point"; texte = "✔ Jeu trouvé · place son point"; voile = "Place son point sur la carte…"; }
-          else { etat = "cherche"; texte = "Cherche le jeu"; points = "●".repeat(Math.max(0, 3 - (e.n || 0))) + "○".repeat(Math.min(3, e.n || 0)); }
-          T.el.dataset.etat = etat; T.statut.textContent = texte; T.essais.textContent = points;
-          T.voile.textContent = voile; T.voile.hidden = !(surCarte && voile);
+          else { etat = "cherche"; texte = "Cherche le jeu"; restants = Math.max(0, 3 - (e.n || 0)); }
+          T.el.dataset.etat = etat; T.statut.textContent = texte; if (restants < 0) T.essais.textContent = ""; else GEO.essais(restants, 3, T.essais);
+          if (T.texteVoile !== voile) { T.texteVoile = voile; T.voile.textContent = ""; if (voile) T.voile.append(GEO.goutte(), voile); }
+          T.voile.hidden = !(surCarte && voile);
           // flash vert ou rouge a chaque essai (sans jamais dire ce qui a ete tape)
           const p = T.prec;
           if (p) {
@@ -92,7 +94,7 @@
       },
       vues(v) {
         vues = v || {};
-        for (const [id, T] of tuiles) { const w = vues[id]; if (w && w.i === idx) { T.cible = { y: +w.y || 0, x: +w.x || 0, f: +w.f || 0.9 }; T.voile.hidden = !(w.c && T.voile.textContent); } }
+        for (const [id, T] of tuiles) { const w = vues[id]; if (w && w.i === idx) { T.cible = { y: +w.y || 0, x: +w.x || 0, f: +w.f || 0.9 }; T.voile.hidden = !(w.c && T.texteVoile); } }
         relancer();
       }
     };
@@ -146,6 +148,7 @@
     melange = !!(sauv && sauv.melange); $("#l-melange").checked = melange;
     const sauver = () => stock.ecrire("geo_reglages", JSON.stringify({ duree, melange, selection: [...selection], carte: [...avecNiveau], difficultes, connues: manches.map((m) => m.id) }));
     const sl = $("#l-duree"); sl.value = duree; $("#l-duree-v").textContent = duree + " s";
+    GEO.glissiere(sl);
     sl.oninput = () => { duree = +sl.value; $("#l-duree-v").textContent = duree + " s"; sauver(); };
     $("#l-melange").onchange = (e) => { melange = e.target.checked; sauver(); };
     const zone = $("#l-manches"); zone.textContent = "";
@@ -156,13 +159,13 @@
       const peutNiveau = !!m.niveau && (jeu.niveaux || []).length > 0;
       const cn = peutNiveau ? h("input", { type: "checkbox", disabled: !ok, checked: ok && avecNiveau.has(m.id) }) : null;
       if (cn) cn.addEventListener("change", () => { cn.checked ? avecNiveau.add(m.id) : avecNiveau.delete(m.id); sauver(); });
-      const niv = h("div", { class: "choix-niveau", title: "Niveau de difficulté : multiplie les points de la manche" });
-      const majNiv = () => { niv.textContent = ""; [1, 2, 3].forEach((n) => niv.append(h("button", { type: "button", class: "btn petit" + (difficultes[m.id] === n ? " primaire" : ""), disabled: !ok,
-        onclick: () => { difficultes[m.id] = n; majNiv(); sauver(); } }, "Niv. " + n))); };
-      majNiv();
-      zone.append(h("div", { style: "display:flex;gap:6px 16px;align-items:center;flex-wrap:wrap;" + (ok ? "" : "opacity:.6") },
-        h("label", { style: "display:flex;gap:8px;align-items:center;flex:1;min-width:220px" }, cb, (m.titre || jeu.nom || m.id) + (ok ? "" : " (réponse à placer dans « Préparer »)")), niv,
-        cn ? h("label", { class: "dim", style: "display:flex;gap:6px;align-items:center" }, cn, "+ bonus nom de la carte (+" + GEO.BAREME.niveau + " pts)") : null));
+      const niv = h("div", { class: "choix-niveau", role: "group", title: "Niveau de difficulté : multiplie les points de la manche" });
+      const crans = [1, 2, 3].map((n) => h("button", { type: "button", disabled: !ok, onclick: () => { difficultes[m.id] = n; majNiv(); sauver(); } }, "Niv. " + n));
+      const majNiv = () => { niv.dataset.niv = difficultes[m.id]; crans.forEach((b, i) => { const oui = difficultes[m.id] === i + 1; b.classList.toggle("is-active", oui); b.setAttribute("aria-pressed", oui); }); };
+      niv.append(...crans); majNiv();
+      zone.append(h("div", { class: "manche" + (ok ? "" : " indispo") },
+        h("label", { class: "ligne-bascule" }, cb, (m.titre || jeu.nom || m.id) + (ok ? "" : " (réponse à placer dans « Préparer »)")), niv,
+        cn ? h("label", { class: "ligne-bascule bonus" }, cn, "Bonus carte (+" + GEO.BAREME.niveau + ")") : null));
     });
   }
   $("#btn-copier").addEventListener("click", async () => {
@@ -211,6 +214,7 @@
       if (!apercu) GEO.Musique.arreter();
       $("#l-code").textContent = code; $("#l-lien").textContent = lienJoueurs();
       const l = $("#l-joueurs"); l.textContent = ""; const arr = valeurs(joueurs); $("#l-nb").textContent = arr.length;
+      $("#btn-lancer").classList.toggle("attend", !arr.length);   // le bouton se remplit quand au moins un joueur est la
       if (arr.length) { testSolo = false; $("#l-avert").hidden = true; }
       arr.forEach((j) => l.append(puceJoueur(j)));
     } else if (etat.phase === "manche") {
@@ -228,7 +232,10 @@
       $("#btn-vue").hidden = !valeurs(joueurs).length; $("#btn-vue").textContent = avecMur ? "Vue 360°" : "Vue des joueurs";
       if (avecMur) mur.maj(joueurs, (partie.essais || {})[cle(etat.idx)], (partie.reponses || {})[cle(etat.idx)]);
       const rep = (partie.reponses || {})[cle(etat.idx)] || {}, n = (partie.config.ordre || []).length;
-      $("#etat").textContent = "Manche " + (etat.idx + 1) + "/" + n + " : " + finis(rep) + "/" + valeurs(joueurs).length + " ont terminé" + (GEO.coefDe(partie.config, (partie.config.ordre || [])[etat.idx]) > 1 ? " · niveau " + GEO.difficulteDe(partie.config, (partie.config.ordre || [])[etat.idx]) + " (points ×" + GEO.coefDe(partie.config, (partie.config.ordre || [])[etat.idx]) + ")" : "") + (GEO.demandeNiveau(partie.config, manches.find((x) => x.id === (partie.config.ordre || [])[etat.idx])) ? " · bonus carte" : "");
+const idm = (partie.config.ordre || [])[etat.idx];
+      eTexte.textContent = "Manche " + (etat.idx + 1) + " / " + n; eFinis.textContent = finis(rep) + " / " + valeurs(joueurs).length + " ont terminé";
+      GEO.badge(GEO.difficulteDe(partie.config, idm), GEO.coefDe(partie.config, idm), eNiveau);
+      eBonus.hidden = !GEO.demandeNiveau(partie.config, mc);
     } else if (etat.phase === "revele") { $("#mur").hidden = true; montrer("resultat"); rendreResultat(etat.idx); }
     else if (etat.phase === "fin") {
       if ($("#v-fin").hidden) { GEO.Musique.arreter(); GEO.Son.jouer("fin"); }
@@ -288,16 +295,18 @@
   let dernierTic = null, apercu = false;
   /* ---------- musique : choix dans le salon (avec apercu), changement a tout moment pendant la partie ---------- */
   function majMusique() {
-    const c = GEO.Musique.choix(), hote = $("#l-musique"); hote.textContent = "";
-    GEO.Musique.AMBIANCES.forEach((a) => hote.append(h("button", { type: "button", class: "btn petit" + (a.id === c ? " primaire" : ""), onclick: () => {
+    const c = GEO.Musique.choix(), hote = $("#l-musique");
+    if (!hote.children.length) GEO.Musique.AMBIANCES.forEach((a) => hote.append(h("button", { type: "button", class: "btn petit", "data-id": a.id, onclick: () => {
       GEO.Musique.choisir(a.id); majMusique();
       const etat = partie.etat || {};
       if (etat.phase === "manche") GEO.Musique.manche(etat.idx);
       else { apercu = a.id !== "aucune"; if (apercu) GEO.Musique.manche(0); else GEO.Musique.arreter(); }   // apercu dans le salon
     } }, a.nom)));
+    [...hote.children].forEach((b) => b.classList.toggle("primaire", b.dataset.id === c));   // les memes boutons : le liquide glisse
     $("#btn-musique").textContent = "Musique : " + GEO.Musique.nom(c);
   }
   $("#l-volume").value = Math.round(GEO.Musique.volume() * 100);
+  GEO.glissiere($("#l-volume"));
   $("#l-volume").addEventListener("input", (e) => GEO.Musique.reglerVolume(e.target.value / 100));
   $("#btn-musique").addEventListener("click", () => {
     const l = GEO.Musique.AMBIANCES.map((a) => a.id), c = l[(l.indexOf(GEO.Musique.choix()) + 1) % l.length];
@@ -357,6 +366,7 @@
     } catch (e) { console.error(e); reveleEn = -1; toast("Erreur de révélation, nouvel essai…"); }
   }
 
+  let lignesVues = { idx: -1, set: new Set() };
   async function rendreResultat(idx) {
     const res = (partie.resultats || {})[cle(idx)]; if (!res) return;
     const n = (partie.config.ordre || []).length, jeu = jeux.find((j) => j.id === res.jeu) || { nom: "?" };
@@ -369,26 +379,28 @@
     /* le maitre revele les joueurs un par un, dans l'ordre qu'il veut (l'ordre d'arrivee ne trahit rien) */
     const vus = res.vus || {}, cibleVue = !!res.cibleVue, det = $("#r-det"); det.textContent = "";
     const restants = valeurs(partie.joueurs).filter((j) => !vus[j.id]);
+    if (lignesVues.idx !== idx) lignesVues = { idx, set: new Set() };
+    const neuf = (k) => { const n = !lignesVues.set.has(k); lignesVues.set.add(k); return n ? "neuf" : ""; };   // une ligne ne s'anime qu'une fois
     for (const j of valeurs(partie.joueurs)) {
       const d = (res.details || {})[j.id] || {};
       const nivRep = (jeu.niveaux || []).find((x) => x.id === d.niveau), nomRep = nivRep ? nivRep.nom : d.niveauTexte;
       const nom = h("td", {}, h("span", { class: "det-nom" }, GEO.avatar(j, "mini"), j.nom || "?"));
       if (!vus[j.id]) {
         det.append(h("tr", { class: "a-reveler" }, nom, h("td", { class: "dim" }, "?"),
-          h("td", {}, h("button", { class: "btn petit primaire", type: "button", onclick: (ev) => { ev.currentTarget.disabled = true; reveler1(idx, j.id); } }, "Révéler"))));
+          h("td", {}, h("button", { class: "btn petit", type: "button", onclick: (ev) => { ev.currentTarget.disabled = true; reveler1(idx, j.id); } }, "Révéler"))));
         continue;
       }
       if (!cibleVue) {   // revele mais bonne reponse encore cachee : on ne dit rien qui trahisse sa precision
-        det.append(h("tr", { class: "revele" }, nom, h("td", { class: "dim" }, d.place ? "point posé" : "pas de point"), h("td", { class: "dim" }, "?")));
+        det.append(h("tr", { class: neuf("p" + j.id) }, nom, h("td", { class: "dim" }, d.place ? "point posé" : "pas de point"), h("td", { class: "dim" }, "?")));
         continue;
       }
       const note = !d.repondu ? "pas de réponse" : !d.jeuOk ? (d.texte || d.jeu ? "a répondu « " + (d.texte || (jeux.find((x) => x.id === d.jeu) || {}).nom || "?") + " »" : "jeu non trouvé")
         : "jeu ✔ · point " + (d.place ? "+" + (d.ptsPlace || 0) : "non placé") + (res.demande ? (d.niveauOk ? " · carte ✔ (+" + d.ptsNiveau + (d.aide ? ", propositions" : "") + ")" : nomRep ? " · mauvaise carte (« " + nomRep + " »)" : " · pas de bonus carte") : "");
-      det.append(h("tr", { class: "revele" }, nom, h("td", { class: "dim" }, note), h("td", {}, "+" + (d.pts || 0))));
+      det.append(h("tr", { class: neuf("c" + j.id) }, nom, h("td", { class: "dim" }, note), h("td", {}, "+" + (d.pts || 0))));
     }
     $("#btn-tout").hidden = !restants.length && cibleVue;
-    $("#btn-cible").hidden = cibleVue;
-    $("#r-coef").textContent = (res.coef || 1) > 1 ? "Niveau " + (res.coef === 2 ? 2 : 3) + " · points ×" + res.coef : "";
+    $("#btn-cible").hidden = cibleVue; $("#btn-suivante").classList.toggle("primaire", cibleVue);   // une seule action principale a la fois
+    const rc = $("#r-coef"); rc.hidden = (res.coef || 1) < 2; if (!rc.hidden) { rc.textContent = ""; rc.append(GEO.badge(res.coef, res.coef)); }
     if (revelation.dernier !== idx) { revelation.dernier = idx; GEO.Musique.revelation(); }
     await revelation.maj(idx, res, partie.joueurs, carteJ);
   }
@@ -397,7 +409,7 @@
     const cfg = partie.config || {}, id = (cfg.ordre || [])[idx], n = (cfg.ordre || []).length;
     const dif = GEO.difficulteDe(cfg, id), k = GEO.coefDe(cfg, id), a = $("#annonce");
     a.textContent = ""; a.className = "annonce niv" + dif;
-    a.append(h("div", { class: "a-num" }, "Manche " + (idx + 1) + " / " + n), h("div", { class: "a-niv" }, "Niveau " + dif), k > 1 ? h("div", { class: "a-coef" }, "Points ×" + k) : null);
+    a.append(...[h("div", { class: "a-num" }, "Manche " + (idx + 1) + " / " + n), h("div", { class: "a-niv" }, "Niveau " + dif), h("div", { class: "a-jauge" }, h("i")), k > 1 ? h("div", { class: "a-coef" }, "Points ×" + k) : null].filter(Boolean));
     a.hidden = false; void a.offsetWidth; a.classList.add("go");
     if (dif > 1) GEO.Son.jouer("cible");
     clearTimeout(annoncer.t); annoncer.t = setTimeout(() => (a.hidden = true), 2900);
