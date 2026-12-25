@@ -375,6 +375,25 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 @keyframes tombe-lab{from{opacity:0;transform:translateX(-50%) translateY(-14px)}to{opacity:1;transform:translateX(-50%)}}
 @keyframes cible-pop{0%{opacity:0;transform:rotate(45deg) scale(0)}60%{opacity:1;transform:rotate(45deg) scale(2.2)}100%{opacity:1;transform:rotate(45deg) scale(1)}}
 
+/* ---------- 12 bis. Géo, la mascotte ---------- */
+.geo,.geo-bulle{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:60}
+.geo canvas{display:block}
+.geo-bulle > div{--fb:#262c34;position:absolute;width:max-content;max-width:min(15em,80vw);padding:.6em 1.05em;border-radius:1.25em;background:var(--fb);box-shadow:0 14px 36px rgba(0,0,0,.45),var(--lisere);font-weight:600;line-height:1.25;letter-spacing:-.01em;animation:bulle .5s var(--ressort) both}
+.geo-bulle > div::after{content:"";position:absolute;width:20px;height:20px;background:var(--fb);border-radius:5px;transform:rotate(45deg);z-index:-1}
+.geo-bulle.droite > div{left:14px;top:0;translate:0 -50%;transform-origin:left center}
+.geo-bulle.droite > div::after{left:-6px;top:calc(50% - 10px)}
+.geo-bulle.gauche > div{right:14px;top:0;translate:0 -50%;transform-origin:right center}
+.geo-bulle.gauche > div::after{right:-6px;top:calc(50% - 10px)}
+.geo-bulle.haut > div{left:0;bottom:16px;translate:-50% 0;transform-origin:center bottom}
+.geo-bulle.haut > div::after{left:calc(50% - 10px);bottom:-6px}
+.geo-bulle.bas > div{left:0;top:16px;translate:-50% 0;transform-origin:center top}
+.geo-bulle.bas > div::after{left:calc(50% - 10px);top:-6px}
+.geo-bulle span{display:inline-block;animation:mot .34s var(--ressort) both}
+.geo-bulle.sort > div{animation:bulle-sort .26s ease-in both}
+@keyframes bulle{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:none}}
+@keyframes bulle-sort{to{opacity:0;transform:scale(.55)}}
+@keyframes mot{from{opacity:0;transform:translateY(9px) scale(.8)}to{opacity:1;transform:none}}
+
 /* ---------- 13. annonce et niveaux ---------- */
 .choix-musique{display:flex;flex-wrap:wrap;gap:12px}
 /* choix du niveau : un seul tube creux, le liquide glisse sous le niveau choisi */
