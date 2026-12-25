@@ -374,6 +374,7 @@ window.GEO = (function () {
           const d = det(id), j = (joueurs || {})[id] || {};
           let pin = null;
           if (e.carte && d.place) pin = e.carte.ajouterPin({ x: d.x, y: d.y, couleur: couleurDe(j), type: id === opts.moi ? "moi" : "point", etiquette: etiquette(id), joueur: Object.assign({ id }, j) }, true);
+          if (pin) pin.dataset.j = id;
           e.montres.set(id, pin);
           if (opts.son) Son.jouer(d.place ? "pop" : "faux");
         });
@@ -645,7 +646,6 @@ window.GEO = (function () {
       }
     };
   }
-  const goutte = () => h("div", { class: "goutte", "aria-hidden": "true" }, h("i"), h("i"));
   /* la rainure d'un curseur se remplit jusqu'au bouton */
   function glissiere(el) {
     const maj = () => { const a = +el.min || 0, b = +el.max || 100, k = (el.value - a) / (b - a); el.style.setProperty("--v", "calc(" + (k * 100).toFixed(1) + "% + " + (13 - k * 26).toFixed(1) + "px)"); };
@@ -740,7 +740,7 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { essais, badge, Etapes, goutte, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
 
 /* ---------- boutons : un reflet unique suit le doigt ou la souris, petit rebond au toucher ---------- */

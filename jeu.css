@@ -4,7 +4,7 @@
    Aucun flou d'arriere-plan (backdrop-filter) : ombres, degrades, transform et opacity seulement (fluide sur Android).
 
    1. variables          5. page et cartes       9. feuille de reponse     13. annonce et niveaux
-   2. fond et goutte     6. vue 360 et HUD      10. resultat et podium     14. grand ecran (tele)
+   2. fond               6. vue 360 et HUD      10. resultat et podium     14. grand ecran (tele)
    3. boutons            7. etapes, essais      11. avatars                15. telephone en paysage
    4. champs             8. chrono, classement  12. mur des joueurs        16. intro animee */
 @import url("https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap");
@@ -37,13 +37,8 @@ body{overflow:hidden}
 h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
 button,input,select{font:inherit;color:inherit}
 
-/* ---------- 2. fond et goutte ---------- */
+/* ---------- 2. fond ---------- */
 .fond{position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 620px at 82% -8%,rgba(14,165,233,.07),transparent 65%),linear-gradient(165deg,var(--fond-2),var(--fond-1))}
-/* la goutte : deux formes molles qui tournent l'une dans l'autre (transform seul, aucun filtre) */
-.goutte{position:relative;flex:none;width:84px;height:84px;border-radius:26px;background:radial-gradient(circle at 50% 45%,rgba(14,165,233,.2),transparent 68%),var(--creux);box-shadow:var(--enfonce)}
-.goutte i{position:absolute;inset:27%;background:linear-gradient(140deg,#7dd8ff,var(--bleu-2) 38%,var(--turquoise));border-radius:58% 42% 38% 62%/52% 60% 40% 48%;animation:goutte 9s linear infinite;will-change:transform}
-.goutte i+i{inset:31% 25% 25% 31%;border-radius:42% 58% 62% 38%/60% 44% 56% 40%;animation-duration:6.5s;animation-direction:reverse;background:linear-gradient(200deg,var(--bleu-2),var(--turquoise) 60%,#5aa7ff)}
-@keyframes goutte{from{transform:rotate(0) translateX(3%)}50%{transform:rotate(180deg) translateX(9%) scale(1.07)}to{transform:rotate(360deg) translateX(3%)}}
 
 /* ---------- 3. boutons : en relief au repos ; l'action principale est un creux qui se remplit de liquide ---------- */
 .btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;
@@ -289,6 +284,13 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
   .resultat.duo{flex-direction:row;padding:22px;gap:24px;overflow:hidden}
   .resultat.duo .res-droite{width:400px;overflow:auto;margin:-22px -22px -22px -10px;padding:22px 22px 22px 10px}
 }
+/* maitre sur telephone en portrait : la carte garde une vraie hauteur et la page defile */
+@media (max-width:819px) and (orientation:portrait){
+  .resultat.duo .res-gauche{flex:none}
+  .resultat.duo .zone-carte{flex:none;height:min(46vh,96vw)}
+  .resultat.duo .gros{font-size:32px}
+  .resultat.duo .duo-img{height:150px}.resultat.duo .duo-img .jaquette{height:122px;left:14px}
+}
 /* podium : les derniers arrivent d'abord, le vainqueur se remplit de liquide */
 .podium{display:flex;flex-direction:column;gap:14px}
 .podium .rang{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;gap:14px;background:var(--surf);border-radius:26px;padding:14px 22px 14px 16px;font-size:20px;font-weight:600;box-shadow:var(--relief);animation:monte .7s var(--coule) both}
@@ -356,15 +358,21 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
   .outil .txt{display:none}.outil .ico{display:block}
   .boutons-maitre .btn.outil{flex:none;width:48px;min-height:48px;padding:0}
 }
-@media (max-width:780px){.barre-maitre .e-bonus{display:none}}
+/* Géo se range entre l'etat de la manche et les boutons : on lui laisse la place */
+.etat .court{display:none}
+@media (max-width:1700px){.barre-maitre .e-bonus,.etat .long{display:none}.etat .court{display:inline}}
 @media (max-width:700px) and (orientation:portrait){
   .barre-maitre{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
-  .barre-maitre .etat{align-self:stretch;flex-wrap:nowrap;justify-content:space-between;white-space:nowrap;gap:8px;padding:10px 18px;font-size:clamp(13px,3.8vw,16px)}
+  .barre-maitre .etat{align-self:stretch;flex-wrap:nowrap;justify-content:space-between;white-space:nowrap;gap:8px;margin-left:62px;padding:10px 18px;font-size:clamp(13px,3.8vw,16px)}
   .boutons-maitre{flex-wrap:nowrap;justify-content:stretch;gap:9px}
   .boutons-maitre .btn{min-height:48px;padding-inline:16px}
   #btn-plus{flex:none}#btn-reveler{flex:1}
   .mur{bottom:130px;grid-template-columns:1fr!important}      /* des bandes larges : la vue 360 y est bien plus lisible */
   .maitre .hud-classement{bottom:130px}
+  /* bande large et basse : Géo a gauche, le texte a droite, au-dessus du statut */
+  .t-voile{flex-direction:row;gap:16px;padding:42px 20px 46px;font-size:17px;text-align:left}
+  .t-voile .logis{width:88px;height:88px;border-radius:26px}
+  .t-voile > :last-child{max-width:9.5em}
 }
 
 /* revelation : les points tombent un par un */
@@ -375,9 +383,12 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 @keyframes tombe-lab{from{opacity:0;transform:translateX(-50%) translateY(-14px)}to{opacity:1;transform:translateX(-50%)}}
 @keyframes cible-pop{0%{opacity:0;transform:rotate(45deg) scale(0)}60%{opacity:1;transform:rotate(45deg) scale(2.2)}100%{opacity:1;transform:rotate(45deg) scale(1)}}
 
-/* ---------- 12 bis. Géo, la mascotte ---------- */
+/* ---------- 12 bis. Géo, la mascotte (dessine par geo.js, mis en scene par geo-tele.js) ---------- */
 .geo,.geo-bulle{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:60}
 .geo canvas{display:block}
+.geo.dedans{position:absolute;left:50%;top:50%;z-index:auto}
+.logis{position:relative;flex:none;overflow:hidden;width:104px;height:104px;border-radius:30px;background:var(--creux);box-shadow:var(--enfonce)}
+.logis::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--enfonce);pointer-events:none}
 .geo-bulle > div{--fb:#262c34;position:absolute;width:max-content;max-width:min(15em,80vw);padding:.6em 1.05em;border-radius:1.25em;background:var(--fb);box-shadow:0 14px 36px rgba(0,0,0,.45),var(--lisere);font-weight:600;line-height:1.25;letter-spacing:-.01em;animation:bulle .5s var(--ressort) both}
 .geo-bulle > div::after{content:"";position:absolute;width:20px;height:20px;background:var(--fb);border-radius:5px;transform:rotate(45deg);z-index:-1}
 .geo-bulle.droite > div{left:14px;top:0;translate:0 -50%;transform-origin:left center}
@@ -405,7 +416,7 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 .choix-niveau button{border:0;background:none;padding:0;font-size:14px;font-weight:600;color:var(--dim);cursor:pointer;transition:color .5s var(--coule)}
 .choix-niveau button.is-active{color:var(--encre)}
 .choix-niveau button:focus-visible{outline:2px solid #fff;outline-offset:-4px;border-radius:99px}
-.annonce{position:fixed;left:50%;top:50%;z-index:45;transform:translate(-50%,-50%);min-width:min(540px,86vw);padding:34px 44px;text-align:center;border-radius:40px;background:var(--surf);box-shadow:0 40px 100px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07);pointer-events:none;--n:var(--bleu-2)}
+.annonce{position:fixed;left:50%;top:50%;z-index:45;transform:translate(-50%,-50%);width:max-content;min-width:min(540px,86vw);max-width:92vw;white-space:nowrap;padding:34px 44px;text-align:center;border-radius:40px;background:var(--surf);box-shadow:0 40px 100px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.07);pointer-events:none;--n:var(--bleu-2)}
 .annonce.go{animation:annonce 2.9s var(--coule) both}
 @keyframes annonce{0%{opacity:0;transform:translate(-50%,-46%) scale(.86)}14%,82%{opacity:1;transform:translate(-50%,-50%)}100%{opacity:0;transform:translate(-50%,-53%) scale(1.02)}}
 .annonce.niv2{--n:var(--or)}.annonce.niv3{--n:#f26b68}
@@ -425,7 +436,7 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
   .maitre .t-haut .essais{gap:10px}.maitre .t-haut .essais i{width:21px;height:21px}
   .maitre .t-statut{font-size:21px;padding:11px 26px;bottom:18px}
   .maitre .t-voile{font-size:26px}
-  .maitre .t-voile .goutte{width:120px;height:120px;border-radius:36px}
+  .maitre .t-voile .logis{width:min(230px,13vw);height:min(230px,13vw);border-radius:min(66px,3.7vw)}
   .annonce .a-niv{font-size:104px}.annonce .a-num{font-size:27px}.annonce .a-coef{font-size:36px}
   .resultat.duo .res-droite{width:470px}
   .resultat.duo .gros{font-size:44px}
@@ -437,7 +448,7 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
   .resultat.duo table.det{font-size:18px}
   .maitre .titre{font-size:52px}.maitre .logo{font-size:19px}
   #v-debut{max-width:680px;gap:22px}#v-debut .btn,.salon > .btn,#v-fin .btn,.resultat.duo .res-droite > .btn{min-height:60px;font-size:19px}
-  .maitre .goutte{width:104px;height:104px;border-radius:32px}
+  .maitre .logis{width:124px;height:124px;border-radius:36px}
   .boutons-maitre .btn{min-height:46px;font-size:16px;padding-inline:20px}
   .resultat.duo .pin > span{font-size:15px;line-height:20px;padding:3px 12px}
   .resultat.duo .pin > span:has(.pin-av){padding-left:3px}
@@ -494,10 +505,10 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
   .t-statut{font-size:12px;padding:6px 13px;bottom:8px}
   .t-haut{top:7px;left:7px;font-size:13px;gap:8px;padding:4px 11px 4px 5px}.t-av{width:24px;height:24px;font-size:11px}
   .t-haut .essais{gap:5px}.t-haut .essais i{width:11px;height:11px}
-  .t-voile{font-size:14px;gap:10px}.t-voile .goutte{width:54px;height:54px;border-radius:17px}
+  .t-voile{font-size:14px;gap:10px}.t-voile .logis{width:92px;height:92px;border-radius:27px}
   .annonce{padding:18px 30px;border-radius:30px;min-width:340px}.annonce .a-niv{font-size:44px}.annonce .a-num{font-size:15px}.annonce .a-jauge{margin-top:12px}.annonce .a-coef{font-size:18px;margin-top:8px}
 }
-@media (prefers-reduced-motion:reduce){.goutte i{animation:none}.page > *,.tuile,.podium .rang{animation-duration:.01s;animation-delay:0s}}
+@media (prefers-reduced-motion:reduce){.page > *,.tuile,.podium .rang{animation-duration:.01s;animation-delay:0s}}
 
 /* ---------- 16. intro animee : memes surfaces mates, l'ecran est toujours rempli ---------- */
 .iv{position:fixed;inset:0;z-index:200;overflow:hidden;color:var(--fg);font-family:"Outfit",system-ui,sans-serif;--accent:var(--bleu-1);

@@ -1,18 +1,18 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14171b"><title>GeoGamers - Maître du jeu</title><link rel="stylesheet" href="jeu.css?v=20261225c"></head>
+<meta name="theme-color" content="#14171b"><title>GeoGamers - Maître du jeu</title><link rel="stylesheet" href="jeu.css?v=20261225d"></head>
 <body class="maitre"><div class="fond"></div>
 
 <section id="v-debut" class="page" hidden>
-  <header class="entete"><div><div class="logo">Maître du jeu</div><h1 class="titre">GeoGamers</h1></div><div class="goutte" aria-hidden="true"><i></i><i></i></div></header>
+  <header class="entete"><div><div class="logo">Maître du jeu</div><h1 class="titre">GeoGamers</h1></div><div class="logis" data-geo="neutre" aria-hidden="true"></div></header>
   <button class="btn primaire" id="btn-continuer" hidden>Continuer la partie</button>
   <button class="btn primaire" id="btn-creer">Démarrer une nouvelle partie</button>
   <a class="btn" id="lien-prep">Préparer les manches</a>
 </section>
 
 <section id="v-lobby" class="page salon" hidden style="max-width:720px">
-  <header class="entete"><div><div class="logo">Maître du jeu</div><h1 class="titre">Salon</h1></div><div class="goutte" aria-hidden="true"><i></i><i></i></div></header>
+  <header class="entete"><div><div class="logo">Maître du jeu</div><h1 class="titre">Salon</h1></div><div class="logis" data-geo="neutre" aria-hidden="true"></div></header>
   <div class="carte-ui"><div class="dim">Code de la partie</div><div class="code" id="l-code"></div>
     <div class="dim" style="text-align:center;word-break:break-all" id="l-lien"></div>
     <div style="display:flex;justify-content:center;margin-top:12px"><button class="btn petit" id="btn-copier">Copier le lien</button></div></div>
@@ -69,5 +69,5 @@
 </section>
 
 <div class="cadre-cube"><div id="cube"></div></div>
-<script src="fb.js"></script><script src="commun.js?v=20261225c"></script><script src="intro.js?v=20261225c"></script><script src="maitre.js?v=20261225c"></script>
+<script src="fb.js"></script><script src="commun.js?v=20261225d"></script><script src="geo.js?v=20261225d"></script><script src="geo-tele.js?v=20261225d"></script><script src="intro.js?v=20261225d"></script><script src="maitre.js?v=20261225d"></script>
 </body></html>

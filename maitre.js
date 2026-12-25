@@ -23,13 +23,14 @@
   const outil = (id, texte, coupe) => { const b = $(id); b.querySelector(".txt").textContent = texte; b.setAttribute("aria-label", texte); b.classList.toggle("is-off", !!coupe); };
   const texteCache = (id) => !$(id).querySelector(".txt").offsetWidth;
   const eTexte = h("span"), eFinis = h("span", { class: "dim" }), eNiveau = h("span"), eBonus = h("span", { class: "dim e-bonus" }, "Bonus carte"); $("#etat").append(eTexte, eNiveau, eFinis, eBonus);
-  const mur = Mur($("#mur"));
+  const geoTele = GeoTele();
+  const mur = Mur($("#mur"), (tuile, bon) => geoTele.essai(tuile, bon));
   const revelation = GEO.Revelation($("#r-carte"), clRes, { son: true });
 
   /* ---------- mur des joueurs (pour la tele) : ce que chacun regarde dans la vue 360, ses essais restants,
      son etape — mais jamais ce qu'il ecrit ni sa carte, pour que personne ne puisse copier ---------- */
-  function Mur(hote) {
-    const tuiles = new Map(); let vues = {}, idx = -1, url = null, anim = null;
+  function Mur(hote, surEssai) {
+    const tuiles = new Map(); let vues = {}, idx = -1, url = null, anim = null, couleurGeo = "bleu";
     const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
     function tuile(j) {
       let T = tuiles.get(j.id);
@@ -50,7 +51,7 @@
       if (T.pano && url && T.url !== url) { T.url = url; T.pano.charger(url).catch(() => {}); T.cur = { y: 0, x: 0, f: 0.9 }; T.cible = { y: 0, x: 0, f: 0.9 }; }
       return T;
     }
-    function flash(T, cls, son) { T.flash.className = "t-flash " + cls; void T.flash.offsetWidth; T.flash.classList.add("go"); GEO.Son.jouer(son); }
+    function flash(T, cls, son) { T.flash.className = "t-flash " + cls; void T.flash.offsetWidth; T.flash.classList.add("go"); GEO.Son.jouer(son); surEssai(T.el, cls === "bon"); }
     function boucle() {   // la camera de chaque tuile rejoint en douceur l'orientation envoyee par le telephone
       let bouge = false;
       for (const T of tuiles.values()) {
@@ -65,7 +66,7 @@
     const relancer = () => { if (!anim) anim = requestAnimationFrame(boucle); };
     return {
       nb: () => tuiles.size,
-      manche(i, u) { if (i !== idx) { idx = i; url = u; for (const T of tuiles.values()) { T.prec = null; T.flash.className = "t-flash"; } } },
+      manche(i, u, dif) { couleurGeo = ["bleu", "jaune", "rouge"][(dif || 1) - 1]; if (i !== idx) { idx = i; url = u; for (const T of tuiles.values()) { T.prec = null; T.flash.className = "t-flash"; T.texteVoile = null; T.voile.textContent = ""; } } },
       maj(joueurs, essaisM, reponsesM) {
         const liste = valeurs(joueurs), ids = new Set(liste.map((j) => j.id));
         for (const [id, T] of tuiles) if (!ids.has(id)) { T.el.remove(); tuiles.delete(id); }
@@ -81,7 +82,7 @@
           else if (e.ok) { etat = "point"; texte = "✔ Jeu trouvé · place son point"; voile = "Place son point sur la carte…"; }
           else { etat = "cherche"; texte = "Cherche le jeu"; restants = Math.max(0, 3 - (e.n || 0)); }
           T.el.dataset.etat = etat; T.statut.textContent = texte; if (restants < 0) T.essais.textContent = ""; else GEO.essais(restants, 3, T.essais);
-          if (T.texteVoile !== voile) { T.texteVoile = voile; T.voile.textContent = ""; if (voile) T.voile.append(GEO.goutte(), voile); }
+          if (T.texteVoile !== voile) { T.texteVoile = voile; T.voile.textContent = ""; if (voile) T.voile.append(GeoLogis(etat === "point" ? "loupe" : "pense", couleurGeo), voile); }   // Géo inspecte la carte avec sa loupe, a la couleur du niveau
           T.voile.hidden = !(surCarte && voile);
           // flash vert ou rouge a chaque essai (sans jamais dire ce qui a ete tape)
           const p = T.prec;
@@ -213,7 +214,7 @@
     hud.rendre(joueurs);
     cube.cacher(etat.phase !== "manche");
     if (etat.phase === "lobby") {
-      montrer("lobby"); if (!lobbyPret) construireReglages();
+      montrer("lobby"); geoTele.cacher(); if (!lobbyPret) construireReglages();
       if (!apercu) GEO.Musique.arreter();
       $("#l-code").textContent = code; $("#l-lien").textContent = lienJoueurs();
       const l = $("#l-joueurs"); l.textContent = ""; const arr = valeurs(joueurs); $("#l-nb").textContent = arr.length;
@@ -229,14 +230,15 @@
         annoncer(etat.idx);
         if (mc && pano) pano.charger(mc.pano).catch(() => toast("Image 360° introuvable"));
       }
-      mur.manche(etat.idx, mc ? mc.pano : null);
+      const difM = GEO.difficulteDe(partie.config, ((partie.config || {}).ordre || [])[etat.idx]);
+      mur.manche(etat.idx, mc ? mc.pano : null, difM); geoTele.manche(etat.idx, difM);
       const avecMur = voirMur && valeurs(joueurs).length > 0;
       $("#mur").hidden = !avecMur; $("#hud-classement").hidden = avecMur;
       $("#btn-vue").hidden = !valeurs(joueurs).length; outil("#btn-vue", avecMur ? "Vue 360°" : "Vue des joueurs"); $("#btn-vue").classList.toggle("vers-mur", !avecMur);
       if (avecMur) mur.maj(joueurs, (partie.essais || {})[cle(etat.idx)], (partie.reponses || {})[cle(etat.idx)]);
       const rep = (partie.reponses || {})[cle(etat.idx)] || {}, n = (partie.config.ordre || []).length;
-const idm = (partie.config.ordre || [])[etat.idx];
-      eTexte.textContent = "Manche " + (etat.idx + 1) + " / " + n; eFinis.textContent = finis(rep) + " / " + valeurs(joueurs).length + " ont terminé";
+      const idm = (partie.config.ordre || [])[etat.idx];
+      eTexte.textContent = "Manche " + (etat.idx + 1) + " / " + n; const nf = finis(rep) + " / " + valeurs(joueurs).length; eFinis.textContent = ""; eFinis.append(h("span", { class: "long" }, nf + " ont terminé"), h("span", { class: "court" }, "✔ " + nf));
       GEO.badge(GEO.difficulteDe(partie.config, idm), GEO.coefDe(partie.config, idm), eNiveau);
       eBonus.hidden = !GEO.demandeNiveau(partie.config, mc);
     } else if (etat.phase === "revele") { $("#mur").hidden = true; montrer("resultat"); rendreResultat(etat.idx); }
@@ -245,6 +247,7 @@ const idm = (partie.config.ordre || [])[etat.idx];
       montrer("fin"); const pod = $("#f-podium"); pod.textContent = "";
       valeurs(joueurs).sort((a, b) => (b.total || 0) - (a.total || 0)).forEach((j, i) =>
         pod.append(h("div", { class: "rang" }, h("span", { class: "n" }, i === 0 ? "🏆" : String(i + 1)), GEO.avatar(j), h("span", {}, j.nom), h("span", { class: "pts" }, String(j.total || 0)))));
+      geoTele.podium(joueurs);
     }
   }
 
@@ -286,7 +289,7 @@ const idm = (partie.config.ordre || [])[etat.idx];
     const maintenant = FB.maintenant();
     const reste = Math.max(0, Math.ceil((etat.fin - maintenant) / 1000));
     cube.valeur(reste, ((etat.fin || 0) - (etat.debut || 0)) / 1000);
-    GEO.Musique.intensite(reste <= 10);
+    GEO.Musique.intensite(reste <= 10); geoTele.tic(reste);
     if (reste !== dernierTic) { dernierTic = reste; if (reste > 0 && reste <= 10) GEO.Son.jouer(reste <= 3 ? "tac" : "tic"); }
     const nj = valeurs(partie.joueurs).length, nr = finis(((partie.reponses || {})[cle(etat.idx)]) || {});
     if (maintenant > etat.fin + 1500 || (nj > 0 && nr >= nj)) reveler(etat.idx);
@@ -407,14 +410,15 @@ const idm = (partie.config.ordre || [])[etat.idx];
     const rc = $("#r-coef"); rc.hidden = (res.coef || 1) < 2; if (!rc.hidden) { rc.textContent = ""; rc.append(GEO.badge(res.coef, res.coef)); }
     if (revelation.dernier !== idx) { revelation.dernier = idx; GEO.Musique.revelation(); }
     await revelation.maj(idx, res, partie.joueurs, carteJ);
+    if ((partie.etat || {}).phase === "revele" && partie.etat.idx === idx) geoTele.resultat(idx, res, partie.joueurs, GEO.difficulteDe(partie.config, (partie.config.ordre || [])[idx]));
   }
   /* grande annonce au debut de chaque manche : numero et niveau (points x2, x3) */
   function annoncer(idx) {
     const cfg = partie.config || {}, id = (cfg.ordre || [])[idx], n = (cfg.ordre || []).length;
-    const dif = GEO.difficulteDe(cfg, id), k = GEO.coefDe(cfg, id), a = $("#annonce");
+    const dif = GEO.difficulteDe(cfg, id), a = $("#annonce");
     a.textContent = ""; a.className = "annonce niv" + dif;
-    a.append(...[h("div", { class: "a-num" }, "Manche " + (idx + 1) + " / " + n), h("div", { class: "a-niv" }, "Niveau " + dif), h("div", { class: "a-jauge" }, h("i")), k > 1 ? h("div", { class: "a-coef" }, "Points ×" + k) : null].filter(Boolean));
-    a.hidden = false; void a.offsetWidth; a.classList.add("go");
+    a.append(...[h("div", { class: "a-num" }, "Manche " + (idx + 1) + " / " + n), h("div", { class: "a-niv" }, "Niveau " + dif), h("div", { class: "a-jauge" }, h("i"))]);   // « points doubles », c'est Géo qui le dit
+    a.hidden = false; void a.offsetWidth; a.classList.add("go"); geoTele.annonce(idx, dif);
     if (dif > 1) GEO.Son.jouer("cible");
     clearTimeout(annoncer.t); annoncer.t = setTimeout(() => (a.hidden = true), 2900);
   }

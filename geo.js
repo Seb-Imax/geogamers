@@ -4,7 +4,7 @@
 
    const g = Geo(document.body, { taille: 180 });
    g.aller(x, y)            se deplace (centre, en pixels de la fenetre), s'etire avec la vitesse
-   g.humeur("joie")         neutre, etonne, surprise, stress, panique, joie, fete
+   g.humeur("joie")         neutre, etonne, surprise, stress, panique, joie, fete, loupe (cherche), pense
    g.couleur("jaune")       bleu, jaune, rouge, ou une couleur "#rrggbb"
    g.dire("...", { cote })  bulle a droite, gauche, haut ou bas ; rend une promesse a la fin
    g.regarder(x, y)         un point de l'ecran ; g.regarder() : droit devant
@@ -51,7 +51,7 @@ window.Geo = function (hote, opts) {
   /* ---------- parametres sur ressorts ---------- */
   const REPOS = { sx: 1, sy: 1, rot: 0, y: 0, dome: 0, rond: 0, ecart: .336, oy: -.2, rx: .168, ry: .243,
     ph: -1.2, pp: 0, pc: 0, pb: 1.2, pbc: 0,          // paupieres : haut, pente, courbe ; bas, courbe
-    blanc: 0, pliss: 0, bouche: 0, sourire: 0, bras: 0, halo: .16, sueur: 0, tremble: 0, comete: 0, rebond: 0 };
+    blanc: 0, pliss: 0, bouche: 0, sourire: 0, bras: 0, halo: .16, sueur: 0, tremble: 0, comete: 0, rebond: 0, loupe: 0 };
   const HUMEURS = {
     neutre: {},
     etonne: { sx: .96, sy: 1.06, ry: .26, rx: .176, oy: -.23 },
@@ -59,15 +59,17 @@ window.Geo = function (hote, opts) {
     stress: { rot: .17, rx: .166, ry: .215, ph: -.42, pp: .42, pc: .1, oy: -.14 },
     panique: { sx: 1.04, sy: .94, dome: 1, rx: .175, ry: .215, ph: -.5, pp: .46, pc: .06, pb: .52, pbc: -.1, oy: -.12, sueur: 1, tremble: 1, halo: .2 },
     joie: { rot: -.17, rx: .225, ry: .2, pb: .16, pbc: -.36, oy: -.17, halo: .2 },
-    fete: { rond: 1, rot: -.05, pliss: 1, bouche: 1, sourire: 1, bras: 1, comete: 1, oy: -.27, ecart: .34, rebond: 1, halo: .3 }
+    fete: { rond: 1, rot: -.05, pliss: 1, bouche: 1, sourire: 1, bras: 1, comete: 1, oy: -.27, ecart: .34, rebond: 1, halo: .3 },
+    loupe: { loupe: 1, oy: -.2, ecart: .325, halo: .2 },
+    pense: { rot: -.09, oy: -.23, ry: .225 }
   };
   const p = {}, v = {}, cible = Object.assign({}, REPOS);
   for (const k in REPOS) { p[k] = REPOS[k]; v[k] = 0; }
-  const RAIDE = { sx: 190, sy: 190, y: 170, rot: 130, dome: 120, rond: 130, blanc: 150, pliss: 260, bouche: 210, bras: 170, halo: 40, comete: 60, sueur: 50, tremble: 60, rebond: 60, sourire: 200 };
-  const AMORTI = { sx: 13, sy: 13, y: 15, rot: 14, dome: 16, rond: 16, bras: 13, bouche: 17, pliss: 30, halo: 13, comete: 16, sueur: 14, tremble: 16, rebond: 16, sourire: 26, blanc: 21 };
+  const RAIDE = { sx: 190, sy: 190, y: 170, rot: 130, dome: 120, rond: 130, blanc: 150, pliss: 260, bouche: 210, bras: 170, halo: 40, comete: 60, loupe: 95, sueur: 50, tremble: 60, rebond: 60, sourire: 200 };
+  const AMORTI = { sx: 13, sy: 13, y: 15, rot: 14, dome: 16, rond: 16, bras: 13, bouche: 17, pliss: 30, halo: 13, comete: 16, loupe: 14, sueur: 14, tremble: 16, rebond: 16, sourire: 26, blanc: 21 };
 
   /* ---------- elements ---------- */
-  const hC = document.createElement("div"); hC.className = "geo"; const cv = document.createElement("canvas"); hC.append(cv); hote.append(hC);
+  const hC = document.createElement("div"); hC.className = opts.dedans ? "geo dedans" : "geo"; let largeur = 0, vie = 1.2; const cv = document.createElement("canvas"); hC.append(cv); hote.append(hC);
   const g = cv.getContext("2d"); let T = opts.taille || 160, Tv = T, px = opts.x || 0, py = opts.y || 0, vx = 0, vy = 0, cx = px, cy = py, raideur = 60, amort = 13;
   let t = 0, nom = "neutre", gx = 0, gy = 0, gvx = 0, gvy = 0, gcx = 0, gcy = 0, regardEcran = null;
   let cligne = -1, prochain = 1.6, clinT = -1, parle = 0, larmeT = 0, comA = 0, traine = [], etoiles = [], gouttes = [], opa = opts.cache ? 0 : 1, opaV = opa, bulle = null, detruit = false;
@@ -78,6 +80,14 @@ window.Geo = function (hote, opts) {
   /* ---------- le temps qui passe ---------- */
   function ressort(k, dt) { const K = RAIDE[k] || 230, A = AMORTI[k] || 25; v[k] += ((cible[k] - p[k]) * K - v[k] * A) * dt; p[k] += v[k] * dt; }
   function maj(dt) {
+    if (opts.dedans) {                                // loge dans un creux : il en prend la taille
+      const l = hote.clientWidth; if (l && l !== largeur) { largeur = l; T = Tv = l * .63; }
+      if (nom === "loupe") { gcx = Math.sin(t * .95) * .75 + Math.sin(t * 2.3) * .2; gcy = Math.cos(t * .7) * .5; }      // il inspecte
+      else if (nom === "pense") { gcx = Math.sin(t * .8) > 0 ? .7 : -.7; gcy = -.75; }                                 // les yeux au ciel
+      else if (opts.vie && (vie -= dt) <= 0) {        // sur l'accueil : il regarde autour de lui, et sourit parfois
+        const k = Math.random(); if (nom === "joie" || k > .3) { api.humeur("neutre"); gcx = (Math.random() - .5) * 2; gcy = (Math.random() - .6) * 1.1; if (Math.random() < .3) gcx = gcy = 0; } else { gcx = gcy = 0; api.humeur("joie"); }
+        vie = 1.5 + Math.random() * 2.2; }
+    }
     dt = Math.min(dt, .05); const n = Math.max(1, Math.ceil(dt / .004)), d = dt / n;
     for (let i = 0; i < n; i++) {
       t += d; for (const k in p) ressort(k, d);
@@ -130,6 +140,27 @@ window.Geo = function (hote, opts) {
     if (f < .55) { g.save(); g.clip(); const hy = Math.max(-ry * .46, p.ph * ry + ry * .44 + p.pp * ry * .1); g.fillStyle = "#fff"; g.globalAlpha = 1 - f / .55; g.beginPath(); g.ellipse(-rx * .26 + dx, hy + dy, .047, .056, .15, 0, TAU); g.fill(); g.restore(); }
     g.restore();
   }
+  /* la loupe : elle agrandit l'oeil droit, et une petite main la tient */
+  function loupe(f) {
+    const L = bor(p.loupe, 0, 1.06); if (L < .02) return;
+    const CX = .376, CY = -.21, main = [.79, .47];
+    g.save(); g.globalAlpha = opa * bor(L * 2.2, 0, 1);
+    g.translate((1 - L) * .5 + Math.sin(t * 1.7) * .022 + gx * .035, (1 - L) * 1.2 + Math.cos(t * 1.35) * .018 + gy * .03);
+    g.translate(main[0], main[1]); g.rotate((1 - L) * .8 + Math.sin(t * 1.1) * .035); g.translate(-main[0], -main[1]);
+    g.save(); g.translate(CX, CY); g.rotate(1.126);   // le manche part vers la main
+    let d = g.createLinearGradient(0, -.05, 0, .05); d.addColorStop(0, "#9fb0c3"); d.addColorStop(1, "#64768b"); g.fillStyle = d; g.fillRect(.42, -.04, .14, .08);
+    g.fillStyle = "#16202c"; g.beginPath(); g.roundRect(.53, -.075, .55, .15, .038); g.fill(); g.strokeStyle = "#46546a"; g.lineWidth = .012; g.stroke(); g.fillStyle = "#2c3848"; g.beginPath(); g.roundRect(.56, -.062, .5, .04, .02); g.fill(); g.restore();
+    g.save(); g.beginPath(); g.arc(CX, CY, .4, 0, TAU); g.fillStyle = degrade(coul.av, -.72 + Math.sin(t * .5) * .3); g.fill(); g.clip();
+    const ox = CX - .016 + gx * .07, oy = CY + gy * .06, ry = .3 * (1 - bor(f, 0, 1) * .93); g.fillStyle = "#1a2836"; g.beginPath(); g.ellipse(ox, oy + bor(f, 0, 1) * .03, .21, ry, 0, 0, TAU); g.fill();
+    if (f < .5) { g.fillStyle = "rgba(255,255,255," + (.95 * (1 - f * 2)).toFixed(2) + ")"; g.beginPath(); g.ellipse(ox - .062, oy - .13, .055, .067, .1, 0, TAU); g.fill(); }
+    g.save(); g.translate(CX - .1, CY - .185); g.rotate(-.32); d = g.createLinearGradient(0, -.14, 0, .14); d.addColorStop(0, "rgba(255,255,255,.52)"); d.addColorStop(1, "rgba(255,255,255,.04)"); g.fillStyle = d; g.beginPath(); g.ellipse(0, 0, .205, .135, 0, 0, TAU); g.fill(); g.restore();
+    g.strokeStyle = "rgba(255,255,255,.2)"; g.lineWidth = .03; g.lineCap = "round"; g.beginPath(); g.arc(CX, CY, .325, .12, 1.5); g.stroke(); g.restore();
+    g.lineWidth = .078; g.strokeStyle = "#16202c"; g.beginPath(); g.arc(CX, CY, .409, 0, TAU); g.stroke();
+    g.lineWidth = .013; g.strokeStyle = "#3d495c"; g.beginPath(); g.arc(CX, CY, .444, 0, TAU); g.stroke(); g.strokeStyle = "#313c4e"; g.beginPath(); g.arc(CX, CY, .374, 0, TAU); g.stroke();
+    g.fillStyle = "rgba(0,28,44,.2)"; g.beginPath(); g.ellipse(main[0] - .05, main[1] + .035, .165, .19, .25, 0, TAU); g.fill();
+    g.save(); g.translate(main[0], main[1]); d = g.createLinearGradient(-.1, -.16, .1, .17); d.addColorStop(0, rgb(coul.av[2])); d.addColorStop(1, rgb(coul.av[1])); g.fillStyle = d; g.beginPath(); g.ellipse(0, 0, .163, .186, .25, 0, TAU); g.fill(); g.restore();
+    g.restore();
+  }
   function etoile(x, y, r) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = i % 2 ? r * .3 : r; g[i ? "lineTo" : "moveTo"](x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); }
   function comete(devant) {
     if (p.comete < .05 || traine.length < 2) return; g.lineCap = "round";
@@ -164,7 +195,7 @@ window.Geo = function (hote, opts) {
     g.restore();
     // le visage
     g.save(); g.rotate(p.rot + bo * Math.sin(t * 3.7) * .1); g.translate(gx * .03, 0);
-    const f = cligne >= 0 ? Math.sin(cligne * Math.PI) : 0, w = clinT >= 0 ? dou(Math.sin(clinT * Math.PI) * 1.7) : 0; oeil(-1, f); oeil(1, Math.max(f, w));
+    const f = cligne >= 0 ? Math.sin(cligne * Math.PI) : 0, w = clinT >= 0 ? dou(Math.sin(clinT * Math.PI) * 1.7) : 0; oeil(-1, f); if (p.loupe < .93) oeil(1, Math.max(f, w)); loupe(f);
     if (p.bouche > .04) { const b = bor(p.bouche, 0, 1.1), W = .2 * mel(.6, 1, b), H = .27 * b * (1 - .22 * Math.abs(phase)); g.save(); g.translate(gx * .1, .1 + gy * .08); g.beginPath(); g.moveTo(-W, 0); g.quadraticCurveTo(0, .05, W, 0); g.bezierCurveTo(W * .96, H, W * .4, H * 1.12, 0, H * 1.12); g.bezierCurveTo(-W * .4, H * 1.12, -W * .96, H, -W, 0); g.closePath(); g.fillStyle = g.strokeStyle = ENCRE; g.lineWidth = .05; g.lineJoin = "round"; g.stroke(); g.fill(); g.clip(); g.fillStyle = "#3d6f97"; g.beginPath(); g.ellipse(.02, H * 1.06, W * .62, H * .42, 0, 0, TAU); g.fill(); g.restore(); }
     g.restore();
     // la goutte de sueur glisse sur la tempe
@@ -187,9 +218,11 @@ window.Geo = function (hote, opts) {
   function dire(texte, o) {
     o = o || {}; taire();
     return new Promise((fin) => {
-      const el = document.createElement("div"), b = document.createElement("div"); el.className = "geo-bulle " + (o.cote || "droite"); b.setAttribute("role", "status"); b.style.fontSize = bor(Tv * .125, 21, 46).toFixed(1) + "px"; el.append(b);
+      const el = document.createElement("div"), b = document.createElement("div"); el.className = "geo-bulle " + (o.cote || "droite"); b.setAttribute("role", "status"); b.style.fontSize = bor(Tv * .125, window.innerWidth < 900 ? 15 : 21, 46).toFixed(1) + "px"; el.append(b); if (o.max) b.style.maxWidth = Math.round(o.max) + "px";
       const mots = texte.split(" "); mots.forEach((m, i) => { const s = document.createElement("span"); s.textContent = m; s.style.animationDelay = 160 + i * 95 + "ms"; b.append(s, i < mots.length - 1 ? " " : ""); });
-      hote.append(el); const moi = bulle = { el, cote: o.cote || "droite", fin }; placerBulle();
+      hote.append(el);
+      if ((o.max && b.scrollWidth > b.clientWidth + 1) || (o.haut && b.offsetHeight > o.haut)) { el.remove(); fin(false); return; }   // pas la place : il se tait plutot que de cacher le jeu
+      const moi = bulle = { el, cote: o.cote || "droite", fin }; placerBulle();
       mots.forEach((m, i) => setTimeout(() => { if (bulle === moi) parle = 1; }, 160 + i * 95));
       setTimeout(() => { if (bulle === moi) taire(); }, o.duree || 1300 + mots.length * 95 + texte.length * 42);
     });
@@ -208,6 +241,12 @@ window.Geo = function (hote, opts) {
     dire, taire, position: () => [px, py],
     detruire() { detruit = true; taire(); hC.remove(); }
   };
-  if (!opts.manuel) { let av = performance.now(); const b = (n) => { if (detruit) return; maj((n - av) / 1000); av = n; requestAnimationFrame(b); }; requestAnimationFrame(b); }
+  if (!opts.manuel) { let av = performance.now(); const b = (n) => { if (detruit) return; if (opts.dedans && !hC.isConnected) { detruit = true; return; } if (hC.getClientRects().length) maj((n - av) / 1000); av = n; requestAnimationFrame(b); }; requestAnimationFrame(b); }
   return api;
 };
+/* Géo dans son creux : accueil, salle d'attente, tuiles de la tele. <div class="logis" data-geo="neutre"></div> suffit dans une page. */
+window.GeoLogis = function (humeur, couleur, el) {
+  const d = el || document.createElement("div"); d.className = "logis"; d.setAttribute("aria-hidden", "true");
+  d.geo = Geo(d, { dedans: true, couleur: couleur || "bleu", vie: humeur === "neutre" }).humeur(humeur || "neutre"); return d;
+};
+document.querySelectorAll(".logis[data-geo]").forEach((e) => GeoLogis(e.dataset.geo, "bleu", e));

@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14171b"><title>GeoGamers</title><link rel="stylesheet" href="jeu.css?v=20261225c"></head>
+<meta name="theme-color" content="#14171b"><title>GeoGamers</title><link rel="stylesheet" href="jeu.css?v=20261225d"></head>
 <body><div class="fond"></div>
 <main class="page">
-  <header class="entete"><div><div class="logo">Soirée du jour de l'an</div><h1 class="titre">GeoGamers</h1></div><div class="goutte" aria-hidden="true"><i></i><i></i></div></header>
+  <header class="entete"><div><div class="logo">Soirée du jour de l'an</div><h1 class="titre">GeoGamers</h1></div><div class="logis" data-geo="neutre" aria-hidden="true"></div></header>
   <p class="dim" style="margin:0">Retrouve le jeu vidéo à partir d'une vue 360°, puis place-le sur sa carte.</p>
 
   <form id="rejoindre" class="carte-ui pile">
@@ -22,7 +22,7 @@
     <a class="btn" id="lien-prep">Préparer les manches</a>
   </div>
 </main>
-<script src="fb.js"></script><script src="commun.js?v=20261225c"></script>
+<script src="fb.js"></script><script src="commun.js?v=20261225d"></script><script src="geo.js?v=20261225d"></script>
 <script>
 const {$,lien}=GEO;
 $('#lien-maitre').href=lien('maitre.html'); $('#lien-prep').href=lien('preparer.html');
