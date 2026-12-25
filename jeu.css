@@ -25,7 +25,7 @@
   --enfonce-petit:inset 2px 2px 5px rgba(0,0,0,.65),inset -1px -1px 2px rgba(255,255,255,.04);
   --flottant:0 10px 28px rgba(0,0,0,.42),var(--lisere);            /* surfaces posees sur la vue 360 */
   --ressort:cubic-bezier(.34,1.56,.64,1);--coule:cubic-bezier(.22,1,.36,1);
-  --cote:64px;
+  --cote:68px;
   /* anciens noms, encore utilises par l'intro et la page de preparation */
   --blanc:#fff;--line:rgba(255,255,255,.07);--card:var(--surf);--verre:linear-gradient(180deg,var(--surf-2),var(--surf));--bord:rgba(255,255,255,.06);--flou:none;--ombre:var(--relief);
   color-scheme:dark}
@@ -167,20 +167,12 @@ input[type=range]:focus-visible{outline:2px solid var(--bleu-2);outline-offset:4
 
 /* ---------- 8. chrono et classement ---------- */
 .cadre-cube{position:fixed;top:0;left:0;right:0;height:0;z-index:40}   /* z-index ici : sinon la feuille passerait devant le chrono */
-.chrono-hote{position:fixed;top:10px;right:10px;width:var(--cote);height:var(--cote);pointer-events:none;z-index:40;--ch:var(--bleu-2)}
+.chrono-hote{position:fixed;top:10px;right:10px;width:var(--cote);height:var(--cote);pointer-events:none;z-index:40}
 .chrono{position:relative;width:100%;height:100%;border-radius:50%;display:grid;place-items:center;background:linear-gradient(145deg,#232930,#171b20);box-shadow:0 8px 24px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.08)}
-.chrono svg{position:absolute;inset:5%;width:90%;height:90%;transform:rotate(-90deg);overflow:visible}
-.chrono circle{fill:none;stroke-width:8}
-.chrono .piste{stroke:#0e1114}
-.chrono .anneau{stroke:var(--ch);stroke-linecap:round;stroke-dasharray:100 100;transition:stroke-dashoffset .35s linear,stroke .8s var(--coule)}
-.chrono .bille{transform-origin:50px 50px;transition:transform .35s linear}
-.chrono .bille circle{fill:#fff;stroke:var(--ch);stroke-width:3;transition:stroke .8s var(--coule)}
-.chrono b{position:relative;font-size:calc(var(--cote)*.37);font-weight:700;font-variant-numeric:tabular-nums;transition:color .8s}
-.chrono-hote.is-low{--ch:var(--or)}
-.chrono-hote.urgent{--ch:var(--mal)}
-.chrono-hote.urgent b{color:var(--mal-clair)}
-.chrono-hote.bat .chrono{animation:bat .5s var(--ressort)}
-@keyframes bat{0%{transform:scale(1)}35%{transform:scale(1.08)}100%{transform:scale(1)}}
+.chrono svg{position:absolute;inset:0;width:100%;height:100%}
+.chrono .piste{fill:none;stroke:#0e1114;stroke-width:7}
+.chrono b{position:relative;font-size:calc(var(--cote)*.32);font-weight:800;font-variant-numeric:tabular-nums;transition:opacity .3s}
+.chrono-hote.habite b{opacity:0;transition-delay:.3s}   /* les secondes passent sur le ventre de Géo */
 
 .classement{font-size:14px;font-weight:600}
 .classement.vide{display:none}
@@ -358,12 +350,10 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
   .outil .txt{display:none}.outil .ico{display:block}
   .boutons-maitre .btn.outil{flex:none;width:48px;min-height:48px;padding:0}
 }
-/* Géo se range entre l'etat de la manche et les boutons : on lui laisse la place */
-.etat .court{display:none}
-@media (max-width:1700px){.barre-maitre .e-bonus,.etat .long{display:none}.etat .court{display:inline}}
+@media (max-width:780px){.barre-maitre .e-bonus{display:none}}
 @media (max-width:700px) and (orientation:portrait){
   .barre-maitre{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
-  .barre-maitre .etat{align-self:stretch;flex-wrap:nowrap;justify-content:space-between;white-space:nowrap;gap:8px;margin-left:62px;padding:10px 18px;font-size:clamp(13px,3.8vw,16px)}
+  .barre-maitre .etat{align-self:stretch;flex-wrap:nowrap;justify-content:space-between;white-space:nowrap;gap:8px;padding:10px 18px;font-size:clamp(13px,3.8vw,16px)}
   .boutons-maitre{flex-wrap:nowrap;justify-content:stretch;gap:9px}
   .boutons-maitre .btn{min-height:48px;padding-inline:16px}
   #btn-plus{flex:none}#btn-reveler{flex:1}
@@ -386,6 +376,7 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 /* ---------- 12 bis. Géo, la mascotte (dessine par geo.js, mis en scene par geo-tele.js) ---------- */
 .geo,.geo-bulle{position:fixed;left:0;top:0;width:0;height:0;pointer-events:none;z-index:60}
 .geo canvas{display:block}
+.geo-sillage{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:59}
 .geo.dedans{position:absolute;left:50%;top:50%;z-index:auto}
 .logis{position:relative;flex:none;overflow:hidden;width:104px;height:104px;border-radius:30px;background:var(--creux);box-shadow:var(--enfonce)}
 .logis::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--enfonce);pointer-events:none}
@@ -429,7 +420,7 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 
 /* ---------- 14. grand ecran : lisible de loin ---------- */
 @media (min-width:1100px) and (min-height:600px){
-  :root{--cote:100px}
+  :root{--cote:clamp(112px,12.4vh,134px)}
   .maitre .etat{font-size:21px;padding:12px 24px;border-radius:28px}
   .maitre .t-haut{font-size:22px;gap:14px;padding:8px 22px 8px 10px}
   .maitre .t-av{width:42px;height:42px;font-size:19px}
@@ -468,9 +459,9 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 }
 
 /* ---------- 15. telephone tenu a l'horizontale : tout reste visible ou defile ---------- */
-@media (max-width:560px){:root{--cote:50px}}
+@media (max-width:560px){:root{--cote:62px}}
 @media (orientation:landscape) and (max-height:560px){
-  :root{--cote:46px}
+  :root{--cote:56px}
   .page{padding:14px 18px}
   .hud-classement:not(.volet){display:none}
   .barre-bas:not(.barre-maitre){left:auto;width:min(420px,52vw)}

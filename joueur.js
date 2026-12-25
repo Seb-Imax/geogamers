@@ -59,7 +59,7 @@
     derniereVue = k; vueEnvoi = Date.now(); FB.ecrire(racine + "/vues/" + jid, obj).catch(() => {});
   }
   if (pano) pano.surVue(publierVue);
-  const cube = GEO.Cube($("#cube"));
+  const cube = GEO.Cube($("#cube"), { geo: true });
   const etapes = GEO.Etapes($("#etapes"));
   const eTexte = h("span"), eNiveau = h("span"), eEssais = GEO.essais(3, 3); $("#etat").append(eTexte, eNiveau, eEssais);
   /* « Valider » reste creux tant que rien n'est ecrit, puis se remplit */
@@ -91,7 +91,7 @@
     if (joueurs[jid]) vuDansLaPartie = true;
     else if (vuDansLaPartie) return retireDeLaPartie();
     hud.rendre(joueurs, jid); majRang(joueurs);
-    cube.cacher(etat.phase !== "manche");
+    cube.niveau(GEO.difficulteDe(partie.config, ((partie.config || {}).ordre || [])[etat.idx])); cube.cacher(etat.phase !== "manche");
     if (etat.phase === "lobby") {
       montrer("attente"); $("#a-code").textContent = code;
       const l = $("#a-joueurs"); l.textContent = "";
@@ -233,7 +233,7 @@
   setInterval(() => {
     const etat = partie.etat; if (!etat || etat.phase !== "manche") return;
     const reste = Math.ceil((etat.fin - FB.maintenant()) / 1000);
-    cube.valeur(Math.max(0, reste), ((etat.fin || 0) - (etat.debut || 0)) / 1000);
+    cube.valeur(Math.max(0, reste), Math.max(0, Math.min(1, (etat.fin - FB.maintenant()) / Math.max(1, (etat.fin || 0) - (etat.debut || 0)))));
     if (reste <= 0 && !envoye) { if (brouillon.jeu) envoyer(true); else if (essais.n > 0) envoyerSansPoint(true); }
     else if (reste <= 0 && enEtape3()) { ec.fin = true; FB.fusion(racine + "/reponses/" + cle(etat.idx) + "/" + jid, { fini: true }).catch(() => {}); fermerFeuille(); majEtat(); }
   }, 200);

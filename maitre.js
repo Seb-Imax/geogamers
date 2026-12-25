@@ -238,7 +238,7 @@
       if (avecMur) mur.maj(joueurs, (partie.essais || {})[cle(etat.idx)], (partie.reponses || {})[cle(etat.idx)]);
       const rep = (partie.reponses || {})[cle(etat.idx)] || {}, n = (partie.config.ordre || []).length;
       const idm = (partie.config.ordre || [])[etat.idx];
-      eTexte.textContent = "Manche " + (etat.idx + 1) + " / " + n; const nf = finis(rep) + " / " + valeurs(joueurs).length; eFinis.textContent = ""; eFinis.append(h("span", { class: "long" }, nf + " ont terminé"), h("span", { class: "court" }, "✔ " + nf));
+      eTexte.textContent = "Manche " + (etat.idx + 1) + " / " + n; eFinis.textContent = finis(rep) + " / " + valeurs(joueurs).length + " ont terminé";
       GEO.badge(GEO.difficulteDe(partie.config, idm), GEO.coefDe(partie.config, idm), eNiveau);
       eBonus.hidden = !GEO.demandeNiveau(partie.config, mc);
     } else if (etat.phase === "revele") { $("#mur").hidden = true; montrer("resultat"); rendreResultat(etat.idx); }
@@ -288,8 +288,8 @@
     const etat = partie.etat; if (!etat || etat.phase !== "manche") return;
     const maintenant = FB.maintenant();
     const reste = Math.max(0, Math.ceil((etat.fin - maintenant) / 1000));
-    cube.valeur(reste, ((etat.fin || 0) - (etat.debut || 0)) / 1000);
-    GEO.Musique.intensite(reste <= 10); geoTele.tic(reste);
+    const part = Math.max(0, Math.min(1, (etat.fin - maintenant) / Math.max(1, (etat.fin || 0) - (etat.debut || 0)))); cube.valeur(reste);
+    GEO.Musique.intensite(reste <= 10); geoTele.tic(reste, part);
     if (reste !== dernierTic) { dernierTic = reste; if (reste > 0 && reste <= 10) GEO.Son.jouer(reste <= 3 ? "tac" : "tic"); }
     const nj = valeurs(partie.joueurs).length, nr = finis(((partie.reponses || {})[cle(etat.idx)]) || {});
     if (maintenant > etat.fin + 1500 || (nj > 0 && nr >= nj)) reveler(etat.idx);

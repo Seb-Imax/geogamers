@@ -425,24 +425,17 @@ window.GEO = (function () {
   }
 
   /* ---------- chrono : disque de verre, anneau qui se vide, secondes au centre (toujours visible) ---------- */
-  function Cube(host) {   // le nom est garde pour ne rien changer ailleurs
+  /* le chrono. Sur les telephones, Géo est loge dedans (geo : true) ; sur la tele, c'est lui qui vient s'y poser (geo-tele.js).
+     En attendant, le chrono montre son creux et les secondes : le temps reste toujours lisible. */
+  function Cube(host, o) {   // le nom est garde pour ne rien changer ailleurs
     host.classList.add("chrono-hote");
-    host.innerHTML = '<div class="chrono"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="piste" cx="50" cy="50" r="44"/><circle class="anneau" cx="50" cy="50" r="44" pathLength="100"/><g class="bille"><circle cx="94" cy="50" r="5"/></g></svg><b></b></div>';
-    const b = host.querySelector("b"), anneau = host.querySelector(".anneau"), bille = host.querySelector(".bille");
+    host.innerHTML = '<div class="chrono"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="piste" cx="50" cy="50" r="42"/></svg><b></b></div>';
+    const b = host.querySelector("b"), geo = o && o.geo && window.Geo ? Geo(host.querySelector(".chrono"), { dedans: true }) : null;
     host.hidden = true;   // cache tant qu'aucune manche n'a commence
-    let dernier = null;
     return {
-      valeur(n, total) {
-        const frac = total > 0 ? Math.max(0, Math.min(1, n / total)) : 1;
-        anneau.style.strokeDashoffset = String(100 - frac * 100);
-        bille.style.transform = "rotate(" + (frac * 360).toFixed(2) + "deg)";
-        if (n === dernier) return; dernier = n;
-        b.textContent = n;
-        const urgent = typeof n === "number" && n <= 10;
-        host.classList.toggle("urgent", urgent); host.classList.toggle("is-low", !urgent && frac <= 0.4);   // bleu, puis dore, puis rouge
-        if (urgent && n > 0) { host.classList.remove("bat"); void host.offsetWidth; host.classList.add("bat"); }
-      },
-      cacher(v) { host.hidden = !!v; }
+      valeur(n, part) { if (b.textContent !== String(n)) b.textContent = n; if (geo && !host.hidden) { geo.minuteur(part, n); host.classList.add("habite"); } },
+      niveau(n) { if (geo) geo.couleur({ 1: "bleu", 2: "jaune", 3: "rouge" }[n] || "bleu"); },
+      cacher(v) { if (host.hidden === !!v) return; host.hidden = !!v; if (v && geo) { geo.minuteur(null, 0, true); host.classList.remove("habite"); } }
     };
   }
 

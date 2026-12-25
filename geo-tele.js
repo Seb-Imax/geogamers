@@ -1,4 +1,5 @@
 /* Géo sur l'ecran du maitre (la tele) : ou il se place, ce qu'il ressent, ce qu'il dit.
+   Pendant la manche, il DEVIENT le chrono ; a la revelation, il ravale son anneau et redevient lui-meme.
    Regles : il ne cache jamais la vue d'un joueur ni la carte ; il ne donne jamais d'indice avant la revelation ;
    sa couleur est toujours celle du niveau en cours (1 bleu, 2 dore, 3 rouge) ; s'il n'a pas la place de parler, il se tait. */
 window.GeoTele = function () {
@@ -15,7 +16,7 @@ window.GeoTele = function () {
   const COULEUR = { 1: "bleu", 2: "jaune", 3: "rouge" };
   const $ = (s) => document.querySelector(s), rect = (e) => e && !e.closest("[hidden]") && e.getClientRects().length ? e.getBoundingClientRect() : null;
   const g = Geo(document.body, { taille: 160, x: innerWidth / 2, y: -300, cache: true });
-  let scene = "", niveau = 1, attentes = [], place = null, visible = false, suivi = null;
+  let scene = "", niveau = 1, attentes = [], place = null, visible = false, suivi = null, pose = false, bloque = false, temps = [60, 1];   // pose : il est change en chrono
   const plusTard = (ms, f) => { const s = scene + suivi; attentes.push(setTimeout(() => { if (scene + suivi === s) f(); }, ms)); };
   const oublier = () => { attentes.forEach(clearTimeout); attentes = []; };
   const phrase = (cle, nom) => { const l = PHRASES[cle] || []; return l.length ? l[Math.floor(Math.random() * l.length)].replace("{nom}", nom || "") : ""; };
@@ -26,12 +27,10 @@ window.GeoTele = function () {
       const a = $("#annonce"), h = a.offsetHeight || 260, t = Math.max(74, Math.min(210, innerHeight * .2, innerWidth * .34)), x = innerWidth / 2 - (PHRASES["niveau" + niveau].length ? t * .62 : 0);
       return { x, y: innerHeight / 2 - h / 2 - t * .36, t, cote: "droite", max: innerWidth - x - t * .59 - 26 };
     },
-    manche() {
-      const e = rect($("#etat")), b = rect($(".boutons-maitre")); if (!e || !b) return null;
-      const y = e.top + e.height / 2, ligne = Math.abs(y - (b.top + b.height / 2)) < 24;
-      if (!ligne) return { x: 14 + 26, y, t: 52, cote: "droite", max: 0 };            // telephone en portrait : a gauche de l'etat, et il se tait (sa bulle cacherait l'etat)
-      const t = Math.min(104, Math.max(46, e.height * 1.9)), trou = b.left - e.right; if (trou < t + 22) return null;
-      const x = e.right + 14 + t / 2; return { x, y: y - 3, t, cote: "droite", max: b.left - (x + t * .59) - 26, haut: 84 };
+    manche() {                                         // dans le creux du chrono, qu'il remplit exactement ; il ne parle que s'il reste de la place a cote
+      const c = rect($("#cube")); if (!c) return null; let bord = 12;
+      document.querySelectorAll("#mur .t-haut").forEach((e) => { const r = rect(e); if (r && r.top < c.bottom && r.bottom > c.top && r.right < c.left) bord = Math.max(bord, r.right); });
+      return { x: c.left + c.width / 2, y: c.top + c.height / 2, t: c.width * .63, cote: "gauche", max: c.left - bord - 32, haut: c.height };
     },
     resultat() {                                       // dans la marge vide a cote de la carte, sinon sous les boutons
       const z = rect($("#r-carte")), c = rect($("#r-carte .mono")); if (!z) return null;
@@ -50,48 +49,60 @@ window.GeoTele = function () {
     }
   };
   function placer(force) {
-    if (!scene) return; const p = PLACES[scene](); place = p;
+    if (!scene || bloque) return; const p = PLACES[scene](); place = p;
     if (!p) { if (visible) { visible = false; g.cacher(); } return; }
     const [x, y] = g.position(), loin = Math.hypot(p.x - x, p.y - y);
     if (!visible) { visible = true; g.aller(p.x, scene === "annonce" ? -p.t : p.y, { direct: true }).montrer(); }          // la premiere fois, il tombe du ciel
-    if (force || loin > 3) g.aller(p.x, p.y, scene === "annonce" ? { raideur: 80, amorti: 10.5 } : { raideur: 48, amorti: 11 });
-    g.taille(p.t);
+    if (force || loin > 3) g.aller(p.x, p.y, scene === "annonce" ? { raideur: 80, amorti: 12.5 } : { raideur: 46, amorti: 12.4 });
+    g.taille(scene === "manche" && !pose ? p.t * 1.5 : p.t);      // en vol il reste bien visible ; il ne retrecit qu'en versant son anneau
   }
   setInterval(placer, 200); addEventListener("resize", () => placer());
   $("#v-resultat").addEventListener("scroll", () => { if (scene !== "resultat" || !visible) return; const p = PLACES.resultat(); if (p) { place = p; g.aller(p.x, p.y, { direct: true }); } }, { passive: true });   // sur telephone, il defile avec la carte
   function parler(cle, nom, duree) { const t = phrase(cle, nom), p = place; if (t && p && p.max > 60) g.dire(t, { cote: p.cote, max: p.max, haut: p.haut, duree }); }
-  function entrer(s, qui) { if (scene === s && suivi === qui) return false; oublier(); g.taire(); scene = s; suivi = qui; return true; }
+  function entrer(s, qui) { if (scene === s && suivi === qui) return false; oublier(); g.taire(); bloque = false; g.aller(...g.position(), { arrivee: null }); scene = s; suivi = qui; return true; }
+  /* il file vers le chrono et s'y change des qu'il arrive */
+  function versChrono(elan) {
+    scene = "manche"; g.humeur("neutre").regarder(); placer(true); if (!place) return;
+    g.aller(place.x, place.y, { raideur: 46, amorti: 12.4, elan, arrivee: () => { pose = true; g.taille(place.t); g.minuteur(temps[1], temps[0]); $("#cube").classList.add("habite"); } });
+  }
+  /* il quitte le chrono : l'anneau rentre d'abord dans son corps, puis il s'elance */
+  function partir(f) {
+    $("#cube").classList.remove("habite"); if (!pose) return f();
+    pose = false; bloque = true; g.minuteur(null); plusTard(580, () => { bloque = false; f(); });
+  }
 
-  let dit10 = false, humeurTemps = "", vus = new Set(), cible = false, jugee = false;
+  let dit10 = false, vus = new Set(), cible = false, jugee = false;
   const api = {
     phrases: PHRASES, geo: g,
     niveau(n) { if (n === niveau) return; niveau = n; g.couleur(COULEUR[n] || "bleu"); },
-    cacher() { if (!scene) return; oublier(); g.taire(); scene = ""; suivi = null; visible = false; g.cacher(); },
-    /* debut de manche : il se pose sur l'annonce, puis file se ranger en bas */
+    cacher() { if (!scene) return; oublier(); g.taire(); g.minuteur(null, 0, true); pose = bloque = false; $("#cube").classList.remove("habite"); scene = ""; suivi = null; visible = false; g.cacher(); },
+    /* debut de manche : il s'ecrase sur l'annonce, puis file se changer en chrono */
     annonce(idx, dif) {
-      if (!entrer("annonce", idx)) return; dit10 = false; humeurTemps = "";
-      api.niveau(dif); g.humeur("neutre").regarder(); placer(true);
-      plusTard(420, () => { g.ecraser(.5).humeur(dif === 3 ? "surprise" : dif === 2 ? "etonne" : "joie"); parler("niveau" + dif, "", 2050); });
-      plusTard(2550, () => { scene = "manche"; g.humeur("neutre"); placer(true); });
+      if (!entrer("annonce", idx)) return; dit10 = false; temps = [60, 1];
+      partir(() => {
+        g.humeur("neutre").regarder(); api.niveau(dif); placer(true);
+        const [x, y] = g.position(); g.aller(place ? place.x : x, place ? place.y : y, { raideur: 80, amorti: 12.5, arrivee: () => {
+          g.ecraser(.55).flaque(.34);
+          plusTard(400, () => { g.humeur(dif === 3 ? "surprise" : dif === 2 ? "etonne" : "joie").forme(dif === 3 ? "etoile" : dif === 2 ? "oreilles" : "losange", .3); parler("niveau" + dif, "", 1600); });
+        } });
+        plusTard(2550, () => versChrono([-520, 300]));
+      });
     },
-    manche(idx, dif) { if (scene === "annonce" && suivi === idx) return; if (entrer("manche", idx)) { dit10 = false; humeurTemps = ""; g.humeur("neutre").regarder(); } api.niveau(dif); placer(); },
-    /* le temps : il surveille le chrono, s'inquiete a 10 s et panique a la fin */
-    tic(reste) {
-      if (scene !== "manche") return;
-      const h = reste > 10 ? "" : reste > 6 ? "stress" : reste > 0 ? "panique" : "fini"; if (h === humeurTemps) return; humeurTemps = h;
-      if (!h || h === "fini") { if (!h) dit10 = false; g.humeur("neutre").regarder(); return; }
-      const c = rect($("#cube")) || { left: innerWidth - 60, top: 10, width: 50, height: 50 }; g.regarder(c.left + c.width / 2, c.top + c.height / 2).humeur(h);
-      if (!dit10 && reste >= 10) { dit10 = true; parler("dixSecondes"); }
+    manche(idx, dif) { if ((scene === "annonce" || scene === "manche") && suivi === idx) { placer(); return; } entrer("manche", idx); dit10 = false; api.niveau(dif); versChrono(); },
+    /* le temps : c'est lui qui le porte ; il s'inquiete a 10 s et panique a la fin (geo.js) */
+    tic(reste, part) {
+      temps = [reste, part]; if (scene !== "manche" || !pose) return; g.minuteur(part, reste);
+      if (reste > 10) dit10 = false; else if (!dit10) { dit10 = true; if (reste === 10) parler("dixSecondes"); }
     },
     /* un joueur vient de faire un essai (deja visible sur sa tuile) : il jette un oeil, content si c'est bon */
     essai(tuile, bon) {
-      if (scene !== "manche" || humeurTemps) return; const r = rect(tuile); if (!r) return; g.regarder(r.left + r.width / 2, r.top + r.height / 2); if (bon) g.humeur("joie").sauter(.6);
-      plusTard(1700, () => { if (!humeurTemps) g.humeur("neutre").regarder(); });
+      if (scene !== "manche" || g.presse()) return; const r = rect(tuile); if (!r) return; g.regarder(r.left + r.width / 2, r.top + r.height / 2); if (bon) g.humeur("joie").sauter(.5);
+      plusTard(1700, () => { if (!g.presse()) g.humeur("neutre").regarder(); });
     },
     /* resultat : il suit les points qui tombent, s'etonne de la bonne reponse, puis reagit au classement */
     resultat(idx, res, joueurs, dif) {
       const l = Object.keys(joueurs || {}).map((id) => Object.assign({ id }, joueurs[id])), v = res.vus || {};
-      if (entrer("resultat", idx)) { api.niveau(dif); g.humeur("neutre").regarder(); vus = new Set(Object.keys(v)); cible = !!res.cibleVue; jugee = cible && l.every((j) => v[j.id]); placer(true); return; }
+      if (entrer("resultat", idx)) { api.niveau(dif); vus = new Set(Object.keys(v)); cible = !!res.cibleVue; jugee = cible && l.every((j) => v[j.id]); g.regarder(); partir(() => { g.humeur("neutre"); placer(true); }); return; }
       const voir = (e) => { const r = rect(e); if (r) g.regarder(r.left + r.width / 2, r.top + r.height / 2); };
       Object.keys(v).filter((id) => !vus.has(id)).forEach((id) => { vus.add(id); voir($('#r-carte .pin[data-j="' + CSS.escape(id) + '"]')); });
       if (res.cibleVue && !cible) { cible = true; g.humeur("surprise"); voir($("#r-carte .pin.cible")); }
@@ -108,7 +119,7 @@ window.GeoTele = function () {
     },
     /* podium : la partie est finie, il reprend sa couleur principale */
     podium(joueurs) {
-      if (!entrer("podium", 0)) return; api.niveau(1); g.humeur("etonne").regarder(); placer(true);
+      if (!entrer("podium", 0)) return; partir(() => { g.humeur("etonne").regarder(); api.niveau(1); placer(true); });
       const l = Object.values(joueurs || {}).sort((a, b) => (b.total || 0) - (a.total || 0)), seul = l.length && (l.length < 2 || (l[0].total || 0) > (l[1].total || 0));
       plusTard(1900, () => { g.humeur("fete"); if (seul) parler("vainqueur", l[0].nom, 4200); }); plusTard(6600, () => g.humeur("joie")); plusTard(8200, () => g.clin());
     }
