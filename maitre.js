@@ -19,7 +19,10 @@
   const cube = GEO.Cube($("#cube"));
   const hud = GEO.Classement($("#hud-classement"));
   const clRes = GEO.Classement($("#r-classement"));
-  const eTexte = h("span"), eFinis = h("span", { class: "dim" }), eNiveau = h("span"), eBonus = h("span", { class: "dim" }, "Bonus carte"); $("#etat").append(eTexte, eNiveau, eFinis, eBonus);
+  /* les outils du maitre : texte sur grand ecran, icone seule sur telephone */
+  const outil = (id, texte, coupe) => { const b = $(id); b.querySelector(".txt").textContent = texte; b.setAttribute("aria-label", texte); b.classList.toggle("is-off", !!coupe); };
+  const texteCache = (id) => !$(id).querySelector(".txt").offsetWidth;
+  const eTexte = h("span"), eFinis = h("span", { class: "dim" }), eNiveau = h("span"), eBonus = h("span", { class: "dim e-bonus" }, "Bonus carte"); $("#etat").append(eTexte, eNiveau, eFinis, eBonus);
   const mur = Mur($("#mur"));
   const revelation = GEO.Revelation($("#r-carte"), clRes, { son: true });
 
@@ -229,7 +232,7 @@
       mur.manche(etat.idx, mc ? mc.pano : null);
       const avecMur = voirMur && valeurs(joueurs).length > 0;
       $("#mur").hidden = !avecMur; $("#hud-classement").hidden = avecMur;
-      $("#btn-vue").hidden = !valeurs(joueurs).length; $("#btn-vue").textContent = avecMur ? "Vue 360°" : "Vue des joueurs";
+      $("#btn-vue").hidden = !valeurs(joueurs).length; outil("#btn-vue", avecMur ? "Vue 360°" : "Vue des joueurs"); $("#btn-vue").classList.toggle("vers-mur", !avecMur);
       if (avecMur) mur.maj(joueurs, (partie.essais || {})[cle(etat.idx)], (partie.reponses || {})[cle(etat.idx)]);
       const rep = (partie.reponses || {})[cle(etat.idx)] || {}, n = (partie.config.ordre || []).length;
 const idm = (partie.config.ordre || [])[etat.idx];
@@ -303,7 +306,7 @@ const idm = (partie.config.ordre || [])[etat.idx];
       else { apercu = a.id !== "aucune"; if (apercu) GEO.Musique.manche(0); else GEO.Musique.arreter(); }   // apercu dans le salon
     } }, a.nom)));
     [...hote.children].forEach((b) => b.classList.toggle("primaire", b.dataset.id === c));   // les memes boutons : le liquide glisse
-    $("#btn-musique").textContent = "Musique : " + GEO.Musique.nom(c);
+    outil("#btn-musique", "Musique : " + GEO.Musique.nom(c), c === "aucune");
   }
   $("#l-volume").value = Math.round(GEO.Musique.volume() * 100);
   GEO.glissiere($("#l-volume"));
@@ -311,6 +314,7 @@ const idm = (partie.config.ordre || [])[etat.idx];
   $("#btn-musique").addEventListener("click", () => {
     const l = GEO.Musique.AMBIANCES.map((a) => a.id), c = l[(l.indexOf(GEO.Musique.choix()) + 1) % l.length];
     GEO.Musique.choisir(c); majMusique(); GEO.Musique.manche((partie.etat || {}).idx);
+    if (texteCache("#btn-musique")) { document.querySelectorAll(".toast").forEach((t) => t.remove()); toast("Musique : " + GEO.Musique.nom(c)); }
   });
   majMusique();
   /* « Tout revéler » : les joueurs restants apparaissent un par un, toutes les 1,4 s */
@@ -323,7 +327,7 @@ const idm = (partie.config.ordre || [])[etat.idx];
     $("#btn-tout").disabled = false;
   });
   $("#btn-vue").addEventListener("click", () => { voirMur = !voirMur; rendre(); });
-  const majBoutonSon = () => ($("#btn-son").textContent = "Son : " + (GEO.Son.actif() ? "oui" : "non"));
+  const majBoutonSon = () => outil("#btn-son", "Son : " + (GEO.Son.actif() ? "oui" : "non"), !GEO.Son.actif());
   $("#btn-son").addEventListener("click", () => { GEO.Son.basculer(); majBoutonSon(); }); majBoutonSon();
 
   $("#btn-plus").addEventListener("click", () => FB.fusion(racine() + "/etat", { fin: (partie.etat.fin || FB.maintenant()) + 15000 }));

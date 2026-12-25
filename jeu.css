@@ -347,7 +347,25 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 .barre-maitre .etat{align-self:center}
 .boutons-maitre{display:flex;gap:10px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
 .boutons-maitre .btn:not(.primaire){box-shadow:var(--flottant)}
-@media (max-width:700px){.mur{bottom:170px}}
+/* sur telephone, les trois outils deviennent des ronds avec une icone : tout tient sur une ligne */
+.outil .ico{display:none;width:22px;height:22px}
+.outil .barre,.outil.is-off .ondes,.outil .vmur,.outil.vers-mur .v360{display:none}
+.outil.is-off .barre,.outil.vers-mur .vmur{display:inline}
+.outil.is-off{color:var(--dim)}
+@media (max-width:700px),(orientation:landscape) and (max-height:560px){
+  .outil .txt{display:none}.outil .ico{display:block}
+  .boutons-maitre .btn.outil{flex:none;width:48px;min-height:48px;padding:0}
+}
+@media (max-width:780px){.barre-maitre .e-bonus{display:none}}
+@media (max-width:700px) and (orientation:portrait){
+  .barre-maitre{flex-direction:column;align-items:stretch;flex-wrap:nowrap}
+  .barre-maitre .etat{align-self:stretch;flex-wrap:nowrap;justify-content:space-between;white-space:nowrap;gap:8px;padding:10px 18px;font-size:clamp(13px,3.8vw,16px)}
+  .boutons-maitre{flex-wrap:nowrap;justify-content:stretch;gap:9px}
+  .boutons-maitre .btn{min-height:48px;padding-inline:16px}
+  #btn-plus{flex:none}#btn-reveler{flex:1}
+  .mur{bottom:130px;grid-template-columns:1fr!important}      /* des bandes larges : la vue 360 y est bien plus lisible */
+  .maitre .hud-classement{bottom:130px}
+}
 
 /* revelation : les points tombent un par un */
 .pin.rv > i{animation:tombe .55s var(--ressort) both;animation-delay:var(--d,0ms)}
@@ -450,7 +468,8 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
   .barre-maitre .etat span{overflow:hidden;text-overflow:ellipsis}
   .barre-maitre .etat .badge{flex:none}
   .boutons-maitre{flex:none;flex-wrap:nowrap;gap:7px}
-  .boutons-maitre .btn{min-height:36px;padding:6px 13px;font-size:13px}
+  .boutons-maitre .btn{min-height:40px;padding:6px 15px;font-size:14px}
+  .boutons-maitre .btn.outil{width:40px;min-height:40px}.outil .ico{width:19px;height:19px}
   .mur{bottom:60px;top:8px;left:10px;right:10px;gap:11px}
   .tuile{border-radius:22px}
   .t-statut{font-size:12px;padding:6px 13px;bottom:8px}
