@@ -18,5 +18,6 @@
   {"id":"wolfenstein-1","jeu":"wolfenstein","pano":"medias/pano-wolfenstein-1.jpg","titre":"Wolfenstein The New Order - Gare du bunker","image":"medias/vue-wolfenstein.jpg"},
   {"id":"alan-wake-1","jeu":"alan-wake","pano":"medias/pano-alan-wake-1.jpg","titre":"Alan Wake - Centre d’accueil d’Elderwood","image":"medias/vue-alan-wake.jpg"},
   {"id":"anthem-1","jeu":"anthem","pano":"medias/pano-anthem-1.jpg","titre":"Anthem - Fort Tarsis","image":"medias/vue-anthem.jpg"},
-  {"id":"ac-origins-1","jeu":"ac-origins","pano":"medias/pano-ac-origins-1.jpg","titre":"Assassin's Creed Origins - Alexandrie","image":"medias/vue-ac-origins.jpg"}
+  {"id":"ac-origins-1","jeu":"ac-origins","pano":"medias/pano-ac-origins-1.jpg","titre":"Assassin's Creed Origins - Alexandrie","image":"medias/vue-ac-origins.jpg"},
+  {"id":"batman-asylum-1","jeu":"batman-asylum","pano":"medias/pano-batman-asylum-1.jpg","titre":"Batman Arkham Asylum - Pénitencier","image":"medias/vue-batman-asylum.jpg"}
 ]
