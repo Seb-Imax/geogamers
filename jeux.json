@@ -32,5 +32,6 @@
   {"id":"stray","nom":"Stray","carte":"medias/carte-stray.png","taille":"moyenne","alias":["stray"],"image":"medias/jeu-stray.jpg"},
   {"id":"wolfenstein","nom":"Wolfenstein The New Order","carte":"medias/carte-wolfenstein.jpg","taille":"moyenne","alias":["wolfenstein new order","new order","the new order","wolfenstein tno","wolf new order"],"famille":["wolfenstein","wolf"],"image":"medias/jeu-wolfenstein.jpg"},
   {"id":"alan-wake","nom":"Alan Wake","carte":"medias/carte-alan-wake.jpg","taille":"grande","alias":["alan wake 1","alan wake remastered"],"image":"medias/jeu-alan-wake.jpg"},
-  {"id":"anthem","nom":"Anthem","carte":"medias/carte-anthem.jpg","taille":"immense","alias":["anthem"],"image":"medias/jeu-anthem.jpg"}
+  {"id":"anthem","nom":"Anthem","carte":"medias/carte-anthem.jpg","taille":"immense","alias":["anthem"],"image":"medias/jeu-anthem.jpg"},
+  {"id":"ac-origins","nom":"Assassin's Creed Origins","carte":"medias/carte-ac-origins.jpg","taille":"grande","alias":["ac origins","origins","aco"],"famille":["assassins creed","assassin creed","ac"],"image":"medias/jeu-ac-origins.jpg"}
 ]
