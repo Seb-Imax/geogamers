@@ -742,7 +742,17 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { temps, essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  /* une page gardee en memoire (telephone, TV restee ouverte) sur une ancienne version se met a jour toute seule.
+     A chaque publication : meme numero ici, dans version.json et dans les ?v= des pages. peut() : est-ce le bon moment ? */
+  const VERSION = "20261226g";
+  async function aJour(peut) {
+    try {
+      const { v } = await lireJSON("version.json"); if (!v || v === VERSION || (peut && !peut()) || sessionStorage.getItem("geo_maj") === v) return true;
+      sessionStorage.setItem("geo_maj", v); await fetch(location.href, { cache: "reload" }); location.reload(); return false;
+    } catch { return true; }
+  }
+  const suivreVersion = (peut) => { aJour(peut); document.addEventListener("visibilitychange", () => { if (!document.hidden) aJour(peut); }); };
+  return { suivreVersion, temps, essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
 
 /* ---------- boutons : un reflet unique suit le doigt ou la souris, petit rebond au toucher ---------- */

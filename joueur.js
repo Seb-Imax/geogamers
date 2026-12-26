@@ -413,4 +413,5 @@
 
   /* ---------- ecoute en direct ---------- */
   FB.ecoute(racine, (v) => { partie = v || {}; rendre(); }, { ignorer: ["vues"] });
+  GEO.suivreVersion(() => (partie.etat || {}).phase !== "manche");
 })();

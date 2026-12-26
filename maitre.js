@@ -11,6 +11,7 @@
   try { [jeux, manches] = await Promise.all([GEO.lireJSON("jeux.json"), GEO.lireJSON("manches.json")]); }
   catch { document.body.textContent = "Impossible de charger le jeu."; return; }
   await FB.reglerHorloge();
+  GEO.suivreVersion(() => !partie.etat || partie.etat.phase === "lobby");
   $("#lien-prep").href = lien("preparer.html");
 
   let code = stock.lire("geo_maitre_code");

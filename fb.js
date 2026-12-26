@@ -27,18 +27,24 @@ window.FB = (function () {
   /* --- horloge partagee -------------------------------------------------- */
   const HORODATAGE = { ".sv": "timestamp" };
 
+  /* « parties/_horloge » et pas « _horloge » : les regles de la base (regles-firebase.json) n'autorisent l'ecriture que sous « parties ».
+     Trois mesures, on garde la plus rapide (la plus juste). En cas d'echec, on garde le dernier reglage connu. */
   async function reglerHorloge() {
-    const cle = "_horloge/" + Math.random().toString(36).slice(2, 10);
-    try {
-      const avant = Date.now();
-      await ecrire(cle, HORODATAGE);
-      const apres = Date.now();
-      const serveur = await lire(cle);
-      if (typeof serveur === "number") ecart = serveur - (avant + apres) / 2;
-      effacer(cle).catch(() => {});
-    } catch (e) { ecart = 0; }
+    let mieux = Infinity;
+    for (let n = 0; n < 3; n++) {
+      const cle = "parties/_horloge/" + Math.random().toString(36).slice(2, 10);
+      try {
+        const avant = Date.now(); await ecrire(cle, HORODATAGE);
+        const apres = Date.now(), serveur = await lire(cle);
+        if (typeof serveur === "number" && apres - avant < mieux) { mieux = apres - avant; ecart = serveur - (avant + apres) / 2; }
+        effacer(cle).catch(() => {});
+      } catch (e) { console.warn("horloge", e); }
+    }
     return ecart;
   }
+  /* telephone deverrouille, onglet rouvert : on se remet a l'heure */
+  let dernierReglage = 0;
+  document.addEventListener("visibilitychange", () => { if (document.hidden || Date.now() - dernierReglage < 60000) return; dernierReglage = Date.now(); reglerHorloge(); });
   const maintenant = () => Date.now() + ecart;
 
   /* --- ecoute en direct -------------------------------------------------- */
