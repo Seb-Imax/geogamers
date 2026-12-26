@@ -318,7 +318,24 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 .puce.avec-av::before{display:none}
 .podium .avatar{width:44px;height:44px;font-size:18px}
 .profil{display:flex;align-items:center;gap:20px}
-.profil input{flex:1;min-width:0}
+.p-nom{font-size:30px;font-weight:700;line-height:1.15;letter-spacing:-.02em;transition:color .5s}
+/* « Qui es-tu ? » : trois grands boutons ; un prenom deja pris s'efface */
+.prenoms{display:grid;gap:16px}
+.btn.prenom{min-height:84px;gap:16px;font-size:26px;font-weight:700;letter-spacing:-.01em}
+.btn.prenom small{font-size:15px;font-weight:500;letter-spacing:0;color:var(--dim)}
+.btn.prenom.pris{color:var(--dim);background:var(--surf);box-shadow:none}
+.btn.prenom.pris .avatar{opacity:.55}
+.btn.prenom.choisi{box-shadow:0 0 0 2px var(--bleu-2)}
+.avatar.moyen{width:46px;height:46px;font-size:20px;color:var(--fg);background:var(--ardoise);box-shadow:none}
+.btn.pris .avatar.moyen{box-shadow:0 0 0 2px var(--c)}
+@media (orientation:landscape) and (max-height:500px){.prenoms{grid-template-columns:repeat(3,1fr)}.btn.prenom{flex-direction:column;gap:8px;min-height:132px;padding:12px;border-radius:34px;font-size:22px}.btn.prenom small{margin-top:-8px}}
+/* choix de la couleur : des pastilles creuses ; la mienne se remplit en grand, celle d'un autre s'efface */
+.couleurs{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;justify-items:center}
+.pastille{position:relative;width:46px;height:46px;padding:0;border:0;border-radius:50%;background:var(--creux);box-shadow:var(--enfonce-petit);cursor:pointer}
+.pastille::before{content:"";position:absolute;inset:0;border-radius:50%;background:var(--c);transform:scale(.56);transition:transform .5s var(--ressort),opacity .4s}
+.pastille[aria-checked=true]::before{transform:scale(.9)}
+.pastille:disabled{cursor:default}.pastille:disabled::before{opacity:.16}
+.pastille:focus-visible{outline:2px solid var(--fg);outline-offset:3px}
 .av-hote{position:relative;flex:none;width:70px;height:70px}
 .btn-photo{position:absolute;right:-8px;bottom:-6px;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--liquide);color:var(--encre);box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;transition:transform .5s var(--ressort)}
 .btn-photo:active{transform:scale(.9);transition-duration:.1s}

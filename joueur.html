@@ -1,16 +1,24 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<meta name="theme-color" content="#14171b"><title>GeoGamers - Joueur</title><link rel="stylesheet" href="jeu.css?v=20261226u"></head>
+<meta name="theme-color" content="#14171b"><title>GeoGamers - Joueur</title><link rel="stylesheet" href="jeu.css?v=20261227a"></head>
 <body><div class="fond"></div>
+
+<section id="v-qui" class="page" hidden>
+  <header class="entete"><div><div class="logo" id="q-code"></div><h1 class="titre">Qui es-tu ?</h1></div><div class="logis" data-geo="neutre" aria-hidden="true"></div></header>
+  <div class="pile"><div class="prenoms" id="q-prenoms"></div>
+  <div class="carte-ui pile" id="q-confirme" hidden><div id="q-texte" style="text-align:center"></div><button class="btn primaire" id="q-oui" type="button">C'est moi, je reprends ma place</button></div></div>
+</section>
 
 <section id="v-attente" class="page" hidden>
   <header class="entete"><div><div class="logo">GeoGamers</div><h1 class="titre">En attente du maître du jeu…</h1></div><div class="logis" data-geo="neutre" aria-hidden="true"></div></header>
   <div class="carte-ui"><div class="dim">Partie</div><div class="code" id="a-code"></div></div>
-  <div class="carte-ui"><div class="dim" style="margin-bottom:10px">Ton profil</div>
+  <div class="carte-ui pile">
     <div class="profil"><div class="av-hote" id="a-photo-hote"><span id="a-avatar"></span></div>
-      <input type="text" id="a-nom" maxlength="12" placeholder="Ton pseudo" autocomplete="off"></div>
-    <div class="dim" style="font-size:14px;margin-top:12px">Touche l'appareil photo pour prendre ta photo de profil.</div></div>
+      <div><div class="p-nom" id="a-nom"></div><div class="dim" style="font-size:14px">Touche l'appareil photo pour prendre ta photo.</div></div></div>
+    <div class="dim">Ta couleur</div>
+    <div class="couleurs" id="a-couleurs" role="radiogroup" aria-label="Ta couleur"></div>
+    <button class="btn petit" id="a-changer" type="button" style="justify-self:center"></button></div>
   <div class="carte-ui"><div class="dim" style="margin-bottom:8px">Joueurs connectés</div><div class="joueurs-liste" id="a-joueurs"></div></div>
 </section>
 
@@ -53,5 +61,5 @@
 <div class="annonce" id="annonce" hidden></div>
 <div id="feuille" class="feuille" hidden></div>
 
-<script src="fb.js?v=20261226u"></script><script src="commun.js?v=20261226u"></script><script src="geo.js?v=20261226u"></script><script src="pancarte.js?v=20261226u"></script><script src="joueur.js?v=20261226u"></script>
+<script src="fb.js?v=20261227a"></script><script src="commun.js?v=20261227a"></script><script src="geo.js?v=20261227a"></script><script src="pancarte.js?v=20261227a"></script><script src="joueur.js?v=20261227a"></script>
 </body></html>

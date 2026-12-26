@@ -6,15 +6,14 @@
   if (code.length !== 4) { location.replace(lien("index.html")); return; }
 
   const stock = { lire: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, ecrire: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
-  let jid = stock.lire("geo_jid_" + code);
-  if (!jid) { jid = GEO.aleaId(); stock.ecrire("geo_jid_" + code, jid); }
-  const nom = (p.get("nom") || stock.lire("geo_nom") || "").trim().slice(0, 12);
+  let jid = stock.lire("geo_jid_" + code);          // ma place dans la partie : « yann », « theo » ou « jayson »
+  let app = stock.lire("geo_app"); if (!app) { app = GEO.aleaId(); stock.ecrire("geo_app", app); }          // ce telephone : une place = un seul telephone a la fois
   const photo = stock.lire("geo_photo") || null;
   const racine = "parties/" + code;
   const cle = (i) => "m" + i;
   const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-  const vues = ["attente", "jeu", "resultat", "fin"];
+  const vues = ["qui", "attente", "jeu", "resultat", "fin"];
   const montrer = (v) => vues.forEach((x) => ($("#v-" + x).hidden = x !== v));
   function toast(t) { const e = h("div", { class: "toast" }, t); document.body.append(e); setTimeout(() => e.remove(), 2600); }
   function erreurFatale(msg) {
@@ -32,20 +31,42 @@
   if (!etat0) return erreurFatale("Cette partie n'existe pas.");
 
   try {
-    const moi = await FB.lire(racine + "/joueurs/" + jid);
-    if (!moi) {
-      if (!nom) { location.replace(lien("index.html", { code })); return; }
-      const tous = (await FB.lire(racine + "/joueurs")) || {};
-      const pris = new Set(Object.values(tous).map((j) => j.couleur));
-      let c = 0; while (pris.has(c)) c++;
-      await FB.ecrire(racine + "/joueurs/" + jid, { nom, couleur: c, total: 0, photo });
-    } else {
-      const maj = {};
-      if (nom && moi.nom !== nom) maj.nom = nom;
-      if (photo && moi.photo !== photo) maj.photo = photo;
-      if (Object.keys(maj).length) await FB.fusion(racine + "/joueurs/" + jid, maj);
-    }
+    const moi = jid ? await FB.lire(racine + "/joueurs/" + jid) : null;
+    if (!moi || (moi.app && moi.app !== app)) await choisirPrenom();          // sinon je retrouve ma place tout seul
+    else if (photo && moi.photo !== photo) await FB.fusion(racine + "/joueurs/" + jid, { photo });
   } catch { return erreurFatale("Impossible de te faire entrer dans la partie."); }
+
+  /* ---------- « Qui es-tu ? » : trois prenoms, un prenom deja pris est grise ; si c'est bien moi (telephone change, page fermee), je reprends ma place et mes points ---------- */
+  function choisirPrenom() {
+    return new Promise((fini) => {
+      montrer("qui"); $("#q-code").textContent = "Partie " + code;
+      let joueurs = {}, demande = null, occupe = false; const conf = $("#q-confirme");
+      const boutons = GEO.PRENOMS.map((q) => { const b = h("button", { class: "btn prenom", type: "button", onclick: () => (pris(joueurs[q.id]) ? demander(q) : entrer(q)) }); $("#q-prenoms").append(b); return [q, b]; });
+      const pris = (j) => !!j && j.app !== app;
+      const demander = (q) => { demande = demande === q ? null : q; rendreQui(); if (demande) conf.scrollIntoView({ block: "nearest", behavior: "smooth" }); };
+      function rendreQui() {
+        if (demande && !pris(joueurs[demande.id])) demande = null;
+        boutons.forEach(([q, b]) => { const j = joueurs[q.id], oui = pris(j), k = (oui && (j.photo || "") + j.couleur) + "|" + oui; b.classList.toggle("pris", oui); b.classList.toggle("choisi", demande === q);
+          if (b.dataset.k !== k) { b.dataset.k = k; b.textContent = ""; b.append(GEO.avatar(oui ? j : { nom: q.nom }, "moyen"), h("span", {}, q.nom), ...(oui ? [h("small", {}, "déjà pris")] : [])); } });
+        conf.hidden = !demande; if (demande) $("#q-texte").textContent = demande.nom + " est déjà dans la partie. Si c'est toi, tu retrouves ta place et tes points.";
+      }
+      async function entrer(q, reprise) {
+        if (occupe) return; occupe = true;
+        try {
+          const tous = (await FB.lire(racine + "/joueurs")) || {}, deja = tous[q.id];
+          if (pris(deja) && !reprise) { joueurs = tous; demande = q; occupe = false; return rendreQui(); }          // quelqu'un vient de le prendre
+          if (deja) await FB.fusion(racine + "/joueurs/" + q.id, Object.assign({ app }, photo && !deja.photo ? { photo } : {}));
+          else { const c = couleurLibre(tous, q.id, +(stock.lire("geo_couleur") ?? -1)); await FB.ecrire(racine + "/joueurs/" + q.id, { nom: q.nom, couleur: c, total: 0, photo, app }); }
+          jid = q.id; stock.ecrire("geo_jid_" + code, jid); stop(); fini();
+        } catch { occupe = false; toast("Ça n'a pas marché, réessaie"); }
+      }
+      $("#q-oui").onclick = () => demande && entrer(demande, true);
+      const stop = FB.ecoute(racine + "/joueurs", (v) => { joueurs = v || {}; rendreQui(); }); rendreQui();
+    });
+  }
+  function couleurLibre(joueurs, moi, voulue) {
+    const pris = new Set(Object.entries(joueurs || {}).filter(([id]) => id !== moi).map(([, j]) => j.couleur)), l = GEO.CHOIX_COULEURS.filter((c) => !pris.has(c)); return l.includes(voulue) ? voulue : l[0] ?? 0;
+  }
 
   const pano = GEO.Pano($("#canvas"));
   /* ce que je regarde est montre sur la tele (jamais la carte ni mes reponses) : orientation de la vue + carte ouverte ou non */
@@ -79,7 +100,7 @@
   const clRes = GEO.Classement($("#r-classement"));
   const revelation = GEO.Revelation($("#r-carte"), clRes, { moi: jid });
 
-  let partie = {}, vuDansLaPartie = false, idxCourant = -1, brouillon = { jeu: null, niveau: null, aide: false, x: null, y: null }, envoye = false, carteRes = null, resAffiche = -1;
+  let partie = {}, vuDansLaPartie = false, parti = false, idxCourant = -1, brouillon = { jeu: null, niveau: null, aide: false, x: null, y: null }, envoye = false, carteRes = null, resAffiche = -1;
   const NB_ESSAIS = 3, NB_ESSAIS_CARTE = 3;   // 3 essais pour le jeu, 3 pour la carte ecrite (1 seul avec les propositions)
   const essaisVides = () => ({ n: 0, ok: false, perdu: false, texte: null, jeuId: null });
   const carteVide = () => ({ n: 0, ok: false, perdu: false, aide: false, texte: null, id: null, fin: false });
@@ -89,15 +110,17 @@
   function rendre() {
     const etat = partie.etat || { phase: "lobby" };
     const joueurs = partie.joueurs || {};
+    if (parti) return;
     if (joueurs[jid]) vuDansLaPartie = true;
     else if (vuDansLaPartie) return retireDeLaPartie();
+    if (joueurs[jid] && joueurs[jid].app && joueurs[jid].app !== app) return placeReprise(joueurs[jid].nom);
     hud.rendre(joueurs, jid); majRang(joueurs);
     cube.niveau(GEO.difficulteDe(partie.config, ((partie.config || {}).ordre || [])[etat.idx])); cube.cacher(etat.phase !== "manche"); if (etat.phase !== "manche") pancarte.arreter();
     if (etat.phase === "lobby") {
       montrer("attente"); $("#a-code").textContent = code;
       const l = $("#a-joueurs"); l.textContent = "";
       valeurs(joueurs).forEach((j) => l.append(h("span", { class: "puce avec-av", style: "--c:" + GEO.COULEURS[(j.couleur || 0) % GEO.COULEURS.length] }, GEO.avatar(j, "mini"), j.nom)));
-      majProfil(joueurs[jid]);
+      majProfil(joueurs[jid], joueurs);
     } else if (etat.phase === "manche") {
       montrer("jeu");
       if (idxCourant !== etat.idx) nouvelleManche(etat);
@@ -360,28 +383,33 @@
     await revelation.maj(idx, res, partie.joueurs, carteJ);
   }
 
-  /* ---------- profil : pseudo et photo, modifiables dans la salle d'attente ---------- */
-  let profilPret = false;
-  function majProfil(moi) {
+  /* ---------- profil : photo et couleur, modifiables dans la salle d'attente ; le prenom est impose ---------- */
+  let profilPret = false, pastilles = [], recolore = false;
+  async function prendreCouleur(c) {
+    try {
+      const tous = (await FB.lire(racine + "/joueurs")) || {}; if (couleurLibre(tous, jid, c) !== c) return toast("Couleur déjà prise");
+      await FB.fusion(racine + "/joueurs/" + jid, { couleur: c }); stock.ecrire("geo_couleur", c);
+    } catch { toast("Couleur non enregistrée, réessaie"); }
+  }
+  function majProfil(moi, joueurs) {
     if (!moi) return;
+    const autres = valeurs(joueurs).filter((j) => j.id !== jid);
+    if (!recolore && autres.some((j) => j.couleur === moi.couleur && j.id < jid)) { recolore = true; FB.fusion(racine + "/joueurs/" + jid, { couleur: couleurLibre(joueurs, jid, -1) }).catch(() => {}).then(() => (recolore = false)); }      // deux telephones ont pris la meme au meme instant
+    if (!pastilles.length) pastilles = GEO.CHOIX_COULEURS.map((c) => { const b = h("button", { type: "button", role: "radio", class: "pastille", style: "--c:" + GEO.COULEURS[c], "aria-label": GEO.NOMS_COULEURS[c], onclick: () => prendreCouleur(c) }); $("#a-couleurs").append(b); return [c, b]; });
+    pastilles.forEach(([c, b]) => { b.setAttribute("aria-checked", String(moi.couleur === c)); b.disabled = moi.couleur !== c && autres.some((j) => j.couleur === c); });
+    $("#a-nom").textContent = moi.nom || ""; $("#a-nom").style.color = GEO.COULEURS[(moi.couleur || 0) % GEO.COULEURS.length]; $("#a-changer").textContent = "Je ne suis pas " + (moi.nom || "ce joueur");
     const hote = $("#a-avatar");
     const cleAv = (moi.photo || "") + "|" + moi.nom + "|" + moi.couleur;
     if (hote.dataset.cle !== cleAv) { hote.dataset.cle = cleAv; hote.textContent = ""; hote.append(GEO.avatar(moi, "grand")); }
-    const champ = $("#a-nom");
-    if (document.activeElement !== champ) champ.value = moi.nom || "";
     if (profilPret) return;
     profilPret = true;
     $("#a-photo-hote").append(GEO.boutonPhoto(async (url) => {
       stock.ecrire("geo_photo", url);
       try { await FB.fusion(racine + "/joueurs/" + jid, { photo: url }); } catch { toast("Photo non enregistrée, réessaie"); }
     }));
-    const enregistrer = async () => {
-      const n = champ.value.trim().slice(0, 12); if (!n || n === ((partie.joueurs || {})[jid] || {}).nom) return;
-      stock.ecrire("geo_nom", n);
-      try { await FB.fusion(racine + "/joueurs/" + jid, { nom: n }); toast("Pseudo enregistré"); } catch { toast("Pseudo non enregistré, réessaie"); }
-    };
-    champ.addEventListener("change", enregistrer);
-    champ.addEventListener("keydown", (ev) => { if (ev.key === "Enter") { ev.preventDefault(); champ.blur(); } });
+    $("#a-changer").addEventListener("click", async () => {          // je me suis trompe de prenom : je libere la place et je recommence
+      parti = true; try { await FB.ecrire(racine + "/joueurs/" + jid, null); localStorage.removeItem("geo_jid_" + code); location.reload(); } catch { parti = false; toast("Ça n'a pas marché, réessaie"); }
+    });
   }
 
   /* le clavier du telephone ne doit pas cacher la barre de saisie.
@@ -401,6 +429,13 @@
     document.addEventListener("focusin", suivre); document.addEventListener("focusout", suivre); maj();
   }
 
+  /* un autre telephone a repris ma place */
+  function placeReprise(nom) {
+    parti = true; try { localStorage.removeItem("geo_jid_" + code); } catch { }
+    document.body.textContent = "";
+    document.body.append(h("div", { class: "page" }, h("h1", { class: "titre" }, nom + " joue sur un autre téléphone"),
+      h("button", { class: "btn primaire", type: "button", onclick: () => location.reload() }, "Choisir un prénom")));
+  }
   /* le maitre du jeu m'a retire de la partie */
   function retireDeLaPartie() {
     try { localStorage.removeItem("geo_jid_" + code); } catch { }

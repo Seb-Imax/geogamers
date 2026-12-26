@@ -141,7 +141,7 @@
   });
 
   /* ---------- salle d'attente ---------- */
-  function lienJoueurs() { return new URL(lien("index.html", { code }), location.href).href; }
+  function lienJoueurs() { return new URL(lien("joueur.html", { code }), location.href).href; }
   async function construireReglages() {
     lobbyPret = true;
     try { solutions = (await FB.lire("solutions")) || {}; } catch { solutions = {}; }

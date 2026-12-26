@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#14171b"><title>GeoGamers</title><link rel="stylesheet" href="jeu.css?v=20261226u"></head>
+<meta name="theme-color" content="#14171b"><title>GeoGamers</title><link rel="stylesheet" href="jeu.css?v=20261227a"></head>
 <body><div class="fond"></div>
 <main class="page">
   <header class="entete"><div><div class="logo">Soirée du jour de l'an</div><h1 class="titre">GeoGamers</h1></div><div class="logis" data-geo="neutre" aria-hidden="true"></div></header>
@@ -10,8 +10,6 @@
   <form id="rejoindre" class="carte-ui pile">
     <h2>Rejoindre une partie</h2>
     <input type="text" id="code" placeholder="Code (4 lettres)" maxlength="4" autocomplete="off" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.3em;text-align:center">
-    <div class="profil"><div class="av-hote" id="i-photo-hote"><span id="i-avatar"></span></div>
-      <input type="text" id="nom" placeholder="Ton pseudo" maxlength="12" autocomplete="off"></div>
     <button class="btn primaire attend" id="btn-rejoindre" type="submit">Rejoindre</button>
     <div id="err" class="dim" style="color:var(--mal-clair)" hidden></div>
   </form>
@@ -22,33 +20,25 @@
     <a class="btn" id="lien-prep">Préparer les manches</a>
   </div>
 </main>
-<script src="fb.js?v=20261226u"></script><script src="commun.js?v=20261226u"></script><script src="geo.js?v=20261226u"></script>
+<script src="fb.js?v=20261227a"></script><script src="commun.js?v=20261227a"></script><script src="geo.js?v=20261227a"></script>
 <script>
 const {$,lien}=GEO;
 $('#lien-maitre').href=lien('maitre.html'); $('#lien-prep').href=lien('preparer.html');
 const p=new URLSearchParams(location.search);
 $('#code').value=(p.get('code')||'').toUpperCase();
-try{$('#nom').value=localStorage.getItem('geo_nom')||''}catch{}
-/* photo de profil : prise sur le moment avec le petit bouton appareil photo, gardee sur ce telephone */
-let maPhoto=null; try{maPhoto=localStorage.getItem('geo_photo')}catch{}
-const majAvatar=()=>{const h_=$('#i-avatar');h_.textContent='';h_.append(GEO.avatar({nom:$('#nom').value||'?',photo:maPhoto,couleur:null},'grand'))};
-$('#i-photo-hote').append(GEO.boutonPhoto(url=>{maPhoto=url;try{localStorage.setItem('geo_photo',url)}catch{};majAvatar()}));
-$('#nom').addEventListener('input',()=>{if(!maPhoto)majAvatar()});
-/* « Rejoindre » se remplit quand le code et le pseudo sont la */
-const majPret=()=>$('#btn-rejoindre').classList.toggle('attend',!($('#code').value.trim().length===4&&$('#nom').value.trim()));
+/* « Rejoindre » se remplit quand le code est complet ; le prenom, la photo et la couleur se choisissent ensuite (joueur.html) */
+const majPret=()=>$('#btn-rejoindre').classList.toggle('attend',$('#code').value.trim().length!==4);
 $('#rejoindre').addEventListener('input',majPret);majPret();
-majAvatar();
 $('#rejoindre').addEventListener('submit',async e=>{
   e.preventDefault();
-  const code=$('#code').value.trim().toUpperCase(), nom=$('#nom').value.trim().slice(0,12), err=$('#err');
+  const code=$('#code').value.trim().toUpperCase(), err=$('#err');
   err.hidden=true;
-  if(code.length!==4||!nom){err.textContent='Il faut le code à 4 lettres et un pseudo.';err.hidden=false;return}
+  if(code.length!==4){err.textContent='Il faut le code à 4 lettres.';err.hidden=false;return}
   try{
     const etat=await FB.lire('parties/'+code+'/etat');
     if(!etat){err.textContent='Aucune partie avec ce code. Vérifie les lettres.';err.hidden=false;return}
   }catch(x){err.textContent='Connexion impossible. Es-tu bien connecté à Internet ?';err.hidden=false;return}
-  try{localStorage.setItem('geo_nom',nom)}catch{}
-  location.href=lien('joueur.html',{code,nom});
+  location.href=lien('joueur.html',{code});
 });
-GEO.suivreVersion(()=>document.activeElement===document.body||document.activeElement===null);   // pas pendant qu'on tape son pseudo
+GEO.suivreVersion(()=>document.activeElement===document.body||document.activeElement===null);   // pas pendant qu'on tape le code
 </script></body></html>

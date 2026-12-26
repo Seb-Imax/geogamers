@@ -25,7 +25,11 @@ window.GEO = (function () {
   const ALPHA = "ABCDEFGHJKLMNPQRSTUVWXYZ";
   const nouveauCode = () => Array.from({ length: 4 }, () => ALPHA[(Math.random() * ALPHA.length) | 0]).join("");
   const aleaId = () => Math.random().toString(36).slice(2, 10);
-  const COULEURS = ["#ff4fa3", "#4fd1ff", "#ffd24f", "#7dff6b", "#b48cff", "#ff8a4f", "#4fffd0", "#ff6b6b"];
+  const COULEURS = ["#ff4fa3", "#4fd1ff", "#ffd24f", "#7dff6b", "#b48cff", "#ff9a33", "#4fffd0", "#f8383d"];
+  /* les joueurs de la soiree : leur prenom est impose (Géo le dit a voix haute). Pour en changer un : ici, et refaire ses enregistrements */
+  const PRENOMS = [{ id: "yann", nom: "Yann" }, { id: "theo", nom: "Théo" }, { id: "jayson", nom: "Jayson" }];
+  const CHOIX_COULEURS = [0, 1, 2, 4, 5, 7];      // rose, bleu, jaune, violet, orange, rouge : ni vert ni turquoise, reserves a la bonne reponse et aux boutons
+  const NOMS_COULEURS = { 0: "rose", 1: "bleu", 2: "jaune", 4: "violet", 5: "orange", 7: "rouge" };
 
   const lireJSON = async (u) => { const r = await fetch(u, { cache: "no-cache" }); if (!r.ok) throw new Error(u + " " + r.status); return r.json(); };
   const valeurs = (o) => Object.entries(o || {}).map(([id, v]) => Object.assign({ id }, v));
@@ -757,7 +761,7 @@ window.GEO = (function () {
 
   /* une page gardee en memoire (telephone, TV restee ouverte) sur une ancienne version se met a jour toute seule.
      A chaque publication : meme numero ici, dans version.json et dans les ?v= des pages. peut() : est-ce le bon moment ? */
-  const VERSION = "20261226u";
+  const VERSION = "20261227a";
   async function aJour(peut) {
     try {
       const { v } = await lireJSON("version.json"); if (!v || v === VERSION || (peut && !peut()) || sessionStorage.getItem("geo_maj") === v) return true;
@@ -765,7 +769,7 @@ window.GEO = (function () {
     } catch { return true; }
   }
   const suivreVersion = (peut) => { aJour(peut); document.addEventListener("visibilitychange", () => { if (!document.hidden) aJour(peut); }); };
-  return { suivreVersion, temps, essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { PRENOMS, CHOIX_COULEURS, NOMS_COULEURS, suivreVersion, temps, essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
 
 /* ---------- boutons : un reflet unique suit le doigt ou la souris, petit rebond au toucher ---------- */
