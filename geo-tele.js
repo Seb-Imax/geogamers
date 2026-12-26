@@ -8,7 +8,7 @@ window.GeoTele = function () {
   /* ---------- ses phrases ----------
      Pour en ajouter : une ligne de plus dans la bonne liste. Il les tire au hasard, sans redire la meme tant qu'il n'a pas fait le tour.
      {nom} un joueur, {manche} le numero de la manche, {gagnants} « le gagnant » ou « les gagnants », {perdants} pareil,
-     {egaux} « Lea et Jayson », {autres} le reste. Une barre | coupe en deux bulles ; ce qui n'a pas de sens sur le moment est saute. */
+     {egaux} « Lea et Jayson », {autres} le reste. {?ancien} n'ecrit rien : la phrase demande juste qu'il y en ait un. Une barre | coupe en deux bulles ; ce qui n'a pas de sens sur le moment est saute. */
   const PHRASES = {
     niveau1: [                                       // annonce d'une manche de niveau 1
       "La manche {manche} commence, alors maintenant concentrez-vous et fermez-la !",
@@ -71,7 +71,22 @@ window.GeoTele = function () {
       "Même avec un GPS, {nom} se serait perdu.",
       "{nom}, tu veux que je t'installe Waze, peut-être ?"
     ],
-    passeDevant: ["{nom} passe devant.", "{nom} passe devant. Même moi j'y croyais pas."],
+    passeDevant: [                                   // il prend la premiere place ; {ancien} = celui qui vient de la perdre, {rang} = ou il est tombe
+      "{nom} passe devant. Même moi j'y croyais pas.",
+      "{?ancien}Et le nouveau premier est… {nom} !",
+      "Et {nom} prend la première place !",
+      "{ancien} passe de 1er à {rang}. Ça fait mal à l'ego, hein ?",
+      "{nom} passe premier. Attention, il va être insupportable toute la soirée.",
+      "Si même {nom} est premier, c'est que vous êtes vraiment mauvais.",
+      "{nom} en tête ?! Quelqu'un a vérifié s'il triche ?",
+      "{nom} est premier. Profite, ça va pas durer.",
+      "Pousse-toi {ancien}, {nom} prend ta place.",
+      "{ancien} était premier. C'était bien, hein ? Bah c'est fini."
+    ],
+    remontada: [                                     // pareil, mais il etait 3e (ou plus loin) juste avant : {avant} = sa place d'avant
+      "{nom} passe de {avant} à 1er… Personne ne s'attendait à celle-là !",
+      "Et à la surprise générale, {nom} passe de la {avant} à la 1re place !"
+    ],
     tete: ["{nom} est encore en tête. Vous comptez réagir un jour ?"],                        // deja premier avant la manche
     dernier: [                                       // deja dernier avant la manche
       "{nom} est toujours dernier. Au moins, il est régulier.",
@@ -101,7 +116,7 @@ window.GeoTele = function () {
   const melanger = (l) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
   const envie = (cle) => { const c = CHANCES[cle] ?? 1, ok = Math.random() < c + (silence[cle] || 0); silence[cle] = ok ? 0 : (silence[cle] || 0) + .25; return ok; };
   /* remplit les {mots} ; rend [] si une partie obligatoire n'a pas de sens maintenant */
-  const remplir = (t, mots) => { const l = t.split("|").map((x) => x.trim()), ok = (x) => (x.match(/\{(\w+)\}/g) || []).every((k) => mots[k.slice(1, -1)] != null); return ok(l[0]) ? l.filter(ok).map((x) => x.replace(/\{(\w+)\}/g, (_, k) => mots[k])) : []; };
+  const remplir = (t, mots) => { const l = t.split("|").map((x) => x.trim()), ok = (x) => (x.match(/\{\??\w+\}/g) || []).every((k) => mots[k.replace(/\W/g, "")] != null); return ok(l[0]) ? l.filter(ok).map((x) => x.replace(/\{(\??)(\w+)\}/g, (_, q, k) => (q ? "" : mots[k]))) : []; };
   function tirer(cle, mots, tient) {
     const toutes = PHRASES[cle] || [], bonnes = (l) => melanger(l).map((t) => [t, remplir(t, mots || {})]).find(([, b]) => b.length && b.every(tient || (() => true)));
     const deja = dites[cle] || [], neuve = bonnes(toutes.filter((t) => !deja.includes(t))), choix = neuve || bonnes(toutes.filter((t) => t !== deja[deja.length - 1])) || bonnes(toutes); if (!choix) return null;
@@ -235,7 +250,8 @@ window.GeoTele = function () {
         const avant = l.length > 1 ? bout(l, A, 1) : null, apres = l.length > 1 ? bout(l, T, 1) : null;
         plusTard(2300, () => quandLibre(() => {          // le temps que le classement ait fini de bouger, et lui de parler
           const li = rect($(".res-droite .cl-liste")); if (li) g.regarder(li.left + li.width / 2, li.top + 20); const repos = (d) => plusTard(Math.max(2400, d), () => g.humeur("neutre").regarder());
-          if (apres && (!avant || avant.id !== apres.id)) { g.humeur("fete"); const d = envie("passeDevant") ? parler("passeDevant", { nom: apres.nom }) : 0; plusTard(3500, () => g.humeur("joie")); repos(Math.max(5600, d)); }
+          if (apres && (!avant || avant.id !== apres.id)) { g.humeur("fete"); const place = (f, j) => 1 + l.filter((x) => f(x) > f(j)).length, de = place(A, apres), mots = { nom: apres.nom, ancien: avant && avant.nom, rang: avant && place(T, avant) + "e", avant: de + "e" };
+            const d = envie("passeDevant") ? (de > 2 && Math.random() < .7 && parler("remontada", mots)) || parler("passeDevant", mots) : 0; plusTard(3500, () => g.humeur("joie")); repos(Math.max(5600, d)); }
           else if (!l.some(gain)) { g.humeur("stress").flaque(1); repos(envie("personne") ? parler("personne", { perdants: l.length > 1 ? "les perdants" : "le perdant" }) : 0); }
           else { g.humeur("joie"); const m = idx < 2 ? null : melanger([["tete", memes(1)], ["dernier", memes(-1)]]).find(([n, j]) => j && envie(n)); repos(m ? parler(m[0], { nom: m[1].nom }) : 0); }
         }));
