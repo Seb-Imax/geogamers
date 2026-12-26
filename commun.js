@@ -221,10 +221,10 @@ window.GEO = (function () {
     function appliquer() { mono.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + s + ")"; mono.style.setProperty("--inv", 1 / s); caler(); }
     /* les etiquettes restent entieres : poussees vers l'interieur pres d'un bord, retournees si elles depassent en haut ou en bas */
     function caler() {
-      const vw = vp.clientWidth, vh = vp.clientHeight; if (!vw || !W) return;
+      const vw = vp.clientWidth, vh = vp.clientHeight; if (!vw || !W) return; const g = Math.max(0, tx), dr = Math.min(vw, tx + W * s);      // bords visibles de la carte : a cote, c'est la place de Géo
       for (const p of pins.children) {
         const e = p.querySelector("span"); if (!e) continue; const x = tx + parseFloat(p.style.left) / 100 * W * s, y = ty + parseFloat(p.style.top) / 100 * H * s, d = e.offsetWidth / 2 + 6, ht = e.offsetHeight + 16, dedans = x >= 0 && x <= vw;
-        e.style.setProperty("--dx", (dedans ? Math.max(0, d - x) - Math.max(0, x + d - vw) : 0) + "px");
+        e.style.setProperty("--dx", (dedans ? Math.max(0, d - (x - g)) - Math.max(0, x + d - dr) : 0) + "px");
         p.classList.toggle("retourne", p.classList.contains("cible") ? y + ht > vh && y > ht : y < ht && y + ht < vh);
       }
     }
@@ -755,7 +755,7 @@ window.GEO = (function () {
 
   /* une page gardee en memoire (telephone, TV restee ouverte) sur une ancienne version se met a jour toute seule.
      A chaque publication : meme numero ici, dans version.json et dans les ?v= des pages. peut() : est-ce le bon moment ? */
-  const VERSION = "20261226p";
+  const VERSION = "20261226q";
   async function aJour(peut) {
     try {
       const { v } = await lireJSON("version.json"); if (!v || v === VERSION || (peut && !peut()) || sessionStorage.getItem("geo_maj") === v) return true;

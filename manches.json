@@ -24,5 +24,8 @@
   {"id":"riptide-1","jeu":"riptide","pano":"medias/pano-riptide-1.jpg","titre":"Dead Island Riptide - Le ponton aux cascades","image":"medias/vue-riptide.jpg"},
   {"id":"gta3-1","jeu":"gta3","pano":"medias/pano-gta3-1.jpg","titre":"GTA 3 - Le pont de Shoreside Vale","image":"medias/vue-gta3.jpg"},
   {"id":"borderlands-2-1","jeu":"borderlands-2","pano":"medias/pano-borderlands-2-1.jpg","titre":"Borderlands 2 - Sanctuary, devant chez Moxxi","image":"medias/vue-borderlands-2.jpg"},
-  {"id":"palworld-1","jeu":"palworld","pano":"medias/pano-palworld-1.jpg","titre":"Palworld - Au bord du volcan","image":"medias/vue-palworld.jpg"}
+  {"id":"palworld-1","jeu":"palworld","pano":"medias/pano-palworld-1.jpg","titre":"Palworld - Au bord du volcan","image":"medias/vue-palworld.jpg"},
+  {"id":"angry-birds-1","jeu":"angry-birds","pano":"medias/pano-angry-birds-1.jpg","titre":"Angry Birds - Le lance-pierre","image":"medias/vue-angry-birds.jpg"},
+  {"id":"fall-guys-1","jeu":"fall-guys","pano":"medias/pano-fall-guys-1.jpg","titre":"Fall Guys - Après le labyrinthe","image":"medias/vue-fall-guys.jpg"},
+  {"id":"r6-siege-1","jeu":"r6-siege","pano":"medias/pano-r6-siege-1.jpg","titre":"Rainbow Six Siege - House, l’allée du garage","image":"medias/vue-r6-siege.jpg"}
 ]
