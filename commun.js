@@ -102,6 +102,8 @@ window.GEO = (function () {
       const d = lev(t, n);
       if (d <= tolerance(n.length) && (!best || d < best.d)) best = { id: j.id, d };
     }
+    /* nom de saga seul mais mal ecrit (« asasin creed ») : pareil, on demande le titre exact */
+    for (const j of jeux) for (const f of j.famille || []) { const n = net(f), d = lev(t, n); if (n.length > 7 && chiffres(n) === chiffres(t) && d <= 2 && (!best || d < best.d)) return { famille: true, id: null }; }
     return { id: best ? best.id : null };
   }
 
