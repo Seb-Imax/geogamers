@@ -13,7 +13,7 @@
   {"id":"cyberpunk","nom":"Cyberpunk 2077","carte":null,"echelle":0.15,"alias":["cyberpunk","cyberpunk 2077","cp2077"]},
   {"id":"mindseye","nom":"MindsEye","carte":null,"echelle":0.15,"alias":["mindseye","minds eye","mind's eye"]},
   {"id":"sly","nom":"Sly Raccoon","carte":null,"echelle":0.15,"alias":["sly raccoon","sly cooper","sly"]},
-  {"id":"rdr","nom":"Red Dead Redemption","carte":null,"echelle":0.15,"alias":["red dead redemption","red dead redemption 2","rdr","rdr2","red dead"]},
+  {"id":"rdr2","nom":"Red Dead Redemption 2","carte":"medias/carte-rdr2.jpg","taille":"immense","alias":["red dead redemption 2","red dead 2","rdr2","rdr 2","red dead redemption ii"],"famille":["red dead redemption","red dead","rdr"],"image":"medias/jeu-rdr2.jpg"},
   {"id":"skyrim","nom":"Skyrim","carte":null,"echelle":0.15,"alias":["skyrim","the elder scrolls skyrim","elder scrolls skyrim","the elder scrolls v skyrim"]},
   {"id":"witcher","nom":"The Witcher","carte":null,"echelle":0.15,"alias":["the witcher","witcher","the witcher 3","witcher 3","le sorceleur","sorceleur"]},
   {"id":"minecraft","nom":"Minecraft","carte":"medias/carte-minecraft.png","taille":"grande","alias":["minecraft"],"image":"medias/jeu-minecraft.jpg"},
