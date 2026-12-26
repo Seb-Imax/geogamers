@@ -24,7 +24,7 @@
   const texteCache = (id) => !$(id).querySelector(".txt").offsetWidth;
   const eTexte = h("span"), eFinis = h("span", { class: "dim" }), eNiveau = h("span"), eBonus = h("span", { class: "dim e-bonus" }, "Bonus carte"); $("#etat").append(eTexte, eNiveau, eFinis, eBonus);
   const geoTele = GeoTele();
-  const mur = Mur($("#mur"), (tuile, quoi, nom) => geoTele.essai(tuile, quoi, nom));
+  const mur = Mur($("#mur"), (tuile, quoi, nom, sait) => geoTele.essai(tuile, quoi, nom, sait));
   const revelation = GEO.Revelation($("#r-carte"), clRes, { son: true });
 
   /* ---------- mur des joueurs (pour la tele) : ce que chacun regarde dans la vue 360, ses essais restants,
@@ -51,7 +51,7 @@
       if (T.pano && url && T.url !== url) { T.url = url; T.pano.charger(url).catch(() => {}); T.cur = { y: 0, x: 0, f: 0.9 }; T.cible = { y: 0, x: 0, f: 0.9 }; }
       return T;
     }
-    function flash(T, cls, son, quoi) { T.flash.className = "t-flash " + cls; void T.flash.offsetWidth; T.flash.classList.add("go"); GEO.Son.jouer(son); surEssai(T.el, quoi, T.nom); }
+    function flash(T, cls, son, quoi) { T.flash.className = "t-flash " + cls; void T.flash.offsetWidth; T.flash.classList.add("go"); GEO.Son.jouer(son); surEssai(T.el, quoi, T.nom, T.sait); }
     function boucle() {   // la camera de chaque tuile rejoint en douceur l'orientation envoyee par le telephone
       let bouge = false;
       for (const T of tuiles.values()) {
@@ -85,13 +85,14 @@
           if (T.texteVoile !== voile) { T.texteVoile = voile; T.voile.textContent = ""; if (voile) T.voile.append(GeoLogis(etat === "point" ? "loupe" : "pense", couleurGeo), voile); }   // Géo inspecte la carte avec sa loupe, a la couleur du niveau
           T.voile.hidden = !(surCarte && voile);
           // flash vert ou rouge a chaque essai (sans jamais dire ce qui a ete tape)
-          const p = T.prec;
+          const p = T.prec, autres = liste.filter((k) => k.id !== j.id), eD = (k) => (essaisM || {})[k.id] || {}, rD = (k) => (reponsesM || {})[k.id];
+          T.sait = { cherchent: autres.some((k) => !eD(k).ok && !eD(k).perdu && !rD(k)) || null, jouent: autres.some((k) => !eD(k).perdu && !(rD(k) && rD(k).fini !== false)) || null, essai: !c.perdu || null };
           if (p) {
             if ((e.n || 0) > p.n && !e.ok) flash(T, "mal", "faux", e.perdu || e.n >= 3 ? "rate" : "erreur");
             else if (e.ok && !p.ok) flash(T, "bon", "bon", (e.n || 0) <= 1 ? "premierCoup" : e.n >= 3 ? "dernierEssai" : "bon");
             else if (c.ok && !p.cok) flash(T, "bon", "bon", "bon");
             else if ((c.n || 0) > p.cn && !c.ok) flash(T, "mal", "faux", "erreur");
-            else if (c.aide && !p.aide) surEssai(T.el, "aide", T.nom);
+            else if (c.aide && !p.aide) surEssai(T.el, "aide", T.nom, T.sait);
           }
           T.prec = { n: e.n || 0, ok: !!e.ok, cok: !!c.ok, cn: c.n || 0, aide: !!c.aide };
         }
@@ -291,7 +292,7 @@
     const maintenant = FB.maintenant();
     const reste = Math.max(0, Math.ceil((etat.fin - maintenant) / 1000));
     const part = Math.max(0, Math.min(1, (etat.fin - maintenant) / Math.max(1, (etat.fin || 0) - (etat.debut || 0)))); cube.valeur(reste);
-    GEO.Musique.intensite(reste <= 10); geoTele.tic(reste, part, !Object.values((partie.essais || {})[cle(etat.idx)] || {}).some((e) => e && e.ok));
+    GEO.Musique.intensite(reste <= 10); geoTele.tic(reste, part, !Object.values((partie.essais || {})[cle(etat.idx)] || {}).some((e) => e && e.ok), valeurs(partie.joueurs).filter((j) => { const r = ((partie.reponses || {})[cle(etat.idx)] || {})[j.id]; return !(r && r.fini !== false); }).map((j) => j.nom));
     if (reste !== dernierTic) { dernierTic = reste; if (reste > 0 && reste <= 10) GEO.Son.jouer(reste <= 3 ? "tac" : "tic"); }
     const nj = valeurs(partie.joueurs).length, nr = finis(((partie.reponses || {})[cle(etat.idx)]) || {});
     // tout le monde a fini, ou le temps est ecoule : on revele, mais Géo finit d'abord sa phrase (5 s de plus au maximum)
