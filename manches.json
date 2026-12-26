@@ -29,5 +29,7 @@
   {"id":"fall-guys-1","jeu":"fall-guys","pano":"medias/pano-fall-guys-1.jpg","titre":"Fall Guys - Après le labyrinthe","image":"medias/vue-fall-guys.jpg"},
   {"id":"r6-siege-1","jeu":"r6-siege","pano":"medias/pano-r6-siege-1.jpg","titre":"Rainbow Six Siege - House, l’allée du garage","image":"medias/vue-r6-siege.jpg"},
   {"id":"rdr2-1","jeu":"rdr2","pano":"medias/pano-rdr2-1.jpg","titre":"Red Dead Redemption 2 - Emerald Ranch","image":"medias/vue-rdr2.jpg"},
-  {"id":"ac2-1","jeu":"ac2","pano":"medias/pano-ac2-1.jpg","titre":"Assassin's Creed 2 - Monteriggioni, devant la villa","image":"medias/vue-ac2.jpg"}
+  {"id":"ac2-1","jeu":"ac2","pano":"medias/pano-ac2-1.jpg","titre":"Assassin's Creed 2 - Monteriggioni, devant la villa","image":"medias/vue-ac2.jpg"},
+  {"id":"rdr1-1","jeu":"rdr1","pano":"medias/pano-rdr1-1.jpg","titre":"Red Dead Redemption - Cochinay, le repaire de Dutch","image":"medias/vue-rdr1.jpg"},
+  {"id":"skyrim-1","jeu":"skyrim","pano":"medias/pano-skyrim-1.jpg","titre":"Skyrim - Rorikstead","image":"medias/vue-skyrim.jpg"}
 ]

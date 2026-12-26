@@ -94,18 +94,20 @@ window.GEO = (function () {
     return a;
   }
 
-  /** trouverJeu(texte, jeux) -> { id } | { famille: true } (ex. "call of duty" seul : titre a preciser) | { id: null } */
-  function trouverJeu(texte, jeux) {
+  /** trouverJeu(texte, jeux, attendu) -> { id } | { famille: true } (ex. "call of duty" seul : titre a preciser) | { id: null }
+      attendu = le jeu de la manche : quand un jeu porte le nom de sa saga (« Red Dead Redemption »), son nom exact est bon pendant sa manche et « a preciser » pendant celle de la suite */
+  function trouverJeu(texte, jeux, attendu) {
     const t = net(texte); if (!t) return { id: null };
+    const ici = jeux.find((j) => j.id === attendu); if (ici && [ici.nom].concat(ici.alias || []).some((a) => net(a) === t)) return { id: attendu };
     for (const j of jeux) if ((j.famille || []).some((f) => net(f) === t)) return { famille: true, id: null };
     let best = null;
     for (const j of jeux) for (const a of [j.nom].concat(j.alias || [])) {
       const n = net(a); if (!n || chiffres(n) !== chiffres(t)) continue;
       const d = lev(t, n);
-      if (d <= tolerance(n.length) && (!best || d < best.d)) best = { id: j.id, d };
+      if (d <= tolerance(n.length) && (!best || d < best.d || (d === best.d && j.id === attendu))) best = { id: j.id, d };
     }
     /* nom de saga seul mais mal ecrit (« asasin creed ») : pareil, on demande le titre exact */
-    for (const j of jeux) for (const f of j.famille || []) { const n = net(f), d = lev(t, n); if (n.length > 7 && chiffres(n) === chiffres(t) && d <= 2 && (!best || d < best.d)) return { famille: true, id: null }; }
+    for (const j of jeux) for (const f of j.famille || []) { const n = net(f), d = lev(t, n); if (n.length > 7 && chiffres(n) === chiffres(t) && d <= 2 && (!best || d < best.d || (d === best.d && best.id !== attendu))) return { famille: true, id: null }; }
     return { id: best ? best.id : null };
   }
 
@@ -755,7 +757,7 @@ window.GEO = (function () {
 
   /* une page gardee en memoire (telephone, TV restee ouverte) sur une ancienne version se met a jour toute seule.
      A chaque publication : meme numero ici, dans version.json et dans les ?v= des pages. peut() : est-ce le bon moment ? */
-  const VERSION = "20261226s";
+  const VERSION = "20261226t";
   async function aJour(peut) {
     try {
       const { v } = await lireJSON("version.json"); if (!v || v === VERSION || (peut && !peut()) || sessionStorage.getItem("geo_maj") === v) return true;

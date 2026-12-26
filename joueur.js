@@ -172,7 +172,7 @@
   async function deviner(texte) {
     if (envoye || essais.ok || essais.perdu) return;
     const mc = manchePourIdx(idxCourant); if (!mc) return;
-    const r = GEO.trouverJeu(texte, jeux);
+    const r = GEO.trouverJeu(texte, jeux, mc.jeu);
     if (r.famille) { msgJeu = { t: "Précise le titre exact (ex : « Black Ops 2 »). Cet essai n'est pas compté.", c: "" }; majEtat(); return; }
     essais.n++; essais.texte = texte.slice(0, 40); essais.jeuId = r.id || null;
     const bon = r.id === mc.jeu;
