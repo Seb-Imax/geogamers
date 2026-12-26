@@ -28,5 +28,6 @@
   {"id":"bf1","nom":"Battlefield 1","carte":null,"echelle":0.15,"alias":["battlefield 1","bf1"],"famille":["battlefield","bf"]},
   {"id":"bf4","nom":"Battlefield 4","carte":null,"echelle":0.15,"alias":["battlefield 4","bf4"],"famille":["battlefield","bf"]},
   {"id":"bf3","nom":"Battlefield 3","carte":null,"echelle":0.15,"alias":["battlefield 3","bf3"],"famille":["battlefield","bf"]},
-  {"id":"bfbc2","nom":"Battlefield Bad Company 2","carte":null,"echelle":0.15,"alias":["bad company 2","battlefield bad company 2","bfbc2"],"famille":["battlefield","bf"]}
+  {"id":"bfbc2","nom":"Battlefield Bad Company 2","carte":null,"echelle":0.15,"alias":["bad company 2","battlefield bad company 2","bfbc2"],"famille":["battlefield","bf"]},
+  {"id":"stray","nom":"Stray","carte":"medias/carte-stray.png","taille":"moyenne","alias":["stray"],"image":"medias/jeu-stray.jpg"}
 ]
