@@ -13,5 +13,6 @@
   {"id":"gta-3","jeu":"gta","pano":"medias/pano-gta-3net.jpg","titre":"GTA 5 - Les cuves peintes","image":"medias/vue-gta-cuves.jpg"},
   {"id":"sotf-1","jeu":"sotf","pano":"medias/pano-sotf-1net.jpg","titre":"Sons of the Forest - Sommet enneigé"},
   {"id":"ac-black-flag-1","jeu":"ac-black-flag","pano":"medias/pano-ac-black-flag-1.jpg","titre":"Assassin's Creed Black Flag - Coucher de soleil","image":"medias/vue-ac-black-flag.jpg"},
-  {"id":"stray-1","jeu":"stray","pano":"medias/pano-stray-1.jpg","titre":"Stray - La ruelle de la laverie","image":"medias/vue-stray.jpg"}
+  {"id":"stray-1","jeu":"stray","pano":"medias/pano-stray-1.jpg","titre":"Stray - La ruelle de la laverie","image":"medias/vue-stray.jpg"},
+  {"id":"re-village-1","jeu":"re-village","pano":"medias/pano-re-village-1.jpg","titre":"Resident Evil Village - Grand hall du château","image":"medias/vue-re-village.jpg"}
 ]

@@ -52,7 +52,9 @@ window.GEO = (function () {
   const demandeNiveau = (cfg, manche) => !!manche && !!manche.niveau && !!((cfg || {}).niveaux || {})[manche.id];
 
   /* ---------- le joueur ECRIT le nom du jeu : reconnaissance tolerante ---------- */
-  const net = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/['\u2019`]/g, "").replace(/[^a-z0-9]+/g, "");
+  /* chiffres romains : « Assassin's Creed III » ne doit pas passer pour « IV », et « Black Ops II » vaut « Black Ops 2 » */
+  const ROMAINS = { ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9 };
+  const net = (t) => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/['\u2019`]/g, "").replace(/\b(ii|iii|iv|v|vi|vii|viii|ix)\b/g, (r) => ROMAINS[r]).replace(/[^a-z0-9]+/g, "");
   function lev(a, b) {
     if (a === b) return 0;
     let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
@@ -744,7 +746,7 @@ window.GEO = (function () {
 
   /* une page gardee en memoire (telephone, TV restee ouverte) sur une ancienne version se met a jour toute seule.
      A chaque publication : meme numero ici, dans version.json et dans les ?v= des pages. peut() : est-ce le bon moment ? */
-  const VERSION = "20261226h";
+  const VERSION = "20261226i";
   async function aJour(peut) {
     try {
       const { v } = await lireJSON("version.json"); if (!v || v === VERSION || (peut && !peut()) || sessionStorage.getItem("geo_maj") === v) return true;

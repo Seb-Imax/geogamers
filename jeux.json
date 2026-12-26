@@ -21,7 +21,7 @@
   {"id":"farcry","nom":"Far Cry","carte":null,"echelle":0.15,"alias":["far cry","farcry","far cry 3","far cry 4","far cry 5","far cry 6"]},
   {"id":"batman","nom":"Batman Arkham","carte":null,"echelle":0.15,"alias":["batman arkham","batman","arkham","arkham asylum","arkham city","arkham knight","batman arkham knight","batman arkham city"]},
   {"id":"ac-black-flag","nom":"Assassin's Creed Black Flag","carte":"medias/carte-ac-black-flag.jpg","taille":"immense","alias":["black flag","ac black flag","assassins creed 4","assassins creed iv","assassins creed 4 black flag","assassins creed iv black flag","ac 4","ac iv","ac 4 black flag","ac iv black flag","acbf","assassins creed black flag resynced","black flag resynced"],"famille":["assassins creed","assassin creed","ac"]},
-  {"id":"resident-evil","nom":"Resident Evil","carte":null,"echelle":0.15,"alias":["resident evil","resident evil 4","biohazard","resi"]},
+  {"id":"re-village","nom":"Resident Evil Village","carte":"medias/carte-re-village.jpg","taille":"grande","alias":["resident evil 8","resident evil 8 village","re village","re 8","re8 village","re8","village"],"famille":["resident evil","biohazard","resi","re"],"image":"medias/jeu-re-village.jpg"},
   {"id":"bf6","nom":"Battlefield 6","carte":null,"echelle":0.15,"alias":["battlefield 6","bf6"],"famille":["battlefield","bf"]},
   {"id":"bf2042","nom":"Battlefield 2042","carte":null,"echelle":0.15,"alias":["battlefield 2042","bf 2042","2042"],"famille":["battlefield","bf"]},
   {"id":"bfv","nom":"Battlefield V","carte":null,"echelle":0.15,"alias":["battlefield v","battlefield 5","bfv","bf5"],"famille":["battlefield","bf"]},
