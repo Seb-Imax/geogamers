@@ -31,5 +31,10 @@
   {"id":"rdr2-1","jeu":"rdr2","pano":"medias/pano-rdr2-1.jpg","titre":"Red Dead Redemption 2 - Emerald Ranch","image":"medias/vue-rdr2.jpg"},
   {"id":"ac2-1","jeu":"ac2","pano":"medias/pano-ac2-1.jpg","titre":"Assassin's Creed 2 - Monteriggioni, devant la villa","image":"medias/vue-ac2.jpg"},
   {"id":"rdr1-1","jeu":"rdr1","pano":"medias/pano-rdr1-1.jpg","titre":"Red Dead Redemption - Cochinay, le repaire de Dutch","image":"medias/vue-rdr1.jpg"},
-  {"id":"skyrim-1","jeu":"skyrim","pano":"medias/pano-skyrim-1.jpg","titre":"Skyrim - Rorikstead","image":"medias/vue-skyrim.jpg"}
+  {"id":"skyrim-1","jeu":"skyrim","pano":"medias/pano-skyrim-1.jpg","titre":"Skyrim - Rorikstead","image":"medias/vue-skyrim.jpg"},
+  {"id":"cod-bo1-1","jeu":"cod-bo1","pano":"medias/pano-cod-bo1-1.jpg","titre":"Call of Duty Black Ops - Summit","niveau":"summit"},
+  {"id":"elden-1","jeu":"elden","pano":"medias/pano-elden-1.jpg","titre":"Elden Ring - Volcano Manor, l’antre de Rykard","image":"medias/vue-elden.jpg"},
+  {"id":"kcd-1","jeu":"kcd","pano":"medias/pano-kcd-1.jpg","titre":"Kingdom Come Deliverance - Château de Talmberg","image":"medias/vue-kcd.jpg"},
+  {"id":"mafia3-1","jeu":"mafia3","pano":"medias/pano-mafia3-1.jpg","titre":"Mafia 3 - French Ward","image":"medias/vue-mafia3.jpg"},
+  {"id":"silent-hill-2-1","jeu":"silent-hill-2","pano":"medias/pano-silent-hill-2-1.jpg","titre":"Silent Hill 2 - Sanders St. et Lindsey St.","image":"medias/vue-silent-hill-2.jpg"}
 ]
