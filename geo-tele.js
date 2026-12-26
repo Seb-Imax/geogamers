@@ -119,7 +119,7 @@ window.GeoTele = function () {
     egalite: ["Eh bien, c'est une égalité pour {egaux}, bien joué à vous ! | Par contre, {autres}, je m'attendais à mieux."]
   };
   /* a quelle frequence il parle (1 = toujours). Apres un silence, il a plus de chances de parler la fois suivante. */
-  const CHANCES = { derniereManche: .8, erreur: .4, premierCoup: .6, dernierEssai: .75, rate: .8, miTemps: .75, aide: .6, rallonge: .8, dixSecondes: .5, tempsEcoule: .75,
+  const CHANCES = { erreur: .4, premierCoup: .6, dernierEssai: .75, rate: .8, miTemps: .75, aide: .6, rallonge: .8, dixSecondes: .5, tempsEcoule: .75,
     bonneReponse: .5, pile: .9, loin: .7, personne: .85, passeDevant: .85, tete: .35, dernier: .35, dernierPodium: .9 };
   const LIMITES = { moqueries: 2, bulles: 4, apresErreur: 8000, apresAutre: 1200 };           // par manche : 2 moqueries et 4 bulles sur les joueurs au plus, avec un silence entre deux (en ms)
   const COULEUR = { 1: "bleu", 2: "jaune", 3: "rouge" };
