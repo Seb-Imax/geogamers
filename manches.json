@@ -23,5 +23,6 @@
   {"id":"clash-royale-1","jeu":"clash-royale","pano":"medias/pano-clash-royale-1.jpg","titre":"Clash Royale - Tour du roi bleu","image":"medias/vue-clash-royale.jpg"},
   {"id":"riptide-1","jeu":"riptide","pano":"medias/pano-riptide-1.jpg","titre":"Dead Island Riptide - Le ponton aux cascades","image":"medias/vue-riptide.jpg"},
   {"id":"gta3-1","jeu":"gta3","pano":"medias/pano-gta3-1.jpg","titre":"GTA 3 - Le pont de Shoreside Vale","image":"medias/vue-gta3.jpg"},
-  {"id":"borderlands-2-1","jeu":"borderlands-2","pano":"medias/pano-borderlands-2-1.jpg","titre":"Borderlands 2 - Sanctuary, devant chez Moxxi","image":"medias/vue-borderlands-2.jpg"}
+  {"id":"borderlands-2-1","jeu":"borderlands-2","pano":"medias/pano-borderlands-2-1.jpg","titre":"Borderlands 2 - Sanctuary, devant chez Moxxi","image":"medias/vue-borderlands-2.jpg"},
+  {"id":"palworld-1","jeu":"palworld","pano":"medias/pano-palworld-1.jpg","titre":"Palworld - Au bord du volcan","image":"medias/vue-palworld.jpg"}
 ]

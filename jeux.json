@@ -37,5 +37,6 @@
   {"id":"clash-royale","nom":"Clash Royale","carte":"medias/carte-clash-royale.jpg","taille":"petite","alias":["clash royal","clash of royal","clash of royale"],"famille":["clash"],"image":"medias/jeu-clash-royale.jpg"},
   {"id":"riptide","nom":"Dead Island Riptide","carte":"medias/carte-riptide.jpg","taille":"grande","alias":["riptide","di riptide"],"famille":["dead island"],"image":"medias/jeu-riptide.jpg"},
   {"id":"gta3","nom":"GTA 3","carte":"medias/carte-gta3.jpg","taille":"grande","alias":["gta iii","grand theft auto 3","grand theft auto iii"],"famille":["gta","grand theft auto"],"image":"medias/jeu-gta3.jpg"},
-  {"id":"borderlands-2","nom":"Borderlands 2","carte":"medias/carte-borderlands-2.jpg","taille":"moyenne","alias":["bl2","border lands 2","bordeland 2"],"famille":["borderlands","borderland"],"image":"medias/jeu-borderlands-2.jpg"}
+  {"id":"borderlands-2","nom":"Borderlands 2","carte":"medias/carte-borderlands-2.jpg","taille":"moyenne","alias":["bl2","border lands 2","bordeland 2"],"famille":["borderlands","borderland"],"image":"medias/jeu-borderlands-2.jpg"},
+  {"id":"palworld","nom":"Palworld","carte":"medias/carte-palworld.jpg","taille":"immense","alias":["pal world","palword","pal word"],"image":"medias/jeu-palworld.jpg"}
 ]
