@@ -19,5 +19,9 @@
   {"id":"alan-wake-1","jeu":"alan-wake","pano":"medias/pano-alan-wake-1.jpg","titre":"Alan Wake - Centre d’accueil d’Elderwood","image":"medias/vue-alan-wake.jpg"},
   {"id":"anthem-1","jeu":"anthem","pano":"medias/pano-anthem-1.jpg","titre":"Anthem - Fort Tarsis","image":"medias/vue-anthem.jpg"},
   {"id":"ac-origins-1","jeu":"ac-origins","pano":"medias/pano-ac-origins-1.jpg","titre":"Assassin's Creed Origins - Alexandrie","image":"medias/vue-ac-origins.jpg"},
-  {"id":"batman-asylum-1","jeu":"batman-asylum","pano":"medias/pano-batman-asylum-1.jpg","titre":"Batman Arkham Asylum - Pénitencier","image":"medias/vue-batman-asylum.jpg"}
+  {"id":"batman-asylum-1","jeu":"batman-asylum","pano":"medias/pano-batman-asylum-1.jpg","titre":"Batman Arkham Asylum - Pénitencier","image":"medias/vue-batman-asylum.jpg"},
+  {"id":"clash-royale-1","jeu":"clash-royale","pano":"medias/pano-clash-royale-1.jpg","titre":"Clash Royale - Tour du roi bleu","image":"medias/vue-clash-royale.jpg"},
+  {"id":"riptide-1","jeu":"riptide","pano":"medias/pano-riptide-1.jpg","titre":"Dead Island Riptide - Le ponton aux cascades","image":"medias/vue-riptide.jpg"},
+  {"id":"gta3-1","jeu":"gta3","pano":"medias/pano-gta3-1.jpg","titre":"GTA 3 - Le pont de Shoreside Vale","image":"medias/vue-gta3.jpg"},
+  {"id":"borderlands-2-1","jeu":"borderlands-2","pano":"medias/pano-borderlands-2-1.jpg","titre":"Borderlands 2 - Sanctuary, devant chez Moxxi","image":"medias/vue-borderlands-2.jpg"}
 ]

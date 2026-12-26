@@ -156,14 +156,15 @@ window.GeoTele = function () {
       return { x: c.left + c.width / 2, y: c.top + c.height / 2, t: c.width * .63, cote: "sous", police: grand ? Math.max(20, Math.min(32, innerHeight * .026)) : 16, max: Math.min(grand ? innerHeight * .4 : 270, innerWidth - 24), haut: innerHeight * .4 };
     },
     resultat() {                                       // dans la marge vide a cote de la carte, sinon sous les boutons
-      const z = rect($("#r-carte")), c = rect($("#r-carte .mono")); if (!z) return null;
+      const z = rect($("#r-carte")), c = rect($("#r-carte .mono")); if (!z) return null; let marge = null;
       if (c && c.width > 10) {
         const dr = z.right - Math.max(c.right, z.left), ga = Math.min(c.left, z.right) - z.left, droite = dr >= ga - 4, l = droite ? dr : ga, t = Math.min(210, l * .56, z.height * .36);
         const y = z.top + Math.max(t * .74, z.height * .27), zb = rect($("#r-carte .zoomb")), zo = zb && zb.left > z.left + z.width / 2 ? zb : null, serre = droite && l > 260 && zo && y + t * .51 + 170 > zo.top ? z.right - zo.left : 0;      // carte basse : on laisse les boutons du zoom
-        if (t >= 50) return { x: droite ? z.right - serre - (l - serre) / 2 : z.left + l / 2, y, t, cote: "bas", max: l - serre - 24, haut: (zo && droite && !serre ? zo.top : z.bottom) - y - t * .51 - 24 };
+        if (t >= 50) marge = { x: droite ? z.right - serre - (l - serre) / 2 : z.left + l / 2, y, t, cote: "bas", max: l - serre - 24, haut: (zo && droite && !serre ? zo.top : z.bottom) - y - t * .51 - 24 };
+        if (marge && marge.max >= 190) return marge;             // marge etroite : la phrase y serait ecrasee, on prefere sous les boutons s'il y a la place
       }
-      const col = rect($(".res-droite")), btn = [...document.querySelectorAll(".res-droite > .btn")].filter((b) => !b.hidden).pop(), r = rect(btn); if (!col || !r) return null;
-      const reste = Math.min(innerHeight, col.bottom) - r.bottom, t = Math.min(170, reste * .5); return t >= 60 ? { x: col.left + col.width / 2, y: r.bottom + t * .8, t, cote: "bas", max: col.width - 30, haut: innerHeight - r.bottom - t * 1.31 - 22 } : null;
+      const col = rect($(".res-droite")), btn = [...document.querySelectorAll(".res-droite > .btn")].filter((b) => !b.hidden).pop(), r = rect(btn); if (!col || !r) return marge;
+      const reste = Math.min(innerHeight, col.bottom) - r.bottom, t = Math.min(170, reste * .5); return t >= 60 ? { x: col.left + col.width / 2, y: r.bottom + t * .8, t, cote: "bas", max: col.width - 30, haut: innerHeight - r.bottom - t * 1.31 - 22 } : marge;
     },
     podium() {
       const p = rect($("#f-podium .rang")), ti = rect($("#v-fin .titre")); if (!p) return null;
