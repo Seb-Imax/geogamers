@@ -41,5 +41,6 @@
   {"id":"palworld","nom":"Palworld","carte":"medias/carte-palworld.jpg","taille":"immense","alias":["pal world","palword","pal word"],"image":"medias/jeu-palworld.jpg"},
   {"id":"angry-birds","nom":"Angry Birds","carte":"medias/carte-angry-birds.jpg","taille":"petite","alias":["angry bird","angry birds classic"],"image":"medias/jeu-angry-birds.jpg"},
   {"id":"fall-guys","nom":"Fall Guys","carte":"medias/carte-fall-guys.jpg","taille":"moyenne","alias":["fall guy","fall guys ultimate knockout"],"image":"medias/jeu-fall-guys.jpg"},
-  {"id":"r6-siege","nom":"Rainbow Six Siege","carte":"medias/carte-r6-siege.jpg","taille":"moyenne","alias":["rainbow 6 siege","tom clancys rainbow six siege","tom clancys rainbow 6 siege","r6 siege","r6s","r6","siege"],"famille":["rainbow six","rainbow 6","tom clancy"],"image":"medias/jeu-r6-siege.jpg"}
+  {"id":"r6-siege","nom":"Rainbow Six Siege","carte":"medias/carte-r6-siege.jpg","taille":"moyenne","alias":["rainbow 6 siege","tom clancys rainbow six siege","tom clancys rainbow 6 siege","r6 siege","r6s","r6","siege"],"famille":["rainbow six","rainbow 6","tom clancy"],"image":"medias/jeu-r6-siege.jpg"},
+  {"id":"ac2","nom":"Assassin's Creed 2","carte":"medias/carte-ac2.jpg","taille":"moyenne","alias":["ac2","ac 2","ac ii","assassins creed ii","assassin creed 2","assassins creed 2"],"famille":["assassins creed","assassin creed","ac"],"image":"medias/jeu-ac2.jpg"}
 ]

@@ -28,5 +28,6 @@
   {"id":"angry-birds-1","jeu":"angry-birds","pano":"medias/pano-angry-birds-1.jpg","titre":"Angry Birds - Le lance-pierre","image":"medias/vue-angry-birds.jpg"},
   {"id":"fall-guys-1","jeu":"fall-guys","pano":"medias/pano-fall-guys-1.jpg","titre":"Fall Guys - Après le labyrinthe","image":"medias/vue-fall-guys.jpg"},
   {"id":"r6-siege-1","jeu":"r6-siege","pano":"medias/pano-r6-siege-1.jpg","titre":"Rainbow Six Siege - House, l’allée du garage","image":"medias/vue-r6-siege.jpg"},
-  {"id":"rdr2-1","jeu":"rdr2","pano":"medias/pano-rdr2-1.jpg","titre":"Red Dead Redemption 2 - Emerald Ranch","image":"medias/vue-rdr2.jpg"}
+  {"id":"rdr2-1","jeu":"rdr2","pano":"medias/pano-rdr2-1.jpg","titre":"Red Dead Redemption 2 - Emerald Ranch","image":"medias/vue-rdr2.jpg"},
+  {"id":"ac2-1","jeu":"ac2","pano":"medias/pano-ac2-1.jpg","titre":"Assassin's Creed 2 - Monteriggioni, devant la villa","image":"medias/vue-ac2.jpg"}
 ]
