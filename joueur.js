@@ -60,6 +60,7 @@
   }
   if (pano) pano.surVue(publierVue);
   const cube = GEO.Cube($("#cube"), { geo: true });
+  const pancarte = Pancarte.Telephone($("#annonce"), $("#cube"), cube, () => partie.etat);
   const etapes = GEO.Etapes($("#etapes"));
   const eTexte = h("span"), eNiveau = h("span"), eEssais = GEO.essais(3, 3); $("#etat").append(eTexte, eNiveau, eEssais);
   /* « Valider » reste creux tant que rien n'est ecrit, puis se remplit */
@@ -91,7 +92,7 @@
     if (joueurs[jid]) vuDansLaPartie = true;
     else if (vuDansLaPartie) return retireDeLaPartie();
     hud.rendre(joueurs, jid); majRang(joueurs);
-    cube.niveau(GEO.difficulteDe(partie.config, ((partie.config || {}).ordre || [])[etat.idx])); cube.cacher(etat.phase !== "manche");
+    cube.niveau(GEO.difficulteDe(partie.config, ((partie.config || {}).ordre || [])[etat.idx])); cube.cacher(etat.phase !== "manche"); if (etat.phase !== "manche") pancarte.arreter();
     if (etat.phase === "lobby") {
       montrer("attente"); $("#a-code").textContent = code;
       const l = $("#a-joueurs"); l.textContent = "";
@@ -118,6 +119,7 @@
     fermerFeuille();
     const id = ((partie.config || {}).ordre || [])[etat.idx];
     const m = manches.find((x) => x.id === id);
+    pancarte.lancer(etat, ((partie.config || {}).ordre || []).length, GEO.difficulteDe(partie.config, id));
     if (m && pano) pano.charger(m.pano).catch(() => toast("Image 360° introuvable"));
     // a-t-on deja repondu (rechargement de page) ?
     const mes = (((partie.essais || {})[cle(etat.idx)]) || {})[jid];     // essais deja utilises (rechargement)
@@ -233,8 +235,7 @@
   /* ---------- decompte et envoi automatique ---------- */
   setInterval(() => {
     const etat = partie.etat; if (!etat || etat.phase !== "manche") return;
-    const reste = Math.ceil((etat.fin - FB.maintenant()) / 1000);
-    cube.valeur(Math.max(0, reste), Math.max(0, Math.min(1, (etat.fin - FB.maintenant()) / Math.max(1, (etat.fin || 0) - (etat.debut || 0)))));
+    const { reste, part, attend } = GEO.temps(etat, FB.maintenant()); cube.valeur(reste, part, attend);
     if (reste <= 0 && !envoye) { if (brouillon.jeu) envoyer(true); else if (essais.n > 0) envoyerSansPoint(true); }
     else if (reste <= 0 && enEtape3()) { ec.fin = true; FB.fusion(racine + "/reponses/" + cle(etat.idx) + "/" + jid, { fini: true }).catch(() => {}); fermerFeuille(); majEtat(); }
   }, 200);

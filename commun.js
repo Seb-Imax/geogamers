@@ -430,14 +430,21 @@ window.GEO = (function () {
   function Cube(host, o) {   // le nom est garde pour ne rien changer ailleurs
     host.classList.add("chrono-hote");
     host.innerHTML = '<div class="chrono"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="piste" cx="50" cy="50" r="42"/></svg><b></b></div>';
-    const b = host.querySelector("b"), geo = o && o.geo && window.Geo ? Geo(host.querySelector(".chrono"), { dedans: true }) : null;
+    const b = host.querySelector("b"), geo = o && o.geo && window.Geo ? Geo(host.querySelector(".chrono"), { dedans: true, cache: true }) : null; let tenu = false, vu = false;
     host.hidden = true;   // cache tant qu'aucune manche n'a commence
     return {
-      valeur(n, part) { if (b.textContent !== String(n)) b.textContent = n; if (geo && !host.hidden) { geo.minuteur(part, n); host.classList.add("habite"); } },
+      /* attend : ms avant le depart du temps ; jusque-la le chrono reste plein, et Géo n'y verse son anneau que juste avant */
+      valeur(n, part, attend) {
+        if (b.textContent !== String(n)) b.textContent = n; if (!geo || host.hidden || tenu || attend > Pancarte.FUSION) return;
+        geo.minuteur(part, n, !vu && !attend); if (!vu) { vu = true; geo.montrer(); host.classList.add("habite"); }
+      },
       niveau(n) { if (geo) geo.couleur({ 1: "bleu", 2: "jaune", 3: "rouge" }[n] || "bleu"); },
-      cacher(v) { if (host.hidden === !!v) return; host.hidden = !!v; if (v && geo) { geo.minuteur(null, 0, true); host.classList.remove("habite"); } }
+      tenir(v) { tenu = v; },                         // la pancarte s'en occupe : un autre Géo est en route
+      cacher(v) { if (host.hidden === !!v) return; host.hidden = !!v; if (v && geo) { vu = tenu = false; geo.minuteur(null, 0, true); geo.cacher(); host.classList.remove("habite"); } }
     };
   }
+  /* le temps d'une manche. « debut » peut etre dans le futur (pancarte affichee) : le temps ne bouge pas encore */
+  const temps = (etat, maintenant) => { const total = Math.max(1, (etat.fin || 0) - (etat.debut || 0)), r = Math.max(0, Math.min(total, (etat.fin || 0) - maintenant)); return { reste: Math.ceil(r / 1000), part: r / total, attend: Math.max(0, (etat.debut || 0) - maintenant) }; };
 
   /* ---------- sons (synthetises, aucun fichier) ---------- */
   const Son = (function () {
@@ -733,7 +740,7 @@ window.GEO = (function () {
     return { m, liens };
   }
 
-  return { essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { temps, essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
 
 /* ---------- boutons : un reflet unique suit le doigt ou la souris, petit rebond au toucher ---------- */

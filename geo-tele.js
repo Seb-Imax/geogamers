@@ -141,7 +141,7 @@ window.GeoTele = function () {
     dites[cle] = (neuve ? deja : []).concat(choix[0]); try { localStorage.setItem("geo_phrases_dites", JSON.stringify(dites)); } catch { }
     return choix[1];
   }
-  const lecture = (t) => Math.max(1500, Math.min(5200, 900 + t.split(" ").length * 85 + t.length * 33));      // le temps de lire
+  const lecture = Pancarte.lecture;
   const auHasard = (joueurs) => { const l = Object.values(joueurs || {}).map((j) => j.nom).filter(Boolean), m = l.filter((n) => n !== dernierNom); return melanger(m.length ? m : l)[0]; };
   const liste = (l) => l.length > 1 ? l.slice(0, -1).join(", ") + " et " + l[l.length - 1] : l[0] || null;
   /* seul au bout du classement ? (sens : 1 le premier, -1 le dernier) ; null en cas d'egalite */
@@ -150,10 +150,7 @@ window.GeoTele = function () {
 
   /* ---------- sa place dans chaque scene : { x, y, t (taille), cote, max, haut } ou null s'il n'y a pas de place ---------- */
   const PLACES = {
-    annonce() {
-      const a = $("#annonce"), h = a.offsetHeight || 260, t = Math.max(74, Math.min(210, innerHeight * .2, innerWidth * .34)), x = innerWidth / 2 - (aDire ? t * (innerWidth > 700 ? .95 : .62) : 0);
-      return { x, y: innerHeight / 2 - h / 2 - t * .36, t, cote: "droite", max: Math.min(innerWidth - x - t * .59 - 26, Math.max(270, t * 2.35)) };
-    },
+    annonce: () => Pancarte.place($("#annonce"), !!aDire),
     manche() {                                         // dans le creux du chrono, qu'il remplit exactement ; sa bulle s'ouvre dessous
       const c = rect($("#cube")); if (!c) return null; const grand = innerWidth >= 900;
       return { x: c.left + c.width / 2, y: c.top + c.height / 2, t: c.width * .63, cote: "sous", police: grand ? Math.max(20, Math.min(32, innerHeight * .026)) : 16, max: Math.min(grand ? innerHeight * .4 : 270, innerWidth - 24), haut: innerHeight * .4 };
@@ -212,21 +209,17 @@ window.GeoTele = function () {
     phrases: PHRASES, chances: CHANCES, parler, geo: g,
     niveau(n) { if (n === niveau) return; niveau = n; g.couleur(COULEUR[n] || "bleu"); },
     cacher() { if (!scene) return; oublier(); g.taire(); g.minuteur(null, 0, true); pose = bloque = false; $("#cube").classList.remove("habite"); scene = ""; suivi = null; visible = false; g.cacher(); },
-    /* debut de manche : il s'ecrase sur l'annonce, puis file se changer en chrono */
-    annonce(idx, dif, joueurs, nb, entree) {            // entree : premiere manche de ce niveau
-      if (!entrer("annonce", idx)) return 0; dit10 = dit0 = false; mi = reserve = null; moqueries = bulles = 0; temps = [60, 1]; const retard = pose ? 580 : 0, nom = auHasard(joueurs);
-      const traine = bout(Object.values(joueurs || {}), (j) => j.total, -1), cle = !entree && traine && nb > 1 && idx === nb - 1 && envie("derniereManche") ? "derniereManche" : entree ? "niveau" + dif : "";
-      aDire = cle === "derniereManche" ? tirer(cle, { nom: traine.nom, points: ["", ", points doublés", ", points triplés"][dif - 1] }) : cle ? tirer(cle, { nom: traine ? traine.nom : nom, manche: idx + 1 }) : null; if (aDire && aDire.join().includes(nom)) dernierNom = nom;
-      const depart = aDire ? 1200 + lecture(aDire[0]) : 2550;
-      partir(() => {
-        g.humeur("neutre").regarder(); api.niveau(dif); placer(true);
-        const [x, y] = g.position(); g.aller(place ? place.x : x, place ? place.y : y, { raideur: 80, amorti: 12.5, arrivee: () => {
-          g.ecraser(.55).flaque(.34);
-          plusTard(400, () => { g.humeur(dif === 3 ? "surprise" : dif === 2 ? "etonne" : "joie").forme(dif === 3 ? "etoile" : dif === 2 ? "oreilles" : "losange", .3); if (aDire) parler(cle, null, aDire.slice(0, 1)); });
-        } });
-        plusTard(depart, () => versChrono([-520, 300]));
-      });
-      return retard + depart + 350;                   // la carte reste affichee jusque-la
+    /* ce qu'il dira sur la pancarte : une phrase en entrant dans un niveau, une autre a la derniere manche, sinon rien */
+    phraseAnnonce(idx, dif, joueurs, nb, entree) {
+      const l = Object.values(joueurs || {}), nom = auHasard(joueurs), traine = bout(l, (j) => j.total, -1), cle = !entree && traine && nb > 1 && idx === nb - 1 ? "derniereManche" : entree ? "niveau" + dif : "";
+      const t = cle && tirer(cle, { nom: traine ? traine.nom : nom, manche: idx + 1, points: ["", ", points doublés", ", points triplés"][dif - 1] }); if (t && !traine && nom && t[0].includes(nom)) dernierNom = nom;
+      return t ? t[0] : null;
+    },
+    /* debut de manche : il s'ecrase sur la pancarte, puis (dans « depart » ms) file se changer en chrono */
+    annonce(idx, dif, dit, depart) {
+      if (!entrer("annonce", idx)) return; dit10 = dit0 = false; mi = reserve = null; moqueries = bulles = 0; aDire = dit;
+      plusTard(depart, () => versChrono([-520, 300]));
+      partir(() => { g.humeur("neutre").regarder(); api.niveau(dif); placer(true); const p = place || { x: innerWidth / 2, y: innerHeight * .3 }; Pancarte.poser(g, dif, p.x, p.y, plusTard, () => { if (dit) parler("", null, [dit]); }); });
     },
     manche(idx, dif) { if ((scene === "annonce" || scene === "manche") && suivi === idx) { placer(); return; } entrer("manche", idx); dit10 = dit0 = false; mi = reserve = null; moqueries = bulles = 0; api.niveau(dif); versChrono(); },
     /* le temps : c'est lui qui le porte ; il s'inquiete a 10 s et panique a la fin (geo.js) */

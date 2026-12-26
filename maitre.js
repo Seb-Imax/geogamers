@@ -200,14 +200,16 @@
     const alea = {}; ordre.forEach((id) => (alea[id] = melange ? Math.random() : 0));
     ordre = ordre.map((id, i) => ({ id, i })).sort((a, b) => (difficultes[a.id] || 1) - (difficultes[b.id] || 1) || alea[a.id] - alea[b.id] || a.i - b.i).map((x) => x.id);
     try { const niveaux = {}, dif = {}; ordre.forEach((id) => { if (avecNiveau.has(id)) niveaux[id] = true; dif[id] = difficultes[id] || 1; });
-      await FB.ecrire(racine() + "/config", { duree, ordre, niveaux, difficultes: dif }); await lancerManche(0, duree); }
+      const config = { duree, ordre, niveaux, difficultes: dif }; await FB.ecrire(racine() + "/config", config); await lancerManche(0, config); }
     catch { toast("Échec du lancement, réessaie"); }
   });
 
-  async function lancerManche(i, d) {
-    const ms = (d || (partie.config || {}).duree || 60) * 1000, now = FB.maintenant();
+  /* le chrono ne part (debut) que lorsque la pancarte est finie et que Géo s'est change en chrono, voir pancarte.js */
+  async function lancerManche(i, cfg) {
+    cfg = cfg || partie.config || {}; const ordre = cfg.ordre || [], dif = GEO.difficulteDe(cfg, ordre[i]), entree = i === 0 || GEO.difficulteDe(cfg, ordre[i - 1]) !== dif;
+    const dit = geoTele.phraseAnnonce(i, dif, partie.joueurs, ordre.length, entree), debut = FB.maintenant() + Pancarte.duree(dit);
     reveleEn = -1;
-    await FB.ecrire(racine() + "/etat", { phase: "manche", idx: i, debut: now, fin: now + ms });
+    await FB.ecrire(racine() + "/etat", { phase: "manche", idx: i, debut, fin: debut + (cfg.duree || 60) * 1000, entree, dit });
   }
 
   /* ---------- rendu ---------- */
@@ -229,7 +231,7 @@
       if (idxCourant !== etat.idx) {
         idxCourant = etat.idx;
         GEO.Musique.manche(etat.idx);
-        annoncer(etat.idx);
+        annoncer(etat);
         if (mc && pano) pano.charger(mc.pano).catch(() => toast("Image 360° introuvable"));
       }
       const difM = GEO.difficulteDe(partie.config, ((partie.config || {}).ordre || [])[etat.idx]);
@@ -290,8 +292,7 @@
   setInterval(() => {
     const etat = partie.etat; if (!etat || etat.phase !== "manche") return;
     const maintenant = FB.maintenant();
-    const reste = Math.max(0, Math.ceil((etat.fin - maintenant) / 1000));
-    const part = Math.max(0, Math.min(1, (etat.fin - maintenant) / Math.max(1, (etat.fin || 0) - (etat.debut || 0)))); cube.valeur(reste);
+    const { reste, part } = GEO.temps(etat, maintenant); cube.valeur(reste);
     GEO.Musique.intensite(reste <= 10); geoTele.tic(reste, part, !Object.values((partie.essais || {})[cle(etat.idx)] || {}).some((e) => e && e.ok), valeurs(partie.joueurs).filter((j) => { const r = ((partie.reponses || {})[cle(etat.idx)] || {})[j.id]; return !(r && r.fini !== false); }).map((j) => j.nom));
     if (reste !== dernierTic) { dernierTic = reste; if (reste > 0 && reste <= 10) GEO.Son.jouer(reste <= 3 ? "tac" : "tic"); }
     const nj = valeurs(partie.joueurs).length, nr = finis(((partie.reponses || {})[cle(etat.idx)]) || {});
@@ -418,14 +419,12 @@
     if ((partie.etat || {}).phase === "revele" && partie.etat.idx === idx) geoTele.resultat(idx, res, partie.joueurs, GEO.difficulteDe(partie.config, (partie.config.ordre || [])[idx]));
   }
   /* grande annonce au debut de chaque manche : numero et niveau (points x2, x3) */
-  function annoncer(idx) {
-    const cfg = partie.config || {}, id = (cfg.ordre || [])[idx], n = (cfg.ordre || []).length;
-    const dif = GEO.difficulteDe(cfg, id), a = $("#annonce");
-    a.textContent = ""; a.className = "annonce niv" + dif;
-    a.append(...[h("div", { class: "a-num" }, "Manche " + (idx + 1) + " / " + n), h("div", { class: "a-niv" }, "Niveau " + dif), h("div", { class: "a-jauge" }, h("i"))]);   // « points doubles », c'est Géo qui le dit
-    a.hidden = false; void a.offsetWidth; a.classList.add("go"); const duree = geoTele.annonce(idx, dif, partie.joueurs, n, idx === 0 || GEO.difficulteDe(cfg, cfg.ordre[idx - 1]) !== dif) || 2900; a.style.setProperty("--fin", duree - 500 + "ms");   // la carte reste le temps de sa phrase
+  function annoncer(etat) {
+    const cfg = partie.config || {}, n = (cfg.ordre || []).length, dif = GEO.difficulteDe(cfg, (cfg.ordre || [])[etat.idx]), a = $("#annonce");
+    clearTimeout(annoncer.t); a.hidden = true; const depart = etat.debut - FB.maintenant() - Pancarte.VOL; if (!(depart > 900)) return;      // page rechargee en cours de manche : pas de pancarte
+    Pancarte.afficher(a, { idx: etat.idx, n, dif, visible: depart + 350 }); geoTele.annonce(etat.idx, dif, etat.dit || null, depart);
     if (dif > 1) GEO.Son.jouer("cible");
-    clearTimeout(annoncer.t); annoncer.t = setTimeout(() => (a.hidden = true), duree);
+    annoncer.t = setTimeout(() => (a.hidden = true), depart + 350);
   }
   function revelerCible(idx) { return FB.fusion(racine() + "/resultats/" + cle(idx), { cibleVue: FB.maintenant() }).catch(() => toast("Échec, réessaie")); }
   $("#btn-cible").addEventListener("click", () => revelerCible((partie.etat || {}).idx));
