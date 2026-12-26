@@ -226,10 +226,11 @@ input[type=range]:focus-visible{outline:2px solid var(--bleu-2);outline-offset:4
 .pin i{display:block;width:15px;height:15px;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 0 8px var(--c)}
 .pin.cible i{width:10px;height:10px;border-radius:2px;border-width:2px;transform:rotate(45deg);box-shadow:0 0 0 1.5px rgba(0,0,0,.6),0 0 6px var(--c)}
 .pin.moi i{box-shadow:0 0 0 2.5px #fff,0 0 12px var(--c)}
-.pin > span{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px;line-height:16px;font-weight:600;background:rgba(20,23,27,.92);border:1px solid var(--c);border-radius:99px;padding:2px 9px}
+.pin > span{position:absolute;left:calc(50% + var(--dx,0px));bottom:calc(100% + 4px);transform:translateX(-50%);display:flex;align-items:center;gap:5px;white-space:nowrap;font-size:12px;line-height:16px;font-weight:600;background:rgba(20,23,27,.92);border:1px solid var(--c);border-radius:99px;padding:2px 9px}
 .pin > span:has(.pin-av){padding-left:2px}
 .pin > span .pin-av{width:16px;height:16px;font-size:8px;margin:0;box-shadow:none;flex:none}
 .pin.cible > span{bottom:auto;top:calc(100% + 7px);border-color:var(--ok)}
+.pin.retourne > span{bottom:auto;top:calc(100% + 6px)}.pin.cible.retourne > span{top:auto;bottom:calc(100% + 6px)}
 .zoomb{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:9px;z-index:2}
 .zoomb button{width:46px;height:46px;border:0;border-radius:50%;background:var(--surf-2);box-shadow:var(--flottant);font-size:23px;font-weight:500;cursor:pointer;transition:transform .5s var(--ressort)}
 .zoomb button:active{transform:scale(.92);transition-duration:.1s}

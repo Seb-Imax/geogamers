@@ -14,5 +14,6 @@
   {"id":"sotf-1","jeu":"sotf","pano":"medias/pano-sotf-1net.jpg","titre":"Sons of the Forest - Sommet enneigé"},
   {"id":"ac-black-flag-1","jeu":"ac-black-flag","pano":"medias/pano-ac-black-flag-1.jpg","titre":"Assassin's Creed Black Flag - Coucher de soleil","image":"medias/vue-ac-black-flag.jpg"},
   {"id":"stray-1","jeu":"stray","pano":"medias/pano-stray-1.jpg","titre":"Stray - La ruelle de la laverie","image":"medias/vue-stray.jpg"},
-  {"id":"re-village-1","jeu":"re-village","pano":"medias/pano-re-village-1.jpg","titre":"Resident Evil Village - Grand hall du château","image":"medias/vue-re-village.jpg"}
+  {"id":"re-village-1","jeu":"re-village","pano":"medias/pano-re-village-1.jpg","titre":"Resident Evil Village - Grand hall du château","image":"medias/vue-re-village.jpg"},
+  {"id":"wolfenstein-1","jeu":"wolfenstein","pano":"medias/pano-wolfenstein-1.jpg","titre":"Wolfenstein The New Order - Gare du bunker","image":"medias/vue-wolfenstein.jpg"}
 ]

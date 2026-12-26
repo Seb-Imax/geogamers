@@ -218,7 +218,16 @@ window.GEO = (function () {
     const vp = $(".vp", host), mono = $(".mono", host), img = $("img", host), svg = $(".liens", host), pins = $(".pins", host);
     let W = 0, H = 0, s = 1, tx = 0, ty = 0, onTap = null, ratio = 1;
 
-    function appliquer() { mono.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + s + ")"; mono.style.setProperty("--inv", 1 / s); }
+    function appliquer() { mono.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + s + ")"; mono.style.setProperty("--inv", 1 / s); caler(); }
+    /* les etiquettes restent entieres : poussees vers l'interieur pres d'un bord, retournees si elles depassent en haut ou en bas */
+    function caler() {
+      const vw = vp.clientWidth, vh = vp.clientHeight; if (!vw || !W) return;
+      for (const p of pins.children) {
+        const e = p.querySelector("span"); if (!e) continue; const x = tx + parseFloat(p.style.left) / 100 * W * s, y = ty + parseFloat(p.style.top) / 100 * H * s, d = e.offsetWidth / 2 + 6, ht = e.offsetHeight + 16, dedans = x >= 0 && x <= vw;
+        e.style.setProperty("--dx", (dedans ? Math.max(0, d - x) - Math.max(0, x + d - vw) : 0) + "px");
+        p.classList.toggle("retourne", p.classList.contains("cible") ? y + ht > vh && y > ht : y < ht && y + ht < vh);
+      }
+    }
     function borner() {
       const vw = vp.clientWidth, vh = vp.clientHeight, sw = W * s, sh = H * s;
       tx = sw <= vw ? (vw - sw) / 2 : Math.min(0, Math.max(vw - sw, tx));
@@ -287,7 +296,7 @@ window.GEO = (function () {
         pins.append(pin);
       };
       joueurs.forEach((m, i) => { const t = DEBUT + i * PAS; poser(m, t); if (rv && opts.son) plus(() => Son.jouer("pop"), t); });
-      if (cible) { poser(cible, rv ? tCible : 0); if (rv && opts.son) plus(() => Son.jouer("cible"), tCible); }
+      if (cible) { poser(cible, rv ? tCible : 0); requestAnimationFrame(caler); if (rv && opts.son) plus(() => Son.jouer("cible"), tCible); }
       for (const l of liens || []) {
         const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
         ln.setAttribute("x1", l.a.x * 100); ln.setAttribute("y1", l.a.y * 100);
@@ -312,7 +321,7 @@ window.GEO = (function () {
     function ajouterPin(m, anim) {
       const lab = m.etiquette ? h("span", {}, m.joueur ? avatar(m.joueur, "pin-av") : null, m.etiquette) : null;
       const pin = h("div", { class: "pin " + (m.type || "point") + (anim ? " rv" : ""), style: "left:" + m.x * 100 + "%;top:" + m.y * 100 + "%;--c:" + (m.couleur || "#ff4fa3") + (anim ? ";--d:0ms" : "") }, h("i"), lab);
-      pins.append(pin); return pin;
+      pins.append(pin); caler(); return pin;
     }
     function ajouterTrait(l, delai) {
       const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -746,7 +755,7 @@ window.GEO = (function () {
 
   /* une page gardee en memoire (telephone, TV restee ouverte) sur une ancienne version se met a jour toute seule.
      A chaque publication : meme numero ici, dans version.json et dans les ?v= des pages. peut() : est-ce le bon moment ? */
-  const VERSION = "20261226i";
+  const VERSION = "20261226j";
   async function aJour(peut) {
     try {
       const { v } = await lireJSON("version.json"); if (!v || v === VERSION || (peut && !peut()) || sessionStorage.getItem("geo_maj") === v) return true;
