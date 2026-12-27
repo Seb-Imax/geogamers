@@ -1,133 +1,114 @@
-/* Géo : la mascotte de GeoGamers.
-   Une goutte dessinee en direct (canvas 2D) : tout est un parametre relie a un ressort, donc
-   chaque expression se fond dans la suivante, meme si on la change en plein mouvement.
+/* Géo : la mascotte de GeoGamers, un petit robot.
+   Son corps vient des images de Seb (medias/robot.webp : une ligne par couleur, le corps puis ses deux antennes). Tout le reste est
+   dessine en direct sur le canvas (visages, chiffres, flammes, trainee), et chaque parametre est relie a un ressort.
 
    const g = Geo(document.body, { taille: 180 });
-   g.aller(x, y)            se deplace (centre, en pixels de la fenetre), s'etire avec la vitesse
+   g.aller(x, y)            se deplace (centre, en pixels de la fenetre) : il se penche, tourne la tete et pousse ses reacteurs
    g.humeur("joie")         neutre, etonne, surprise, stress, panique, joie, fete, loupe (cherche), pense
-   g.couleur("jaune")       bleu, jaune, rouge, ou une couleur "#rrggbb"
+   g.couleur("jaune")       bleu, jaune, rouge
    g.dire("...", { cote })  bulle a droite, gauche, haut ou bas ; rend une promesse a la fin
    g.regarder(x, y)         un point de l'ecran ; g.regarder() : droit devant
-   g.minuteur(part, n)      il devient le chrono : son liquide coule en anneau (part = temps restant, 0 a 1), n = les secondes
-   g.minuteur(null)         il ravale l'anneau et redevient lui-meme
-   g.forme("etoile")        slime : oreilles, etoile, carre, losange, pic, bras, brasG, socle ; g.flaque(s) : il fond
+   g.minuteur(part, n)      il devient le chrono : les secondes s'affichent sur son ecran, un anneau de lumiere montre le temps restant (part : 0 a 1)
+   g.minuteur(null)         l'anneau s'eteint et son visage revient
+   g.forme("losange")       un geste : oreilles, bras, brasG, etoile, pic, socle (antennes), losange (il fait un tour)
+   g.flaque(s)              il encaisse un choc ; au-dela de 0,8 s il s'eteint, puis se rallume
    g.cligner(), g.clin(), g.sauter(force), g.taille(px), g.cacher(), g.montrer()
-   En vol, il seme une trainee de particules qui s'efface en moins d'une seconde. */
-window.Geo = function (hote, opts) {
+   En vol, il seme une trainee de petits carres de lumiere. */
+(function () {
   "use strict";
-  opts = opts || {};
-  const TAU = Math.PI * 2, N = 72, COS = [], SIN = []; for (let i = 0; i < N; i++) { COS.push(Math.cos(i / N * TAU)); SIN.push(Math.sin(i / N * TAU)); }
-  const mel = (a, b, k) => a + (b - a) * k, bor = (x, a, b) => Math.max(a, Math.min(b, x)), dou = (x) => { x = bor(x, 0, 1); return x * x * (3 - 2 * x); };
-
-  /* ---------- la silhouette : deux formes molles superposees, en 72 rayons chacune ---------- */
-  const DEVANT = [[95, 310], [150, 180], [270, 90], [415, 50], [560, 80], [690, 150], [760, 260], [777, 340], [760, 420], [728, 487], [640, 590], [520, 665], [400, 700], [280, 640], [170, 520], [105, 400]];
-  const DERRIERE = [[95, 300], [62, 400], [62, 460], [90, 560], [160, 640], [270, 690], [400, 705], [530, 695], [640, 640], [705, 560], [728, 487], [690, 330], [560, 200], [400, 160], [240, 190]];
-  function rayons(pts, unite, lisse) {
-    const P = unite ? pts : pts.map(([x, y]) => [(x - 418) / 360, (y - 380) / 360]), R = [];
-    for (let i = 0; i < N; i++) {
-      const a = i / N * TAU, dx = Math.cos(a), dy = Math.sin(a); let r = 0;
-      for (let k = 0; k < P.length; k++) {
-        const [x1, y1] = P[k], [x2, y2] = P[(k + 1) % P.length], ex = x2 - x1, ey = y2 - y1, d = dx * ey - dy * ex; if (Math.abs(d) < 1e-9) continue;
-        const t = (x1 * ey - y1 * ex) / d, u = (x1 * dy - y1 * dx) / d; if (t > 0 && u >= -1e-6 && u <= 1.000001) r = Math.max(r, t);
-      } R.push(r || 0.5);
-    }
-    for (let p = 0; p < (lisse || 6); p++) { const c = R.slice(); for (let i = 0; i < N; i++) R[i] = (c[(i + N - 1) % N] + 2 * c[i] + c[(i + 1) % N]) / 4; }
-    return R;
+  /* ---------- son image, partagee par tous les Géo de la page ---------- */
+  const version = ((document.currentScript || {}).src || "").split("?")[1], LIGNE = { bleu: 0, jaune: 1, rouge: 2 }, tailles = [];
+  let essais = 0; const planche = new Image();
+  const charger = () => (planche.src = "medias/robot.webp" + (version || essais ? "?" + (version || "") + (essais ? "&e=" + essais : "") : ""));
+  planche.onerror = () => { if (essais++ < 8) setTimeout(charger, 1200 * essais); }; charger();
+  const prete = () => planche.complete && planche.naturalWidth > 0;
+  /* la planche reduite de moitie en moitie : nette meme en tout petit */
+  function reduite(n) {
+    if (tailles[n]) return tailles[n]; const s = n ? reduite(n - 1) : planche, k = n ? .5 : 1, c = document.createElement("canvas"); c.width = Math.round((s.naturalWidth || s.width) * k); c.height = Math.round((s.naturalHeight || s.height) * k);
+    const q = c.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(s, 0, 0, c.width, c.height); return (tailles[n] = c);
   }
-  const fAvant = rayons(DEVANT), fArriere = rayons(DERRIERE);
-  const dome = Array.from({ length: N }, (_, i) => { const a = i / N * TAU, c = Math.abs(Math.cos(a)), s = Math.sin(a), bas = s > 0, n = bas ? 2.9 : 2.1, ry = bas ? 0.74 : 0.86; return Math.pow(Math.pow(c / 0.98, n) + Math.pow(Math.abs(s) / ry, n), -1 / n); });
-  const rond = Array.from({ length: N }, () => 0.9);
-  const jupe = [[0, -.72], [.34, -.65], [.62, -.45], [.8, -.12], [.87, .14], [1.02, .3], [1.3, .4], [1.52, .47], [1.56, .56], [1.36, .66], [1.02, .69], [.7, .77], [.3, .79]];
-  const flaque = rayons(jupe.concat([[0, .8]], jupe.slice(1).reverse().map(([x, y]) => [-x, y])), true, 2);      // fondu : un dome pose sur une flaque
+  const TAU = Math.PI * 2, mel = (a, b, k) => a + (b - a) * k, bor = (x, a, b) => Math.max(a, Math.min(b, x)), dou = (x) => { x = bor(x, 0, 1); return x * x * (3 - 2 * x); };
+  const rgb = (c, a) => "rgba(" + c.map((v) => Math.round(v)).join(",") + "," + (a == null ? 1 : a) + ")";
 
-  /* ---------- couleurs ---------- */
+  /* ---------- couleurs, relevees sur les images : ecran, halo, flamme (bord, pointe) ---------- */
   const PAL = {
-    bleu: { av: ["#17bdea", "#12cdbd", "#17b6f6"], ar: ["#18bdf0", "#16c4d8", "#1aa9ff"], halo: "#22b8f0" },
-    jaune: { av: ["#ffcb3a", "#ffb600", "#ff9f05"], ar: ["#ffbf05", "#ffb000", "#ff8f00"], halo: "#ffb01f" },
-    rouge: { av: ["#ff4a5e", "#ff2540", "#ff3162"], ar: ["#ff3048", "#ff2a48", "#ff5a68"], halo: "#ff3a55" }
+    bleu: { ecran: [168, 250, 252], halo: [34, 196, 226], bord: [74, 196, 238], pointe: [44, 120, 196] },
+    jaune: { ecran: [255, 243, 158], halo: [246, 176, 40], bord: [250, 190, 78], pointe: [206, 122, 24] },
+    rouge: { ecran: [255, 184, 178], halo: [246, 50, 54], bord: [252, 86, 80], pointe: [196, 28, 32] }
   };
-  const hex = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), rgb = (c, a) => "rgba(" + c.map((v) => Math.round(v)).join(",") + "," + (a == null ? 1 : a) + ")";
-  const vers = (c, v, k) => c.map((x) => mel(x, v, k));
-  function palette(c) {
-    if (PAL[c]) return { av: PAL[c].av.map(hex), ar: PAL[c].ar.map(hex), halo: hex(PAL[c].halo) };
-    const b = hex(c); return { av: [vers(b, 255, .2), b, vers(b, 0, .1)], ar: [vers(b, 0, .05), b, vers(b, 0, .2)], halo: b };
-  }
-  let coul = palette(opts.couleur || "bleu"), cle = opts.couleur || "bleu", ancien = coul, remp = 1, haloC = coul.halo.slice();   // la nouvelle couleur monte dans son corps comme un liquide (remp : 0 a 1)
+  /* ---------- ses mesures, en pixels de l'image d'origine, comptees depuis le centre du corps ---------- */
+  const RC = 280, DEMI = 288, HAUT = -281, LARG = 576, HT = 608, E = .7;                             // rayon du corps ; cadre du corps dans la planche ; echelle de la planche
+  const ANT = [{ c: -1, sx: 406, sy: 0, x: -246, y: -354, px: -165, py: -238 }, { c: 1, sx: 406, sy: 100, x: 146, y: -354, px: 166, py: -238 }];
+  const REACT = [{ x: -232, y: 243, dx: -.457, dy: .889, l: 158, w: 19 }, { x: -110, y: 310, dx: -.25, dy: .968, l: 176, w: 21 }, { x: 110, y: 310, dx: .25, dy: .968, l: 176, w: 21 }, { x: 232, y: 243, dx: .457, dy: .889, l: 158, w: 19 }];
+  const RA = 1.333, LA = .2, H = -Math.PI / 2;       // rayon et epaisseur de l'anneau du chrono
 
-  /* ---------- parametres sur ressorts ---------- */
-  const REPOS = { sx: 1, sy: 1, rot: 0, y: 0, dome: 0, rond: 0, ecart: .336, oy: -.2, rx: .168, ry: .243,
-    ph: -1.2, pp: 0, pc: 0, pb: 1.2, pbc: 0,          // paupieres : haut, pente, courbe ; bas, courbe
-    blanc: 0, pliss: 0, bouche: 0, sourire: 0, bras: 0, halo: .16, sueur: 0, tremble: 0, comete: 0, rebond: 0, loupe: 0 };
-  const HUMEURS = {
-    neutre: {},
-    etonne: { sx: .96, sy: 1.06, ry: .26, rx: .176, oy: -.23 },
-    surprise: { sx: .88, sy: 1.2, blanc: 1, oy: -.3, ecart: .3, rx: .17, ry: .19, rond: .35, halo: .34 },
-    stress: { rot: .17, rx: .166, ry: .215, ph: -.42, pp: .42, pc: .1, oy: -.14 },
-    panique: { sx: 1.04, sy: .94, dome: 1, rx: .175, ry: .215, ph: -.5, pp: .46, pc: .06, pb: .52, pbc: -.1, oy: -.12, sueur: 1, tremble: 1, halo: .2 },
-    joie: { rot: -.17, rx: .225, ry: .2, pb: .16, pbc: -.36, oy: -.17, halo: .2 },
-    fete: { rond: 1, rot: -.05, pliss: 1, bouche: 1, sourire: 1, bras: 1, comete: 1, oy: -.27, ecart: .34, rebond: 1, halo: .3 },
-    loupe: { loupe: 1, oy: -.2, ecart: .325, halo: .2 },
-    pense: { rot: -.09, oy: -.23, ry: .225 }
+  const REPOS = { sx: 1, sy: 1, rot: 0, y: 0, aG: 0, aD: 0, flam: 1, halo: .3, tremble: 0, goutte: 0, rebond: 0, orbite: 0, eclat: 0, excl: 0, eteint: 0, duo: 0 };
+  const HUMEURS = {                                  // aG, aD : antennes (positif : vers l'exterieur)
+    neutre: {}, etonne: { aG: -.16, aD: -.16, y: -.03 },
+    surprise: { aG: -.24, aD: -.24, excl: 1, flam: 1.25, halo: .46, y: -.05 },
+    stress: { aG: 1.15, aD: 1.15, flam: .55, goutte: 1 },
+    panique: { aG: 1.3, aD: 1.3, flam: .5, goutte: 1, tremble: 1 },
+    joie: { rot: -.09, eclat: 1, halo: .4 },
+    fete: { eclat: 1, orbite: 1, rebond: 1, flam: 1.25, halo: .5 },
+    loupe: { aG: .12, aD: -.12 }, pense: { rot: -.07, aG: .3, aD: -.1 }
   };
-  const p = {}, v = {}, cible = Object.assign({}, REPOS);
-  for (const k in REPOS) { p[k] = REPOS[k]; v[k] = 0; }
-  const RAIDE = { sx: 190, sy: 190, y: 170, rot: 130, dome: 120, rond: 130, blanc: 150, pliss: 260, bouche: 210, bras: 170, halo: 40, comete: 60, loupe: 95, sueur: 50, tremble: 60, rebond: 60, sourire: 200 };
-  const AMORTI = { sx: 13, sy: 13, y: 15, rot: 14, dome: 16, rond: 16, bras: 13, bouche: 17, pliss: 30, halo: 13, comete: 16, loupe: 14, sueur: 14, tremble: 16, rebond: 16, sourire: 26, blanc: 21 };
+  const VISAGE = { panique: "stress", fete: "joie" };
+  const RAIDE = { sx: 260, sy: 260, y: 150, rot: 120, aG: 210, aD: 210, flam: 90, halo: 40, tremble: 60, goutte: 60, rebond: 60, orbite: 50, eclat: 70, excl: 260, eteint: 120, duo: 120 };
+  const AMORTI = { sx: 17, sy: 17, y: 12, rot: 13, aG: 9, aD: 9, flam: 14, halo: 13, tremble: 16, goutte: 16, rebond: 16, orbite: 15, eclat: 17, excl: 17, eteint: 22, duo: 22 };
+  const SEG = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"];      // chiffres a sept barres
 
-  /* ---------- le slime : chaque rayon est une petite masse sur ressort, tiree par ses voisines ---------- */
-  const sl = new Float32Array(N), sv = new Float32Array(N), sq = new Float32Array(N), se = new Float32Array(N), Rar = new Float32Array(N), Rav = new Float32Array(N);
-  const H = -Math.PI / 2, FORMES = {                 // des bosses : [angle, hauteur, largeur]
-    oreilles: [[-2.24, .33, .29], [-.9, .33, .29]], etoile: [[H, .38, .33], [-.24, .34, .29], [Math.PI + .24, .34, .29], [.86, .24, .27], [2.28, .24, .27]],
-    carre: [[-.8, .27, .3], [-2.34, .27, .3], [.7, .34, .28], [2.44, .34, .28]], losange: [[.04, .38, .36], [Math.PI - .04, .38, .36], [H, .14, .45]],
-    pic: [[H + .1, .46, .3], [H, .08, .7]], bras: [[.16, .8, .22], [.3, .14, .55]], brasG: [[Math.PI - .16, .8, .22], [Math.PI - .3, .14, .55]], socle: [[.64, .42, .27], [2.5, .42, .27]]
-  };
-  const CALME = { loupe: .55, pense: .7, stress: .6, panique: .45, fete: .3, surprise: .5 }, noms = Object.keys(FORMES);
-  let lobes = [], lobT = 0, envie = 1 + Math.random(), suite = 0, fo = 0, fv = 0, foT = 0, derniereForme = "";
-  const cloche = (i, a, l) => { let d = i / N * TAU - a; d = Math.atan2(Math.sin(d), Math.cos(d)) / l; return Math.exp(-d * d); };
-  function onde(f, m) { const ph = Math.random() * TAU; m = m || 3; for (let i = 0; i < N; i++) sv[i] += f * (Math.cos(m * i / N * TAU + ph) + .5 * Math.cos((m + 2) * i / N * TAU - ph)); }
-  function former(n, duree) { if (!FORMES[n]) return; lobes = FORMES[n]; lobT = duree || .4; derniereForme = n; }
+window.Geo = function (hote, opts) {
+  opts = opts || {};
+  const p = {}, v = {}, cible = Object.assign({}, REPOS); for (const k in REPOS) { p[k] = REPOS[k]; v[k] = 0; }
+  let cle = PAL[opts.couleur] ? opts.couleur : "bleu", ancienne = cle, remp = 1; const lum = {}; for (const k in PAL.bleu) lum[k] = PAL[cle][k].slice();       // la nouvelle couleur monte dans son corps (remp : 0 a 1)
 
-  /* ---------- le chrono : m va de 0 (Géo) a 1 (l'anneau est coule) ---------- */
-  let m = 0, mV = 0, fr = 1, frV = 1, num = null, bat = 0, temps = "", coup = 1.5, arrivee = null;
-  const RA = 1.33, LA = .215;                        // rayon et epaisseur de l'anneau
+  /* ---------- le chrono : m va de 0 (Géo) a 1 (l'anneau est allume) ---------- */
+  let m = 0, mV = 0, fr = 1, frV = 1, num = null, bat = 0, temps = "", coup = 1.5, arrivee = null, eclair = 0;
+  const mue = () => dou((m - .06) / .5);
 
   /* ---------- la trainee : une toile a part, a la taille de l'ecran ---------- */
-  let sil = null, sg = null, grains = [], chemin = 0, sale = null;
+  let sil = null, sg = null, grains = [], ruban = [], chemin = 0, sale = null, onduler = Math.random() * 6;
   function semer(x0, y0, dt) {
-    if (opts.dedans) return; const L = Math.hypot(px - x0, py - y0), pas = Math.max(4, T * .032);
+    if (opts.dedans) return; const L = Math.hypot(px - x0, py - y0), pas = Math.max(4, T * .05);
     if (opa > .5 && L / dt > T * 1.1) for (chemin += L; chemin > pas; chemin -= pas) {
-      const f = Math.random(), ecart = (Math.random() + Math.random() + Math.random() - 1.5) * T * .36, nx = -(py - y0) / L, ny = (px - x0) / L, clair = Math.random() < .22, a = Math.random();
-      if (grains.length < 320) grains.push({ x: x0 + (px - x0) * f + nx * ecart, y: y0 + (py - y0) * f + ny * ecart, vx: vx * .07 + (Math.random() - .5) * T * .4, vy: vy * .07 + (Math.random() - .5) * T * .4,
-        r: T * (clair ? .009 + Math.random() * .011 : .011 + a * a * a * .058), a: 1, d: .4 + Math.random() * .52, c: clair ? vers(coul.halo, 255, .66) : coul.av[Math.floor(Math.random() * 3)], clair });
+      const f = Math.random(), nx = -(py - y0) / L, ny = (px - x0) / L, a = Math.random(); onduler += .16; const ecart = Math.sin(onduler) * T * .13 + (Math.random() + Math.random() - 1) * T * .26, x = x0 + (px - x0) * f, y = y0 + (py - y0) * f;
+      if (grains.length < 260) grains.push({ x: x + nx * ecart, y: y + ny * ecart, vx: vx * .05 + (Math.random() - .5) * T * .16, vy: vy * .05 + (Math.random() - .5) * T * .16,
+        r: T * (.007 + a * a * .024), a: 1, d: .7 + Math.random() * .75, creux: a > .45 && Math.random() < .3, c: Math.random() < .3 ? lum.halo.slice() : lum.ecran.slice() });
+      ruban.push({ x, y, nx, ny, o: onduler, a: 1 });
     }
-    if (!grains.length) { if (sil && sale) { sg.clearRect(0, 0, sil.width, sil.height); sil.style.display = "none"; sale = null; } return; }
+    if (!grains.length && !ruban.length) { if (sil && sale) { sg.clearRect(0, 0, sil.width, sil.height); sil.style.display = "none"; sale = null; } return; }
     const q = Math.min(1.5, window.devicePixelRatio || 1), W = Math.round(innerWidth * q), Hh = Math.round(innerHeight * q);
     if (!sil) { sil = document.createElement("canvas"); sil.className = "geo-sillage"; hote.insertBefore(sil, hC); sg = sil.getContext("2d"); }
     if (sil.width !== W || sil.height !== Hh) { sil.width = W; sil.height = Hh; sale = null; } sil.style.display = "";
     sg.setTransform(q, 0, 0, q, 0, 0); if (sale) sg.clearRect(sale[0], sale[1], sale[2] - sale[0], sale[3] - sale[1]);
-    const b = [1e9, 1e9, -1e9, -1e9]; grains = grains.filter((o) => (o.a -= dt / o.d) > 0);
-    for (const o of grains) {
-      const fr = Math.exp(-dt * 2.4); o.vx *= fr; o.vy = o.vy * fr + T * .5 * dt; o.x += o.vx * dt; o.y += o.vy * dt;
-      const k = dou(o.a * 1.25), R = o.r * (.3 + .7 * k), col = rgb(o.c); sg.fillStyle = col;
-      sg.globalAlpha = opa * k * .13; sg.beginPath(); sg.arc(o.x, o.y, R * 1.9, 0, TAU); sg.fill();
-      sg.globalAlpha = opa * k * (o.clair ? .95 : .9); sg.beginPath(); sg.arc(o.x, o.y, R, 0, TAU); sg.fill();
-      if (!o.clair && R > 3.2) { sg.fillStyle = "#fff"; sg.globalAlpha = opa * k * .5; sg.beginPath(); sg.arc(o.x - R * .3, o.y - R * .34, R * .24, 0, TAU); sg.fill(); }
-      const e = R * 2.5 + 2; b[0] = Math.min(b[0], o.x - e); b[1] = Math.min(b[1], o.y - e); b[2] = Math.max(b[2], o.x + e); b[3] = Math.max(b[3], o.y + e);
+    const b = [1e9, 1e9, -1e9, -1e9], sali = (x, y, e) => { b[0] = Math.min(b[0], x - e); b[1] = Math.min(b[1], y - e); b[2] = Math.max(b[2], x + e); b[3] = Math.max(b[3], y + e); };
+    grains = grains.filter((o) => (o.a -= dt / o.d) > 0); ruban = ruban.filter((o) => (o.a -= dt / .85) > 0);
+    sg.lineCap = "round"; sg.strokeStyle = rgb(lum.halo); sg.lineWidth = Math.max(1, T * .008);      // trois fils de lumiere ondulent au milieu des carres
+    for (let l = 0; l < 3; l++) for (let i = 1; i < ruban.length; i++) {
+      const A = ruban[i - 1], B = ruban[i]; if (Math.hypot(B.x - A.x, B.y - A.y) > T * .6) continue; const eA = Math.sin(A.o + l * .5) * T * (.09 + l * .025), eB = Math.sin(B.o + l * .5) * T * (.09 + l * .025);
+      sg.globalAlpha = opa * B.a * B.a * .5; sg.beginPath(); sg.moveTo(A.x + A.nx * eA, A.y + A.ny * eA); sg.lineTo(B.x + B.nx * eB, B.y + B.ny * eB); sg.stroke(); if (!l) sali(B.x, B.y, T * .2);
     }
-    sale = grains.length ? b : [0, 0, innerWidth, innerHeight];
+    for (const o of grains) {
+      const f = Math.exp(-dt * 2.2); o.vx *= f; o.vy = o.vy * f + T * .12 * dt; o.x += o.vx * dt; o.y += o.vy * dt; const k = dou(o.a * 1.4), R = o.r * (.55 + .45 * k); sg.fillStyle = sg.strokeStyle = rgb(o.c);
+      sg.globalAlpha = opa * k * .12; sg.fillRect(o.x - R * 2.1, o.y - R * 2.1, R * 4.2, R * 4.2); sg.globalAlpha = opa * k * .16; sg.fillRect(o.x - R * 1.5, o.y - R * 1.5, R * 3, R * 3);
+      sg.globalAlpha = opa * k * .95; if (o.creux && R > 2) { sg.lineWidth = Math.max(1, R * .36); sg.strokeRect(o.x - R * .82, o.y - R * .82, R * 1.64, R * 1.64); } else sg.fillRect(o.x - R, o.y - R, R * 2, R * 2);
+      sali(o.x, o.y, R * 2.2 + 2);
+    }
+    sale = b[0] < b[2] ? b : [0, 0, innerWidth, innerHeight];
   }
 
   /* ---------- elements ---------- */
   const hC = document.createElement("div"); hC.className = opts.dedans ? "geo dedans" : "geo"; let largeur = 0, vie = 1.2; const cv = document.createElement("canvas"); hC.append(cv); hote.append(hC);
-  const g = cv.getContext("2d"); let T = opts.taille || 160, Tv = T, px = opts.x || 0, py = opts.y || 0, vx = 0, vy = 0, cx = px, cy = py, raideur = 60, amort = 13;
-  let t = 0, nom = "neutre", gx = 0, gy = 0, gvx = 0, gvy = 0, gcx = 0, gcy = 0, regardEcran = null;
-  let cligne = -1, prochain = 1.6, clinT = -1, parle = 0, larmeT = 0, comA = 0, traine = [], etoiles = [], opa = opts.cache ? 0 : 1, opaV = opa, bulle = null, detruit = false;
-  const M = 3.2;                                     // la toile deborde : bras, comete, halo
+  const g = cv.getContext("2d"), co = document.createElement("canvas"), cg = co.getContext("2d"); let T = opts.taille || 160, Tv = T, px = opts.x || 0, py = opts.y || 0, vx = 0, vy = 0, cx = px, cy = py, raideur = 60, amort = 13;
+  let t = Math.random() * 9, nom = "neutre", gx = 0, gy = 0, gvx = 0, gvy = 0, gcx = 0, gcy = 0, regardEcran = null, penche = 0, tourne = 0;
+  let cligne = -1, prochain = 1.6, clinT = -1, parle = 0, goutteT = 0, visage = "neutre", ouvert = 1, tour = 0, feu = 0, veille = 0, geste = 1 + Math.random() * 2, comA = 0;
+  let pixels = [], opa = opts.cache ? 0 : 1, opaV = opa, bulle = null, detruit = false;
+  const M = 3.2;                                     // la toile deborde : antennes, flammes, halo
   function toile() { const r = Math.min(2, window.devicePixelRatio || 1), c = Math.round(Math.max(T, Tv) * M); if (cv.dataset.c === String(c)) return; cv.dataset.c = String(c); cv.width = c * r; cv.height = c * r; cv.style.width = cv.style.height = c + "px"; cv.style.margin = -c / 2 + "px 0 0 " + -c / 2 + "px"; }
   toile();
 
   /* ---------- le temps qui passe ---------- */
-  function ressort(k, dt) { const K = RAIDE[k] || 230, A = AMORTI[k] || 25; v[k] += ((cible[k] - p[k]) * K - v[k] * A) * dt; p[k] += v[k] * dt; }
+  const vit = () => Math.hypot(vx, vy) / T;
   function maj(dt) {
     if (opts.dedans) {                                // loge dans un creux : il en prend la taille
       const l = hote.clientWidth; if (l && l !== largeur) { largeur = l; T = Tv = l * .63; }
@@ -139,213 +120,168 @@ window.Geo = function (hote, opts) {
         vie = 1.5 + Math.random() * 2.2; }
     }
     dt = Math.min(dt, .05); if (dt <= 0) return; const n = Math.max(1, Math.ceil(dt / .004)), d = dt / n, x0 = px, y0 = py;
-    envies(dt); muer(dt);
+    gestes(dt); muer(dt); cible.duo = !opts.dedans && mV && (bulle || regardEcran || nom === "joie" || nom === "etonne" || nom === "surprise") && nom !== "stress" && nom !== "panique" ? 1 : 0;
+    if (veille > 0) veille -= dt; cible.eteint = veille > 0 ? 1 : 0;
     for (let i = 0; i < n; i++) {
-      t += d; for (const k in p) ressort(k, d);
+      t += d; for (const k in p) { v[k] += ((cible[k] - p[k]) * RAIDE[k] - v[k] * AMORTI[k]) * d; p[k] += v[k] * d; }
       const ax = (cx - px) * raideur - vx * amort, ay = (cy - py) * raideur - vy * amort; vx += ax * d; vy += ay * d; px += vx * d; py += vy * d;
-      mollir(d, ax / T, ay / T);
       gvx += ((gcx - gx) * 150 - gvx * 20) * d; gvy += ((gcy - gy) * 150 - gvy * 20) * d; gx += gvx * d; gy += gvy * d;
       T += (Tv - T) * (1 - Math.exp(-d * 7)); opa += (opaV - opa) * (1 - Math.exp(-d * 10)); parle += (0 - parle) * (1 - Math.exp(-d * 9));
     }
     if (Math.abs(Tv - T) < .4) { T = Tv; } toile();
-    remp = Math.min(1, remp + dt / .8); const kc = 1 - Math.exp(-dt * 5); haloC = haloC.map((x, j) => mel(x, coul.halo[j], kc));
+    const calme = mV || opts.dedans ? 0 : 1, kp = 1 - Math.exp(-dt * 9); penche += (bor(vx / T * .062, -.36, .36) * calme - penche) * kp; tourne += (bor(vx / T * .3, -1, 1) * calme - tourne) * kp;      // il se penche et tourne la tete vers la ou il va
+    v.aG += (penche > 0 ? 1 : -.4) * Math.min(6, vit()) * dt * 6 * calme; v.aD += (penche < 0 ? 1 : -.4) * Math.min(6, vit()) * dt * 6 * calme;
+    remp = Math.min(1, remp + dt / .7); const kc = 1 - Math.exp(-dt * 6); for (const k in lum) for (let j = 0; j < 3; j++) lum[k][j] += (PAL[cle][k][j] - lum[k][j]) * kc;
+    feu *= Math.exp(-dt * 3.4); eclair *= Math.exp(-dt * 4.5); if (tour > 0) tour = Math.max(0, tour - dt / .8);
     if (arrivee && Math.hypot(cx - px, cy - py) < T * .45) { const f = arrivee; arrivee = null; f(); }
     if (regardEcran) { const dx = regardEcran[0] - px, dy = regardEcran[1] - py, L = Math.hypot(dx, dy) || 1, f = Math.min(1, L / (T * .9)); gcx = dx / L * f; gcy = dy / L * f; }
     // clignements : naturels, jamais reguliers
     if (cligne >= 0) { cligne += dt / .2; if (cligne >= 1) cligne = -1; }
-    if (clinT >= 0) { clinT += dt / .62; if (clinT >= 1) clinT = -1; }
-    if ((prochain -= dt) <= 0) { if (cligne < 0 && clinT < 0 && p.pliss < .3) cligne = 0; prochain = 1.8 + Math.random() * 3.2; }
-    larmeT += dt;
-    semer(x0, y0, dt);
-    // comete et etoiles de la fete
-    comA += dt * 5.6;
-    if (p.comete > .25) { traine.unshift(orbite(comA)); if (Math.random() < dt * 26) { const o = orbite(comA - .12); etoiles.push({ x: o.x + (Math.random() - .5) * .16, y: o.y + (Math.random() - .5) * .16, r: .03 + Math.random() * .06, a: 1, d: .7 + Math.random() * .7, c: Math.random() < .35, p: Math.random() * 6 }); } }
-    while (traine.length > 26 * (60 * dt > 1.5 ? .5 : 1) || (p.comete <= .25 && traine.length)) traine.pop();
-    etoiles = etoiles.filter((e) => (e.a -= dt / e.d) > 0);
-    dessiner();
+    if (clinT >= 0) { clinT += dt / .7; if (clinT >= 1) clinT = -1; }
+    if ((prochain -= dt) <= 0) { if (cligne < 0 && clinT < 0 && visage !== "joie" && visage !== "stress") cligne = 0; prochain = 1.8 + Math.random() * 3.2; }
+    // il change de visage comme un ecran : les yeux se ferment en trait, puis se rouvrent
+    const veut = VISAGE[nom] || nom; if (visage !== veut || (m > .02 && p.duo < .3 && (mV || m > .3))) { ouvert = Math.max(0, ouvert - dt / .1); if (ouvert <= 0) visage = veut; } else ouvert = Math.min(1, ouvert + dt / .16);
+    goutteT += dt; comA += dt * 4.4; semer(x0, y0, dt); poussieres(dt); dessiner();
   }
-  /* ce que le slime a envie de faire : des formes qui poussent et retombent, plus calmes quand il travaille */
-  function envies(dt) {
-    if (lobT > 0 && (lobT -= dt) <= 0) lobes = [];
-    if (foT > 0) foT -= dt;
-    if ((envie -= dt) > 0) return;
-    const calme = mV || nom === "loupe" || nom === "pense"; let n; do n = noms[Math.floor(Math.random() * noms.length)]; while (n === derniereForme || (mV && n.startsWith("bras")) || (nom === "loupe" && n === "bras"));
-    if (!mV && nom !== "fete" && nom !== "loupe" && vit() < .6 && Math.random() < .13) foT = .55; else former(n, .24 + Math.random() * .22);
-    if (suite > 0) { suite--; envie = .42 + Math.random() * .2; } else { suite = calme ? 0 : Math.floor(Math.random() * 3); envie = calme ? 2.2 + Math.random() * 2.6 : 1.1 + Math.random() * 1.5; }
+  /* de temps en temps il bouge une antenne, jette un oeil, donne un coup de reacteur ou fait un tour sur lui-meme */
+  function gestes(dt) {
+    if ((geste -= dt) > 0) return; const tranquille = mV || nom === "loupe" || nom === "pense" || nom === "stress" || nom === "panique", k = Math.random(); geste = (tranquille ? 2.4 : 1.4) + Math.random() * 2.4; if (nom === "panique") return;
+    if (k < .3) v.aG += 9; else if (k < .6) v.aD += 9; else if (k < .8 || tranquille) { v.aG += 7; v.aD += 7; } else if (k < .94 || opts.dedans || bulle || vit() > .5) api.sauter(.45); else tour = 1;
   }
-  const vit = () => Math.hypot(vx, vy) / T;
-  function mollir(d, ax, ay) {
-    fv += (((foT > 0 ? 1 : 0) - fo) * 150 - fv * 13) * d; fo += fv * d;
-    if (!mollir.n || ++mollir.n > 3) {                // la forme visee n'a pas besoin d'etre recalculee a chaque pas
-      mollir.n = 1; const f = (CALME[nom] || 1) * (mV || m ? .38 : opts.dedans ? .66 : 1), w = vit(), q = bor((w - .8) * .085, 0, .92), a = Math.atan2(-vy, -vx), l = lien();
-      for (let i = 0; i < N; i++) { let x = 0; for (const b of lobes) x += b[1] * cloche(i, b[0], b[2]) * f; if (q > .01) x += q * (.72 * cloche(i, a, .3) + .28 * cloche(i, a, .8)) - q * .1; if (l > .02) x += l * .2 * cloche(i, H, .24); sq[i] = x; }
-    }
-    ax = bor(ax, -90, 90); ay = bor(ay, -90, 90);
-    for (let i = 0; i < N; i++) se[i] = sl[i] - sq[i];
-    for (let i = 0; i < N; i++) sv[i] += (-se[i] * 185 - sv[i] * 12 + (se[(i + N - 1) % N] + se[(i + 1) % N] - 2 * se[i]) * 1300 - (ax * COS[i] + ay * SIN[i]) * .3) * d;
-    for (let i = 0; i < N; i++) sl[i] = bor(sl[i] + sv[i] * d, -.34, .95);
+  /* les petits carres qui tombent de ses reacteurs, et ceux qui tournent autour de lui quand il fait la fete ; en unites de son rayon */
+  const orbite = (a) => { const x = Math.cos(a) * 1.4, y = Math.sin(a) * .5, i = -.36; return [x * Math.cos(i) - y * Math.sin(i), x * Math.sin(i) + y * Math.cos(i)]; };
+  function poussieres(dt) {
+    const C = mue(), vol = vit() > 1, s = echelle(C); if (Math.random() < dt * (p.eteint > .4 || vol ? 0 : (mV ? 8 : 2.5) + feu * 24) * (T < 70 ? .6 : 1)) {
+      const r = REACT[Math.floor(Math.random() * 4)], [x, y] = [r.x + r.dx * 60, r.y + r.dy * 60]; pixels.push({ x: x * s, y: y * s + decal(C), vx: r.dx * .3 + (Math.random() - .5) * .16, vy: .34 + Math.random() * .3, r: .014 + Math.random() * .022, a: 1, d: .8 + Math.random() * .7, creux: Math.random() < .35 }); }
+    if (mV && m > .3 && m < 1) for (let i = 0; i < 2; i++) { const a = H + Math.max(.0001, fr * versee()) * TAU; pixels.push({ x: Math.cos(a) * RA, y: Math.sin(a) * RA, vx: (Math.random() - .5) * .9, vy: (Math.random() - .5) * .9, r: .02 + Math.random() * .03, a: 1, d: .3 + Math.random() * .4, creux: false }); }      // la tete de l'anneau crepite
+    if (p.orbite > .3) { const n = Math.random() < dt * 70 ? 2 : 1; for (let i = 0; i < n; i++) { const [x, y] = orbite(comA - Math.random() * .1); if (pixels.length < 90) pixels.push({ x: x + (Math.random() - .5) * .1, y: y + (Math.random() - .5) * .1, vx: 0, vy: .05, r: .012 + Math.random() * .03, a: 1, d: .5 + Math.random() * .5, creux: Math.random() < .25 }); } }
+    pixels = pixels.filter((o) => (o.a -= dt / o.d) > 0 && ((o.x += o.vx * dt), (o.y += o.vy * dt), true));
   }
   /* se changer en chrono, et en revenir */
-  const lien = () => m <= 0 || m >= 1 ? 0 : dou(m / .24) * (1 - dou((m - .8) / .16));                                   // le filet de slime qui relie Géo a l'anneau
+  const versee = () => dou((m - .22) / .66), echelle = (C) => mel(opts.dedans ? .93 : .86, 1.045, C) / RC, decal = (C) => mel(opts.dedans ? -.15 : -.17, .03, C);
   function muer(dt) {
     const av = m; if (mV > m) m = Math.min(1, m + dt / 1.15); else if (mV < m) m = Math.max(0, m - dt / .6);
-    if (av < .9 && m >= .9) { for (let i = 0; i < N; i++) sv[i] -= 9 * cloche(i, H, .4); v.sy -= 1.6; }             // le filet casse : il rebondit
-    if (av > .12 && m <= .12 && !mV) { v.sy -= 4.5; v.sx += 4; onde(2.2, 3); }                                      // il a tout ravale
+    if (av < .1 && m >= .1 && mV) { eclair = 1; v.aG -= 5; v.aD -= 5; }                                              // ses antennes envoient le courant dans l'anneau
+    if (av < .9 && m >= .9) { bat = 1; v.aG += 8; v.aD += 8; feu = Math.max(feu, .6); }
+    if (av > .12 && m <= .12 && !mV) { v.aG += 9; v.aD += 9; feu = 1; v.y -= 1.2; }                                  // l'anneau est eteint : il repart
     fr += (frV - fr) * (1 - Math.exp(-dt * 5)); bat *= Math.exp(-dt * 5.5);
     if (m <= 0 && !mV) num = null;
-    if (mV && !temps && !regardEcran && (coup -= dt) <= 0) { if (gcx || gcy) { gcx = gcy = 0; coup = 2 + Math.random() * 3; } else { gcx = -.4 - Math.random() * .6; gcy = Math.random() * 1.1 - .1; coup = .7 + Math.random() * .7; } }   // un coup d'oeil au jeu
+    if (mV && !temps && !regardEcran && (coup -= dt) <= 0) { if (gcx || gcy) { gcx = gcy = 0; coup = 2 + Math.random() * 3; } else { gcx = -.35 - Math.random() * .5; gcy = Math.random() * .9 - .1; coup = .7 + Math.random() * .7; } }   // un coup d'oeil au jeu
   }
-  const orbite = (a) => { const x = Math.cos(a) * 1.42, y = Math.sin(a) * .62, i = -.42; return { x: x * Math.cos(i) - y * Math.sin(i), y: x * Math.sin(i) + y * Math.cos(i), dv: Math.sin(a) > -.1 }; };
 
-  /* ---------- dessin ---------- */
-  function contour(R) {
-    g.beginPath(); for (let i = 0; i < N; i++) { const j = (i + 1) % N, ax = COS[i] * R[i], ay = SIN[i] * R[i], mx = (ax + COS[j] * R[j]) / 2, my = (ay + SIN[j] * R[j]) / 2; if (!i) { const k = N - 1; g.moveTo((COS[k] * R[k] + ax) / 2, (SIN[k] * R[k] + ay) / 2); } g.quadraticCurveTo(ax, ay, mx, my); } g.closePath();
+  /* ---------- le corps : ses images, enroulees sur un cylindre pour qu'il tourne vraiment la tete ---------- */
+  let etatCorps = "";
+  const courbe = (x, a) => { const n = x / DEMI; return DEMI * (n + a * (1 - n * n)); };
+  function corps(a, ech) {
+    const lg = Math.max(8, Math.ceil(LARG * ech)), ht = Math.max(8, Math.ceil(HT * ech)), k = [cle, remp < 1 ? ancienne + remp.toFixed(2) : "", a.toFixed(3), lg].join(); if (k === etatCorps) return; etatCorps = k;
+    if (co.width !== lg || co.height !== ht) { co.width = lg; co.height = ht; } else cg.clearRect(0, 0, lg, ht); cg.imageSmoothingQuality = "high";
+    let niv = 0, e = E; while (niv < 4 && e * .5 >= ech * .98) { e *= .5; niv++; } const im = reduite(niv), z = Math.pow(.5, niv), bandes = Math.abs(a) < .004 ? 1 : 24;
+    const poser = (c, y0, y1) => { cg.save(); cg.beginPath(); cg.rect(0, y0, lg, y1 - y0); cg.clip();
+      for (let i = 0; i < bandes; i++) { const s0 = i / bandes * LARG, s1 = (i + 1) / bandes * LARG, d0 = (courbe(s0 - DEMI, a) + DEMI) * ech, d1 = (courbe(s1 - DEMI, a) + DEMI) * ech, plus = i < bandes - 1 ? 1 : 0;      // chaque bande deborde d'un pixel : aucune couture
+        cg.drawImage(im, s0 * E * z, LIGNE[c] * 428 * z, Math.min(LARG - s0, s1 - s0 + plus / ech) * E * z, HT * E * z, d0, 0, d1 - d0 + plus, HT * ech); } cg.restore(); };
+    if (remp >= 1) return poser(cle, 0, ht); const Y = ht * (1 - dou(remp)); poser(ancienne, 0, Y); poser(cle, Y, ht);      // changement de niveau : la couleur monte
+    cg.globalCompositeOperation = "source-atop"; const d = cg.createLinearGradient(0, Y - ht * .07, 0, Y + ht * .03); d.addColorStop(0, "rgba(255,255,255,0)"); d.addColorStop(.7, "rgba(255,255,255,.75)"); d.addColorStop(1, "rgba(255,255,255,0)"); cg.fillStyle = d; cg.fillRect(0, Y - ht * .07, lg, ht * .1); cg.globalCompositeOperation = "source-over";
   }
-  function silhouette() {
-    const D = bor(p.dome, 0, 1.1), O = bor(p.rond, 0, 1.1), F = bor(fo, 0, 1.12), A = .017;
-    for (let i = 0; i < N; i++) {
-      const a = i / N * TAU, w = (ph) => 1 + A * (Math.sin(a * 2 + t * 1.1 + ph) + .7 * Math.sin(a * 3 - t * 1.5 + ph * 2)), s = sl[i];
-      Rar[i] = mel(mel(mel(fArriere[i], dome[i] * .985, D), rond[i] * .98, O), flaque[i], F) * w(2.1) + s;
-      Rav[i] = mel(mel(mel(fAvant[i], dome[i], D), rond[i], O), dome[i] * .88, F) * w(0) + (s < 0 ? s : s * .26);
+  /* un trait (w) ou une forme pleine (w = 0) de neon : la lumiere deborde autour */
+  function neon(w, tracer, force) {
+    const A = g.globalAlpha; g.lineCap = g.lineJoin = "round"; g.strokeStyle = rgb(lum.halo); g.beginPath(); tracer();
+    for (const [e, a] of [[46, .09], [28, .13], [13, .24]]) { g.globalAlpha = A * a * (force || 1); g.lineWidth = w + e; g.stroke(); }
+    g.globalAlpha = A; if (w) { g.strokeStyle = rgb(lum.ecran); g.lineWidth = w; g.stroke(); } else { g.fillStyle = rgb(lum.ecran); g.fill("evenodd"); }
+  }
+  /* ---------- ses visages, traces sur ceux des images ---------- */
+  function dessinerVisage(f, clin, yeux) {
+    const n = visage, bouge = parle > .04 ? parle * (.45 + .55 * Math.abs(Math.sin(t * 17))) : 0, o = Math.min(dou(ouvert), 1 - f);
+    const place = (x, y, f2) => { const a = tourneFace; g.save(); g.translate(courbe(x + gx * 20, a), y + gy * 15); g.scale(1 - 2 * a * x / DEMI, 1); f2(); g.restore(); };
+    const oeil = (c) => place(c * (n === "stress" ? 90 : 97), n === "stress" ? -24 : n === "joie" ? -34 : n === "pense" ? -36 : -28, () => {
+      if (o < .16) return neon(9, () => { g.moveTo(-34, 0); g.lineTo(34, 0); });                                  // ferme : un simple trait
+      g.scale(1, o); if (clin && c > 0) return neon(14, () => { g.moveTo(-34, 6); g.quadraticCurveTo(0, -20, 34, 6); });
+      if (n === "joie") neon(15, () => { g.moveTo(-37, 16); g.bezierCurveTo(-34, -32, 34, -32, 37, 16); });
+      else if (n === "stress") neon(15, () => { g.moveTo(c * 30, -28); g.lineTo(-c * 30, 0); g.lineTo(c * 30, 29); });
+      else if (n === "surprise") { const ox = -c * 8 + gx * 9, oy = -3 + gy * 9; neon(0, () => { g.ellipse(0, 3, 51, 57, 0, 0, TAU); g.moveTo(ox + 26, oy); g.ellipse(ox, oy, 26, 31, 0, 0, TAU); g.moveTo(ox - 2, oy - 11); g.ellipse(ox - 10, oy - 11, 8, 9, 0, 0, TAU); }); }
+      else if (n === "loupe" && c > 0) neon(0, () => { g.ellipse(0, 0, 36, 49, 0, 0, TAU); g.moveTo(-6, -20); g.ellipse(-14, -20, 8, 11, 0, 0, TAU); });
+      else { const [rx, ry] = n === "etonne" ? [31, 50] : n === "loupe" ? [23, 30] : n === "pense" ? [25, 36] : [27, 41]; neon(0, () => g.ellipse(0, 0, rx, ry, 0, 0, TAU)); }
+    });
+    oeil(-1); oeil(1); if (yeux) return; const A = g.globalAlpha; g.globalAlpha = A * dou(ouvert);
+    if (n === "surprise" || n === "etonne") for (const c of [-1, 1]) place(c * 100, n === "etonne" ? -98 : -102, () => neon(9, () => { g.moveTo(c * 25, 11); g.quadraticCurveTo(c * 8, -10, -c * 24, -7); }));
+    if (n === "stress") for (const c of [-1, 1]) place(c * 74, -84, () => neon(9, () => { g.moveTo(c * 19, 10); g.quadraticCurveTo(-c * 8, 9, -c * 21, -10); }));
+    if (n === "joie") for (const c of [-1, 1]) place(c * 144, 17, () => { for (const k of [-15, 0, 15]) neon(5, () => { g.moveTo(k - 5, 9); g.lineTo(k + 5, -9); }); });
+    if (n === "loupe") place(97, -28, () => { g.lineCap = "round"; neon(11, () => { g.moveTo(70, 0); g.arc(0, 0, 70, 0, TAU); }); neon(17, () => { g.moveTo(57, 57); g.lineTo(79, 82); }); g.globalAlpha *= .5; neon(6, () => g.arc(0, 0, 54, Math.PI * 1.08, Math.PI * 1.4)); });
+    place(0, n === "stress" ? 60 : n === "surprise" ? 56 : 38, () => {
+      if (n === "joie") { const h = 45 + bouge * 16; g.translate(0, -24); neon(0, () => { g.moveTo(-46, 0); g.quadraticCurveTo(0, 8, 46, 0); g.quadraticCurveTo(53, 0, 50, 10); g.bezierCurveTo(44, h, 20, h + 5, 0, h + 5); g.bezierCurveTo(-20, h + 5, -44, h, -50, 10); g.quadraticCurveTo(-53, 0, -46, 0); }); }
+      else if (n === "stress") neon(12, () => { for (let i = 0; i <= 40; i++) { const u = i / 40, x = mel(-70, 70, u), y = Math.sin(u * TAU * 3.25 + t * 9) * 7.5; i ? g.lineTo(x, y) : g.moveTo(x, y); } });
+      else if (n === "surprise") neon(0, () => g.ellipse(0, 0, 22 - bouge * 3, 27 + bouge * 9, 0, 0, TAU));
+      else if (bouge > .07) neon(0, () => g.ellipse(0, 4, 32 - bouge * 6, 6 + bouge * 22, 0, 0, TAU));
+      else if (n === "pense") for (let i = -1; i <= 1; i++) { const k = .5 + .5 * Math.sin(t * 5 - i * 1.1); g.save(); g.globalAlpha *= .35 + .65 * k; neon(0, () => g.arc(i * 30, 4, 7 + 3 * k, 0, TAU)); g.restore(); }
+      else if (n === "etonne") neon(0, () => g.ellipse(0, 8, 13, 15, 0, 0, TAU));
+      else neon(12, () => { g.moveTo(-36, 0); g.quadraticCurveTo(0, 11, 36, 0); });
+    }); g.globalAlpha = A;
+  }
+  let tourneFace = 0;
+  /* ---------- les secondes, en chiffres d'horloge, comme sur le gif ---------- */
+  function chiffres(n, h) {
+    const s = String(Math.max(0, n)), w = h * .53, e = h * .155, pas = w + h * .2, j = e * .1, a = w / 2, b = h / 2, q = e / 2, x0 = -(s.length - 1) * pas / 2 - (s[0] === "1" ? a - q : 0);      // un 1 en tete n'occupe que la droite de sa case : on recentre
+    const barre = (x, y, x1, y1) => { const dx = Math.sign(x1 - x), dy = Math.sign(y1 - y), X = x + dx * j, Y = y + dy * j, X1 = x1 - dx * j, Y1 = y1 - dy * j; g.moveTo(X, Y); g.lineTo(X + dx * q + dy * q, Y + dy * q + dx * q); g.lineTo(X1 - dx * q + dy * q, Y1 - dy * q + dx * q); g.lineTo(X1, Y1); g.lineTo(X1 - dx * q - dy * q, Y1 - dy * q - dx * q); g.lineTo(X + dx * q - dy * q, Y + dy * q - dx * q); g.closePath(); };
+    const P = { a: [-1, -1, 1, -1], b: [1, -1, 1, 0], c: [1, 0, 1, 1], d: [-1, 1, 1, 1], e: [-1, 0, -1, 1], f: [-1, -1, -1, 0], g: [-1, 0, 1, 0] };
+    g.save(); g.transform(1, 0, -.06, 1, 0, 0); neon(0, () => { for (let i = 0; i < s.length; i++) for (const k of SEG[+s[i]]) { const c = P[k], x = x0 + i * pas; barre(x + c[0] * (a - q), c[1] * (b - q), x + c[2] * (a - q), c[3] * (b - q)); } }, .8 + bat * .6); g.restore();
+  }
+  /* ---------- les flammes : elles vacillent, s'allongent quand il pousse et trainent derriere lui ---------- */
+  function flammes(C) {
+    const pousse = Math.max(0, p.flam * (1 - bor(p.eteint, 0, 1)) + feu * .5 + Math.min(.4, vit() * .05)) * mel(1, .5, C), tx = -bor(vx / T, -7, 7) * 9 * (1 - C), ty = -bor(vy / T, -7, 7) * 5 * (1 - C), hoquet = p.goutte > .3 ? .7 + .3 * Math.sin(t * 31) * Math.sin(t * 13) : 1; if (pousse < .03) return;
+    REACT.forEach((r, i) => {
+      const L = r.l * pousse * hoquet * (.9 + .07 * Math.sin(t * 23 + i * 2.1) + .06 * Math.sin(t * 37 + i)), nx = -r.dy, ny = r.dx, X = courbe(r.x, tourneFace), bx = X + r.dx * L + tx + Math.sin(t * 19 + i * 1.7) * 4, by = r.y + r.dy * L + ty, w = r.w * Math.min(1.12, .8 + pousse * .22);
+      const langue = (l, W, recule) => { const cx1 = X + r.dx * L * .34 * l + tx * .1, cy1 = r.y + r.dy * L * .34 * l + ty * .1, ex = X + (bx - X) * l, ey = r.y + (by - r.y) * l, x0 = X - r.dx * recule, y0 = r.y - r.dy * recule; g.beginPath(); g.moveTo(x0 + nx * W * .82, y0 + ny * W * .82); g.quadraticCurveTo(cx1 + nx * W * 1.5, cy1 + ny * W * 1.5, ex, ey); g.quadraticCurveTo(cx1 - nx * W * 1.5, cy1 - ny * W * 1.5, x0 - nx * W * .82, y0 - ny * W * .82); g.closePath(); };
+      const A = g.globalAlpha, R0 = L * .8 + 34, h = g.createRadialGradient(X + r.dx * L * .3, r.y + r.dy * L * .3, 4, X + r.dx * L * .3, r.y + r.dy * L * .3, R0); for (const [q, a] of [[0, .36], [.3, .2], [.6, .07], [.85, .015], [1, 0]]) h.addColorStop(q, rgb(lum.bord, a)); g.fillStyle = h; g.fillRect(X + r.dx * L * .3 - R0, r.y + r.dy * L * .3 - R0, R0 * 2, R0 * 2);
+      const d = g.createLinearGradient(X, r.y, bx, by); d.addColorStop(0, rgb(lum.ecran)); d.addColorStop(.3, rgb(lum.bord)); d.addColorStop(.72, rgb(lum.bord, .85)); d.addColorStop(1, rgb(lum.pointe, .1)); g.fillStyle = d; langue(1, w, 6); g.fill();
+      g.globalAlpha = A * .55; g.fillStyle = rgb(lum.ecran, .55); langue(.8 + .05 * Math.sin(t * 29 + i), w * .74, 6); g.fill();                                          // une langue plus claire au milieu
+      g.globalAlpha = A; const c = g.createLinearGradient(X, r.y, X + (bx - X) * .62, r.y + (by - r.y) * .62); c.addColorStop(0, "#fff"); c.addColorStop(.55, rgb(lum.ecran)); c.addColorStop(1, rgb(lum.ecran, 0)); g.fillStyle = c; langue(.62, w * .5, 6); g.fill();
+      if (p.goutte > .3 && C < .5) for (let k = 0; k < 2; k++) { const u = (t * 1.6 + i * .37 + k * .5) % 1, q = L * (1 + u * .75); g.globalAlpha = A * p.goutte * (1 - u); g.fillStyle = rgb(lum.bord); g.beginPath(); g.ellipse(X + r.dx * q + (k ? 9 : -9), r.y + r.dy * q, 5 * (1 - u * .5), 9 * (1 - u * .5), 0, 0, TAU); g.fill(); }      // en panne : elles crachotent
+      g.globalAlpha = A;
+    });
+  }
+  function antennes(C) {
+    let niv = 0; const ech = echelle(C) * T / 2 * (cv.width / +cv.dataset.c); let e = E; while (niv < 3 && e * .5 >= ech) { e *= .5; niv++; } const im = reduite(niv), z = Math.pow(.5, niv), lig = LIGNE[remp > .92 ? cle : ancienne] * 428;
+    for (const a of ANT) { const X = courbe(a.px, tourneFace) - a.px; g.save(); g.translate(a.px + X, a.py); g.rotate(a.c * bor(a.c < 0 ? p.aG : p.aD, -.6, 1.6)); const s = mel(1, .82, C); g.scale(s, s); g.drawImage(im, a.sx * z, (lig + a.sy) * z, 70 * z, 91 * z, a.x - a.px, a.y - a.py, 100, 130); g.restore(); }
+  }
+  /* ---------- l'anneau du chrono : un tube de lumiere, avec un carre au bout ---------- */
+  function anneau() {
+    if (m <= .02) return; const pose = versee(), tourA = Math.max(.0001, bor(fr, 0, 1) * pose) * TAU, a1 = H + tourA, A = opa; g.save(); g.lineCap = "round";
+    if (eclair > .04) { g.strokeStyle = rgb(lum.ecran); for (const c of [-1, 1]) { g.globalAlpha = A * eclair; g.lineWidth = .035; g.beginPath(); g.moveTo(c * .72, -1.05); for (let i = 1; i < 5; i++) g.lineTo(mel(c * .72, 0, i / 5) + (Math.random() - .5) * .16, mel(-1.05, -RA, i / 5) + (Math.random() - .5) * .16); g.lineTo(0, -RA); g.stroke(); } }      // le courant part de ses antennes
+    if (pose > .001) {
+      const urgent = temps === "panique" ? .5 + .5 * Math.sin(t * 12) : 0; g.strokeStyle = rgb(lum.halo);
+      for (const [w, a] of [[.5, .08], [.36, .14], [LA, 1]]) { g.globalAlpha = A * a * (a < 1 ? 1 + bat + urgent : 1); g.lineWidth = w; g.beginPath(); g.arc(0, 0, RA, H, a1); g.stroke(); }
+      g.globalAlpha = A * .95; g.strokeStyle = rgb(lum.ecran); g.lineWidth = LA * .34; g.beginPath(); g.arc(0, 0, RA, H, a1); g.stroke();
+      const x = Math.cos(a1) * RA, y = Math.sin(a1) * RA, c = LA * (.62 + .22 * bat); g.translate(x, y); g.rotate(a1 + t * (m < 1 ? 5 : .5)); g.globalAlpha = A * .3; g.fillStyle = rgb(lum.ecran); g.fillRect(-c * 1.5, -c * 1.5, c * 3, c * 3); g.globalAlpha = A; g.fillStyle = "#fff"; g.fillRect(-c * .85, -c * .85, c * 1.7, c * 1.7);
     }
+    g.restore(); g.globalAlpha = A;
   }
-  /* remplit la forme en cours ; pendant un changement de niveau, la nouvelle couleur monte du bas avec une vague */
-  function peindre(z, a) {
-    g.fillStyle = degrade(coul[z], a); g.fill(); if (remp >= 1) return;
-    const Y = mel(1.25, -1.35, dou(remp)), vague = (x) => Y + Math.sin(x * 3.4 + t * 9) * .075 + Math.sin(x * 6.1 - t * 7) * .03;
-    g.save(); g.clip(); g.beginPath(); g.moveTo(-2.6, -2.6); g.lineTo(2.6, -2.6); for (let x = 2.6; x >= -2.6; x -= .13) g.lineTo(x, vague(x)); g.closePath(); g.fillStyle = degrade(ancien[z], a); g.fill();
-    if (z === "av") { g.strokeStyle = "rgba(255,255,255,.5)"; g.lineWidth = .035; g.beginPath(); for (let x = -1.6; x <= 1.6; x += .1) g.lineTo(x, vague(x) + .02); g.stroke(); } g.restore();
-  }
-  /* les reflets : ils n'apparaissent que la ou le slime se deforme, au sommet des bosses */
-  function reflets() {
-    const pale = vers(coul.av[0], 255, .62); g.lineCap = "round"; g.lineJoin = "round"; g.strokeStyle = g.fillStyle = rgb(pale); let der = -9;
-    for (let i = 0; i < N; i++) {
-      const s = sl[i]; if (s < .085 || s < sl[(i + 1) % N] || s <= sl[(i + N - 1) % N] || i - der < 5) continue; der = i;
-      const f = bor((s - .07) * 5, 0, 1), c = COS[i] > 0 ? -1 : 1, long = s > .5, cime = SIN[i] < -.35; g.globalAlpha = opa * f * .8;                   // le trait est du cote du haut, la petite tache de l'autre
-      const pt = (k, q) => { const x = i + k, a = Math.floor(x), u = x - a, R = mel(Rar[(a + N) % N], Rar[(a + 1 + N) % N], u) * q, w = x / N * TAU; return [Math.cos(w) * R, Math.sin(w) * R]; };
-      g.lineWidth = .075 * mel(.5, 1, f); g.beginPath(); for (let k = 0; k <= 8; k++) { const q = cime && !long ? pt((k - 4) * .42, .905) : pt(c * (.5 + k * (long ? .22 : .5)), .87 - (long ? k * .028 : 0)); g.lineTo(q[0], q[1]); } g.stroke();
-      const o = pt(-c * (cime && !long ? 3.1 : 1.9), .9), z = pt(-c * 1.2, .66); g.beginPath(); g.ellipse(o[0], o[1], .024, .04, Math.atan2(o[1], o[0]), 0, TAU); g.fill();
-      if (s > .26 && !long) { g.globalAlpha *= .5; g.beginPath(); g.ellipse(z[0], z[1], .03, .085, Math.atan2(z[1], z[0]), 0, TAU); g.fill(); }
-    }
-    const F = bor(fo, 0, 1); if (F > .06) {           // la flaque brille en longues lignes
-      g.globalAlpha = opa * F * .72; g.lineWidth = .045; g.beginPath(); g.moveTo(-.42, .5); g.quadraticCurveTo(0, .6, .46, .49); g.stroke();
-      g.lineWidth = .036; g.beginPath(); g.moveTo(-.72, .68); g.quadraticCurveTo(0, .74, .8, .67); g.stroke();
-      for (const c of [-1, 1]) { g.beginPath(); g.ellipse(c * 1.17 * mel(.7, 1, F), .45, .07, .03, c * .3, 0, TAU); g.fill(); g.beginPath(); g.ellipse(c * .98 * mel(.7, 1, F), .62, .03, .03, 0, 0, TAU); g.fill(); }
-    }
-    g.globalAlpha = opa;
-  }
-  /* l'anneau du chrono : du slime qui ondule, avec sa bille au bout */
-  function anneau(devant) {
-    if (m <= 0) return; const pose = dou((m - .2) / .66), tour = Math.max(.0001, bor(fr, 0, 1) * pose) * TAU, urgence = temps === "stress" ? 1 : temps === "panique" ? 1.8 : 0, a1 = H + tour;
-    const rayon = (a) => RA + (.012 + .008 * urgence) * Math.sin(a * 3 - t * 2.1) + .02 * bat * Math.sin(a * 6 + t * 20), large = (a) => LA * (1 + .1 * Math.sin(a * 4 - t * 2.6) + .05 * Math.sin(a * 7 + t * 3.3) + .16 * bat);
-    const nait = dou((m - .1) / .14); let d; g.save(); g.globalAlpha = opa;
-    if (!devant) {
-      const l = lien(); if (l > .01) {               // le filet, tendu entre sa tete et l'anneau
-        const y0 = -.3, y1 = -RA, w0 = .62 * l, w1 = LA * .45 * Math.min(1, l * 1.3), mi = .13 * l * l; d = g.createLinearGradient(0, -.8, 0, y1); d.addColorStop(0, rgb(coul.av[1])); d.addColorStop(1, rgb(coul.av[2])); g.fillStyle = d; g.beginPath(); g.moveTo(-w0, y0); g.bezierCurveTo(-w0 * .8, -.82, -mi, -.86, -mi, -1.06); g.quadraticCurveTo(-mi, -1.2, -w1, y1); g.lineTo(w1, y1); g.quadraticCurveTo(mi, -1.2, mi, -1.06); g.bezierCurveTo(mi, -.86, w0 * .8, -.82, w0, y0); g.closePath(); g.fill();
-      }
-      if (pose > .001) {
-        g.lineCap = "round"; g.strokeStyle = rgb(haloC); for (const [w, a] of [[.52, .07], [.4, .1], [.3, .16]]) { g.globalAlpha = opa * a * (1 + bat * .8); g.lineWidth = w; g.beginPath(); g.arc(0, 0, RA, H, a1); g.stroke(); }
-        g.globalAlpha = opa; const n = Math.max(3, Math.ceil(tour / .07)), bord = (k, c) => { const a = H + tour * k / n, q = rayon(a) + c * large(a) / 2; return [Math.cos(a) * q, Math.sin(a) * q]; };
-        g.beginPath(); for (let k = 0; k <= n; k++) { const q = bord(k, 1); g.lineTo(q[0], q[1]); } for (let k = n; k >= 0; k--) { const q = bord(k, -1); g.lineTo(q[0], q[1]); } g.closePath(); g.fillStyle = degrade([coul.av[2], coul.av[0], coul.ar[2]], .7); g.fill();
-        g.beginPath(); g.arc(0, -rayon(H), large(H) / 2, 0, TAU); g.fill();                                          // le depart est arrondi
-        g.lineWidth = .034; g.strokeStyle = rgb(vers(coul.av[0], 255, .6)); g.globalAlpha = opa * .55; for (const [a, b] of [[-.95, -.45], [-.33, -.24], [1.9, 2.5]]) { const x = Math.max(a + Math.sin(t * .8 + a) * .12, H + .1), y = Math.min(b + Math.sin(t * .8 + a) * .12, a1 - .2); if (y > x + .04) { g.beginPath(); g.arc(0, 0, RA + LA * .22, x, y); g.stroke(); } }
-      }
-    } else if (nait > .01) {                          // la bille
-      const q = rayon(a1), x = Math.cos(a1) * q, y = Math.sin(a1) * q, R = .168 * nait * (1 + .12 * bat); d = g.createRadialGradient(x, y, R * .5, x, y, R * 2.1); d.addColorStop(0, rgb(haloC, .55)); d.addColorStop(1, rgb(haloC, 0)); g.fillStyle = d; g.beginPath(); g.arc(x, y, R * 2.1, 0, TAU); g.fill();
-      g.fillStyle = rgb(coul.av[1]); g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill(); d = g.createRadialGradient(x, y, R * .5, x, y, R * .95); d.addColorStop(0, rgb(vers(coul.av[0], 255, .5), .9)); d.addColorStop(1, rgb(vers(coul.av[0], 255, .5), 0)); g.fillStyle = d; g.beginPath(); g.arc(x, y, R, 0, TAU); g.fill();
-      g.fillStyle = "rgb(236,251,255)"; g.beginPath(); g.arc(x, y, R * .6, 0, TAU); g.fill();
-    }
-    g.restore();
-  }
-  function degrade(c, a) { const x = Math.cos(a), y = Math.sin(a), d = g.createLinearGradient(-x, -y, x, y); d.addColorStop(.08, rgb(c[0])); d.addColorStop(.5, rgb(c[1])); d.addColorStop(.94, rgb(c[2])); return d; }
-  const ENCRE = "#0a1520", mue = () => dou((m - .12) / .5);
-  function oeil(cote, ferme) {
-    const pl = dou((p.pliss - .35) / .45), f = Math.max(ferme, 1 - Math.abs(p.pliss - .35) / .18, 0), C = mue(), rx = p.rx * mel(1, .8, C), ry = p.ry * mel(1, .76, C);
-    g.save(); g.translate(cote * mel(p.ecart, .29, C) + gx * .11, mel(p.oy + .1 * bor(fo, 0, 1), -.42 + (p.oy + .2) * .25, C) + gy * mel(.1, .05, C));
-    if (p.pliss > .35) {                              // yeux plisses de joie : > <
-      const w = .17, hh = .105 * pl; g.strokeStyle = ENCRE; g.lineWidth = .058; g.lineCap = g.lineJoin = "round";
-      g.beginPath(); g.moveTo(cote * w, -hh); g.lineTo(-cote * w * .75, 0); g.lineTo(cote * w * .9, hh); g.stroke(); g.restore(); return;
-    }
-    const bl = bor(p.blanc, 0, 1.1); g.scale(1, mel(1, bor(p.sx / p.sy, .6, 1.2), bor(bl, 0, 1)));   // les grands yeux restent bien ronds
-    if (bl > .02) { g.fillStyle = "#fff"; g.beginPath(); g.ellipse(cote * .035, 0, .275 * mel(.55, 1, bl), .275 * mel(.55, 1, bl) * (1 - Math.min(1, f) * .96), 0, 0, TAU); g.fill(); }
-    const dx = bl * (-cote * .075 + gx * .05), dy = bl * gy * .05, pts = [], e = .02;
-    for (let i = 0; i < 44; i++) {
-      const a = i / 44 * TAU, x = Math.cos(a) * (rx - e), u = Math.cos(a), haut = (p.ph + p.pp * u * cote + p.pc * (1 - u * u)) * ry, bas = (p.pb + p.pbc * (1 - u * u)) * ry;
-      let y = Math.sin(a) * (ry - e); y = Math.min(Math.max(y, haut + e), Math.max(bas - e, haut + e)); y = mel(y, .02 + bl * .0, bor(f, 0, 1) * .97); pts.push([x + dx, y + dy]);
-    }
-    g.fillStyle = g.strokeStyle = ENCRE; g.lineWidth = e * 2.4; g.lineJoin = "round"; g.beginPath(); pts.forEach((q, i) => i ? g.lineTo(q[0], q[1]) : g.moveTo(q[0], q[1])); g.closePath(); g.fill(); g.stroke();
-    if (f < .55) { g.save(); g.clip(); const hy = Math.max(-ry * .46, p.ph * ry + ry * .44 + p.pp * ry * .1); g.fillStyle = "#fff"; g.globalAlpha = 1 - f / .55; g.beginPath(); g.ellipse(-rx * .26 + dx, hy + dy, .047, .056, .15, 0, TAU); g.fill(); g.restore(); }
-    g.restore();
-  }
-  /* la loupe : elle agrandit l'oeil droit, et une petite main la tient */
-  function loupe(f) {
-    const L = bor(p.loupe, 0, 1.06); if (L < .02) return;
-    const CX = .376, CY = -.21, main = [.79, .47];
-    g.save(); g.globalAlpha = opa * bor(L * 2.2, 0, 1);
-    g.translate((1 - L) * .5 + Math.sin(t * 1.7) * .022 + gx * .035, (1 - L) * 1.2 + Math.cos(t * 1.35) * .018 + gy * .03);
-    g.translate(main[0], main[1]); g.rotate((1 - L) * .8 + Math.sin(t * 1.1) * .035); g.translate(-main[0], -main[1]);
-    g.save(); g.translate(CX, CY); g.rotate(1.126);   // le manche part vers la main
-    let d = g.createLinearGradient(0, -.05, 0, .05); d.addColorStop(0, "#9fb0c3"); d.addColorStop(1, "#64768b"); g.fillStyle = d; g.fillRect(.42, -.04, .14, .08);
-    g.fillStyle = "#16202c"; g.beginPath(); g.roundRect(.53, -.075, .55, .15, .038); g.fill(); g.strokeStyle = "#46546a"; g.lineWidth = .012; g.stroke(); g.fillStyle = "#2c3848"; g.beginPath(); g.roundRect(.56, -.062, .5, .04, .02); g.fill(); g.restore();
-    g.save(); g.beginPath(); g.arc(CX, CY, .4, 0, TAU); g.fillStyle = degrade(coul.av, -.72 + Math.sin(t * .5) * .3); g.fill(); g.clip();
-    const ox = CX - .016 + gx * .07, oy = CY + gy * .06, ry = .3 * (1 - bor(f, 0, 1) * .93); g.fillStyle = "#1a2836"; g.beginPath(); g.ellipse(ox, oy + bor(f, 0, 1) * .03, .21, ry, 0, 0, TAU); g.fill();
-    if (f < .5) { g.fillStyle = "rgba(255,255,255," + (.95 * (1 - f * 2)).toFixed(2) + ")"; g.beginPath(); g.ellipse(ox - .062, oy - .13, .055, .067, .1, 0, TAU); g.fill(); }
-    g.save(); g.translate(CX - .1, CY - .185); g.rotate(-.32); d = g.createLinearGradient(0, -.14, 0, .14); d.addColorStop(0, "rgba(255,255,255,.52)"); d.addColorStop(1, "rgba(255,255,255,.04)"); g.fillStyle = d; g.beginPath(); g.ellipse(0, 0, .205, .135, 0, 0, TAU); g.fill(); g.restore();
-    g.strokeStyle = "rgba(255,255,255,.2)"; g.lineWidth = .03; g.lineCap = "round"; g.beginPath(); g.arc(CX, CY, .325, .12, 1.5); g.stroke(); g.restore();
-    g.lineWidth = .078; g.strokeStyle = "#16202c"; g.beginPath(); g.arc(CX, CY, .409, 0, TAU); g.stroke();
-    g.lineWidth = .013; g.strokeStyle = "#3d495c"; g.beginPath(); g.arc(CX, CY, .444, 0, TAU); g.stroke(); g.strokeStyle = "#313c4e"; g.beginPath(); g.arc(CX, CY, .374, 0, TAU); g.stroke();
-    g.fillStyle = "rgba(0,28,44,.2)"; g.beginPath(); g.ellipse(main[0] - .05, main[1] + .035, .165, .19, .25, 0, TAU); g.fill();
-    g.save(); g.translate(main[0], main[1]); d = g.createLinearGradient(-.1, -.16, .1, .17); d.addColorStop(0, rgb(coul.av[2])); d.addColorStop(1, rgb(coul.av[1])); g.fillStyle = d; g.beginPath(); g.ellipse(0, 0, .163, .186, .25, 0, TAU); g.fill(); g.restore();
-    g.restore();
-  }
-  function etoile(x, y, r) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = i % 2 ? r * .3 : r; g[i ? "lineTo" : "moveTo"](x + Math.cos(a) * q, y + Math.sin(a) * q); } g.closePath(); g.fill(); }
-  function comete(devant) {
-    if (p.comete < .05 || traine.length < 2) return; g.lineCap = "round";
-    g.lineJoin = "round"; g.strokeStyle = "#dffaff";
-    for (let c = 1; c <= 9; c++) {                    // neuf traits superposes, de plus en plus courts et larges : une queue lisse
-      const n = Math.max(2, Math.round(traine.length * (1 - (c - 1) / 9))); g.lineWidth = .014 + c * .0085; g.globalAlpha = opa * bor(p.comete, 0, 1) * .2;
-      g.beginPath(); for (let i = 0, dedans = false; i < n; i++) { const q = traine[i]; if (q.dv !== devant) { dedans = false; continue; } dedans ? g.lineTo(q.x, q.y) : g.moveTo(q.x, q.y); dedans = true; } g.stroke();
-    }
-    const o = traine[0]; if (o.dv === devant) { const d = g.createRadialGradient(o.x, o.y, 0, o.x, o.y, .19); d.addColorStop(0, "rgba(255,252,235,1)"); d.addColorStop(.3, "rgba(220,250,255,.75)"); d.addColorStop(1, "rgba(160,235,255,0)"); g.globalAlpha = opa * bor(p.comete, 0, 1); g.fillStyle = d; g.beginPath(); g.arc(o.x, o.y, .19, 0, TAU); g.fill(); }
-    g.globalAlpha = opa;
-  }
+  function etoile(x, y, r) { g.beginPath(); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU, q = i % 2 ? r * .26 : r; g[i ? "lineTo" : "moveTo"](x + Math.cos(a) * q, y + Math.sin(a) * q * 1.15); } g.closePath(); g.fill(); }
+  const carres = () => { for (const o of pixels) { const k = dou(o.a * 1.6), r = o.r * (.6 + .4 * k); g.fillStyle = g.strokeStyle = rgb(lum.ecran); g.globalAlpha = opa * k * .16; g.fillRect(o.x - r * 1.9, o.y - r * 1.9, r * 3.8, r * 3.8); g.globalAlpha = opa * k * .92; if (o.creux && r * T > 3) { g.lineWidth = r * .4; g.strokeRect(o.x - r * .8, o.y - r * .8, r * 1.6, r * 1.6); } else g.fillRect(o.x - r, o.y - r, r * 2, r * 2); } g.globalAlpha = opa; };
+
   function dessiner() {
     const c = +cv.dataset.c, r = cv.width / c, u = T / 2; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, c, c); hC.style.transform = "translate3d(" + px.toFixed(2) + "px," + py.toFixed(2) + "px,0)";
-    if (opa < .01) return; g.globalAlpha = opa;
-    g.translate(c / 2, c / 2); g.scale(u, u);
-    const C = mue(), hal = bor(p.halo, 0, 1) * mel(1, .3, C); { const d = g.createRadialGradient(0, .1, .3, 0, .1, 1.62); d.addColorStop(0, rgb(haloC, hal)); d.addColorStop(.45, rgb(haloC, hal * .5)); d.addColorStop(1, rgb(haloC, 0)); g.fillStyle = d; g.beginPath(); g.arc(0, .1, 1.62, 0, TAU); g.fill(); }
-    comete(false); anneau(false);
-    g.save();
-    const tr = bor(p.tremble, 0, 1.2) * .022, bo = bor(p.rebond, 0, 1), phase = Math.sin(t * 7.4), saut = bo * Math.abs(phase) * -.3, ecrase = bo * (1 - Math.min(1, Math.abs(phase) * 2.6)) * .16;
-    const souffle = Math.sin(t * 2.1) * .012, par = parle * .06;
-    g.translate(Math.sin(t * 61) * tr, p.y + saut + Math.cos(t * 53) * tr * .5);
-    // etirement dans le sens du mouvement
-    const et = bor(vit() * .03, 0, .26), an = Math.atan2(vy, vx); g.rotate(an); g.scale(1 + et, 1 - et * .62); g.rotate(-an);
-    const gonfle = m <= 0 ? 1 : m < .28 ? mel(1, 1.26, dou(m / .28)) : mel(1.26, .93, dou((m - .28) / .56)); g.scale(gonfle, gonfle);      // il remplit d'abord le chrono, puis verse l'anneau
-    const bas = mel(.86, 0, C); g.translate(0, bas); g.scale(p.sx - souffle + ecrase * .9 - par * .5, p.sy + souffle - ecrase + par); g.translate(0, -bas);
-    g.save(); g.rotate(p.rot * mel(.55, .2, C) + bo * Math.sin(t * 3.7) * .1);
-    silhouette();
-    // petits bras
-    if (p.bras > .03) for (const s of [-1, 1]) { g.save(); g.translate(s * (.74 + .16 * p.bras), .02 - .06 * Math.sin(t * 14.8 + s)); g.rotate(s * (-.55 + Math.sin(t * 14.8 + s) * .28)); g.fillStyle = rgb(s < 0 ? coul.av[0] : coul.av[2]); g.beginPath(); g.ellipse(s * .06, 0, .25 * p.bras, .15, 0, 0, TAU); g.fill(); g.restore(); }
-    contour(Rar); peindre("ar", .25 + Math.sin(t * .6) * .25);
-    contour(Rav); peindre("av", -.72 + Math.sin(t * .5) * .3);
-    reflets();
+    if (opa < .01) return; g.globalAlpha = opa; g.translate(c / 2, c / 2); g.scale(u, u);
+    const C = mue(), s = echelle(C), et = bor(p.eteint, 0, 1), ok = prete(), hal = bor(p.halo, 0, 1) * (1 - et) * mel(1, .5, C) * .8;
+    { const y = decal(C) - .12, d = g.createRadialGradient(0, y, .5, 0, y, 1.45); for (const [q, a] of [[0, 1], [.2, .72], [.45, .34], [.7, .11], [.88, .025], [1, 0]]) d.addColorStop(q, rgb(lum.halo, hal * a)); g.fillStyle = d; g.beginPath(); g.arc(0, y, 1.45, 0, TAU); g.fill(); }
+    const tr = bor(p.tremble, 0, 1.2) * .02, bo = bor(p.rebond, 0, 1), flotte = Math.sin(t * 2.1) * mel(.032, .008, C) * (1 - et), saute = bo * Math.sin(t * 5.6) * .07;
+    tourneFace = bor(gx * .85 + tourne, -1, 1) * .2 * mel(1, .6, C); const k = dou(1 - tour), rot = p.rot * mel(1, .2, C) + penche + Math.sin(t * 1.3) * .018 * (1 - C) + bo * Math.sin(t * 2.8) * .13 + (tour > 0 ? k * TAU : 0) + et * .12;
+    const pose = () => { g.translate(Math.sin(t * 61) * tr, p.y + decal(C) + flotte + saute + et * .16 + Math.cos(t * 53) * tr * .5); g.rotate(rot); g.scale(p.sx * s, p.sy * s); };
+    carres(); g.save(); pose(); flammes(C); if (ok) antennes(C); g.restore(); anneau();
+    g.save(); pose();
+    if (ok) { const ech = s * u * r; corps(tourneFace, ech); g.drawImage(co, -DEMI, HAUT, co.width / ech, co.height / ech); }
+    else { g.fillStyle = "#39414f"; g.beginPath(); g.arc(0, 0, RC, 0, TAU); g.fill(); g.fillStyle = "#0b1420"; g.beginPath(); g.roundRect(-188, -150, 376, 258, 90); g.fill(); }      // l'image arrive : le chrono reste lisible
+    // l'ecran : son visage, ou les secondes (et les deux quand il reagit sur la tele)
+    const duo = bor(p.duo, 0, 1), f = cligne >= 0 ? Math.sin(cligne * Math.PI) : 0, chr = num != null ? dou((m - .1) / .22) : 0; g.save(); g.translate(0, -22); g.globalAlpha = opa * (1 - et);
+    if (chr < .5 || duo > .05) { g.save(); g.globalAlpha *= chr > 0 ? Math.max(1 - chr * 2, duo * dou(m)) : 1; const d = chr > .4; if (d) { g.translate(0, -62); g.scale(.7, .7); } g.translate(0, d ? 32 : 22); dessinerVisage(f, clinT > .08 && clinT < .92, d); g.restore(); }
+    if (chr > .01) { g.save(); g.globalAlpha *= chr; const z = mel(.12, 1, chr) * (1 + .1 * bat); g.translate(courbe(gx * 14, tourneFace), gy * 8 + mel(0, 42, duo)); g.scale(z * (1 - Math.abs(tourneFace) * .3), z); chiffres(num, mel((String(num).length > 2 ? 150 : 188) * (opts.dedans ? 1.09 : 1), 128, duo)); g.restore(); }
     g.restore();
-    // le visage
-    g.save(); g.rotate(p.rot * mel(1, .3, C) + bo * Math.sin(t * 3.7) * .1); g.translate(gx * .03, 0);
-    const f = cligne >= 0 ? Math.sin(cligne * Math.PI) : 0, w = clinT >= 0 ? dou(Math.sin(clinT * Math.PI) * 1.7) : 0; oeil(-1, f); if (p.loupe < .93) oeil(1, Math.max(f, w)); loupe(f);
-    if (p.bouche > .04) { const b = bor(p.bouche, 0, 1.1), W = .2 * mel(.6, 1, b), H = .27 * b * (1 - .22 * Math.abs(phase)); g.save(); g.translate(gx * .1, .1 + gy * .08); g.beginPath(); g.moveTo(-W, 0); g.quadraticCurveTo(0, .05, W, 0); g.bezierCurveTo(W * .96, H, W * .4, H * 1.12, 0, H * 1.12); g.bezierCurveTo(-W * .4, H * 1.12, -W * .96, H, -W, 0); g.closePath(); g.fillStyle = g.strokeStyle = ENCRE; g.lineWidth = .05; g.lineJoin = "round"; g.stroke(); g.fill(); g.clip(); g.fillStyle = "#3d6f97"; g.beginPath(); g.ellipse(.02, H * 1.06, W * .62, H * .42, 0, 0, TAU); g.fill(); g.restore(); }
-    g.restore();
-    // les secondes, ecrites sur son ventre
-    if (num != null && m > .14) { const k = dou((m - .15) / .2), f = u * (String(num).length > 2 ? .74 : .96) * mel(.5, 1, k) * (1 + .13 * bat); g.save(); g.scale(1 / u, 1 / u); g.globalAlpha = opa * k; g.fillStyle = ENCRE; g.font = "800 " + f.toFixed(2) + "px Outfit, system-ui, sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(num, 0, u * .3 + f * .35); g.restore(); }
-    // la goutte de sueur glisse sur la tempe
-    if (p.sueur > .05) { const k = (larmeT % 1.7) / 1.7, y = -.5 + dou(k) * .5, a = bor(p.sueur, 0, 1) * Math.min(1, k * 6, (1 - k) * 5); g.save(); g.translate(mel(.66, .7, C) + dou(k) * .06, y); g.scale(mel(1, .8, C), mel(1, .8, C)); g.globalAlpha = opa * a; g.fillStyle = "rgba(222,250,255,.82)"; g.strokeStyle = "rgba(255,255,255,.95)"; g.lineWidth = .02; g.beginPath(); g.moveTo(0, -.2); g.bezierCurveTo(.05, -.08, .12, -.01, .12, .08); g.arc(0, .08, .12, 0, Math.PI); g.bezierCurveTo(-.12, -.01, -.05, -.08, 0, -.2); g.fill(); g.stroke(); g.restore(); }
+    if (et > .03 && et < .97) { g.globalAlpha = opa * Math.sin(et * Math.PI); neon(7, () => { const w = 150 * (1 - et); g.moveTo(-w, -22); g.lineTo(w, -22); }); g.globalAlpha = opa; }      // il s'eteint et se rallume comme une vieille tele
+    if (p.goutte > .05 && C < .6) { const q = (goutteT % 1.7) / 1.7, a = bor(p.goutte, 0, 1) * Math.min(1, q * 6, (1 - q) * 5) * (1 - C); g.save(); g.globalAlpha = opa * a * (1 - et); g.translate(153, mel(-86, -20, dou(q))); neon(7, () => { g.moveTo(0, -30); g.bezierCurveTo(6, -14, 15, -4, 15, 10); g.arc(0, 10, 15, 0, Math.PI); g.bezierCurveTo(-15, -4, -6, -14, 0, -30); }); g.restore(); }
+    if (p.excl > .03 && C < .4) { const q = bor(p.excl, 0, 1.2); g.save(); g.globalAlpha = opa * Math.min(1, q); g.translate(96, -292); g.rotate(.22); g.scale(q, q); neon(0, () => { g.moveTo(-10, -72); g.lineTo(11, -72); g.lineTo(6, -16); g.lineTo(-5, -16); g.closePath(); g.moveTo(9, 7); g.arc(0, 7, 9, 0, TAU); }); g.restore(); }
+    if (p.eclat > .03) { g.fillStyle = rgb(lum.ecran); [[-300, -160, 24, 0], [224, -196, 30, 1.7], [262, -148, 16, 3.1], [-306, 136, 18, 4.2], [252, 128, 16, 5.3]].forEach(([x, y, q, f0]) => { const b = Math.max(0, Math.sin(t * 3.1 + f0)); g.globalAlpha = opa * bor(p.eclat, 0, 1) * (.25 + .75 * b) * mel(1, .5, C); etoile(x, y, q * (.55 + .5 * b)); }); g.globalAlpha = opa; }
     g.restore();
     // traits de tremblement
-    if (p.tremble > .05 && C < .5) { g.strokeStyle = rgb(vers(haloC, 255, .45), .8); g.lineWidth = .026; g.lineCap = "round"; g.lineJoin = "round"; g.globalAlpha = opa * bor(p.tremble, 0, 1); const s = Math.floor(t * 14) % 2 ? 1 : -1;
-      for (const [a0, a1] of [[-2.65, -2.15], [-.98, -.5], [2.55, 3.0], [.14, .58]]) { g.beginPath(); for (let i = 0; i <= 24; i++) { const a = mel(a0, a1, i / 24), q = 1.17 + Math.sin(i * .92) * .026 * s; g[i ? "lineTo" : "moveTo"](Math.cos(a) * q * 1.02, Math.sin(a) * q * .9 + .04); } g.stroke(); } g.globalAlpha = opa; }
-    anneau(true); comete(true);
-    etoiles.forEach((e) => { g.globalAlpha = opa * Math.min(1, e.a * 1.6) * (.65 + .35 * Math.sin(t * 16 + e.p)); g.fillStyle = e.c ? "#fff3cf" : "#e6fbff"; e.r > .055 ? etoile(e.x, e.y, e.r * 1.35) : (g.beginPath(), g.arc(e.x, e.y, e.r * .42, 0, TAU), g.fill()); });
+    if (p.tremble > .05 && C < .5) { g.strokeStyle = rgb(lum.ecran, .8); g.lineWidth = .026; g.lineCap = g.lineJoin = "round"; g.globalAlpha = opa * bor(p.tremble, 0, 1); const q = Math.floor(t * 14) % 2 ? 1 : -1;
+      for (const [a0, a2] of [[2.8, 3.3], [-.16, .34]]) { g.beginPath(); for (let i = 0; i <= 20; i++) { const a = mel(a0, a2, i / 20), w = 1.16 + Math.sin(i * .92) * .026 * q; g[i ? "lineTo" : "moveTo"](Math.cos(a) * w, Math.sin(a) * w - .1); } g.stroke(); } }
     g.globalAlpha = 1; placerBulle();
   }
 
@@ -376,21 +312,23 @@ window.Geo = function (hote, opts) {
     });
   }
 
+  const elan = (f) => { feu = Math.max(feu, f); }, antenne = (f) => { v.aG += f; v.aD += f; };
   const api = {
     el: hC, maj,
-    humeur(h) { if (h === nom || !HUMEURS[h]) return api; const fort = h === "surprise" || h === "fete" || h === "panique"; Object.assign(cible, REPOS, HUMEURS[nom = h]); if (cligne < 0) cligne = 0; const k = mV ? .4 : 1; if (fort) { v.sy -= 5.5 * k; v.sx += 4.6 * k; onde(2.6 * k, 3); } else { v.sy += 1.6 * k; v.sx -= 1.3 * k; onde(1.2 * k, 2); } return api; },
-    couleur(c) { if (c === cle) return api; cle = c; ancien = coul; coul = palette(c); if (opa < .2) { remp = 1; haloC = coul.halo.slice(); } else { remp = 0; v.sy -= 3; v.sx += 2.6; onde(2.4, 2); } return api; },
-    aller(x, y, o) { o = o || {}; cx = x; cy = y; raideur = o.raideur || 60; amort = o.amorti || 13; if (o.arrivee !== undefined) arrivee = o.arrivee; if (o.elan) { vx += o.elan[0]; vy += o.elan[1]; } if (o.direct) { px = x; py = y; vx = vy = 0; } return api; },
+    humeur(h) { if (h === nom || !HUMEURS[h]) return api; const fort = h === "surprise" || h === "fete" || h === "panique", k = mV ? .4 : 1; Object.assign(cible, REPOS, HUMEURS[nom = h]); if (fort) { v.y -= 1.6 * k; antenne(-7); elan(.8 * k); } else antenne(3); return api; },
+    couleur(c) { if (c === cle || !PAL[c]) return api; ancienne = cle; cle = c; if (opa < .2) { remp = 1; for (const k in lum) lum[k] = PAL[c][k].slice(); } else { remp = 0; antenne(-8); elan(1); v.y -= .9; } return api; },
+    aller(x, y, o) { o = o || {}; cx = x; cy = y; raideur = o.raideur || 60; amort = o.amorti || 13; if (o.arrivee !== undefined) arrivee = o.arrivee; if (o.elan) { vx += o.elan[0]; vy += o.elan[1]; elan(1); } if (o.direct) { px = x; py = y; vx = vy = 0; } return api; },
     regarder(x, y) { regardEcran = x == null ? null : [x, y]; if (!regardEcran) gcx = gcy = 0; return api; },
     cligner() { cligne = 0; return api; }, clin() { clinT = 0; return api; },
-    forme(n, d) { former(n, d); envie = Math.max(envie, (d || .4) + .5); return api; }, flaque(d) { foT = d || .5; envie = Math.max(envie, foT + .7); return api; }, onde(f, m) { onde(f || 2, m); return api; },
-    sauter(f) { v.y -= 5 * (f || 1); v.sy += 3 * (f || 1); v.sx -= 2.4 * (f || 1); return api; },
-    ecraser(f) { v.sy -= 7 * (f || 1); v.sx += 6 * (f || 1); onde(2.4 * (f || 1), 2); return api; },
+    forme(n) { if (n === "losange" && !mV && !tour) { tour = 1; elan(1); } else if (n === "bras") v.aD += 12; else if (n === "brasG") v.aG += 12; else { antenne(n === "socle" ? 10 : -10); if (n === "etoile" || n === "pic") elan(1); } geste = Math.max(geste, 1.2); return api; },
+    flaque(d) { if (d >= .8) veille = d; else { v.y += 2.4; antenne(11); elan(1.2); } geste = Math.max(geste, (d || .5) + 1); return api; }, onde(f) { antenne((f || 2) * 2); return api; },
+    sauter(f) { v.y -= 2.6 * (f || 1); antenne(6 * (f || 1)); elan(.9 * (f || 1)); return api; },
+    ecraser(f) { f = f || 1; v.y += 1.6 * f; v.sy -= 1.1 * f; v.sx += .9 * f; antenne(9 * f); return api; },
     taille(n) { Tv = n; return api; }, cacher() { opaV = 0; taire(); return api; }, montrer() { opaV = 1; return api; },
     minuteur(f, n, direct) {
-      if (f == null) { mV = 0; if (direct) { m = 0; num = null; } if (temps) { temps = ""; api.humeur("neutre"); } return api; }
-      frV = bor(f, 0, 1); if (!mV) { mV = 1; if (m <= 0) fr = frV; gcx = gcy = 0; coup = 2.4; if (!direct) { v.sy -= 3; v.sx += 2.4; onde(1.8, 2); } } if (direct) { m = 1; fr = frV; }
-      if (n !== num) { num = n; if (n > 0 && n <= 10) { bat = 1; onde(.7, 4); } }
+      if (f == null) { mV = 0; if (direct) { m = 0; num = null; ouvert = 1; } if (temps) { temps = ""; api.humeur("neutre"); } return api; }
+      frV = bor(f, 0, 1); if (!mV) { mV = 1; tour = 0; if (m <= 0) fr = frV; gcx = gcy = 0; coup = 2.4; } if (direct) { m = 1; fr = frV; ouvert = 0; }
+      if (n !== num) { num = n; if (n > 0 && n <= 10) { bat = 1; antenne(3); } }
       const h = n > 10 ? "" : n > 5 ? "stress" : n > 0 ? "panique" : "fini"; if (h !== temps) { if (temps || h) api.humeur(h === "stress" || h === "panique" ? h : "neutre"); temps = h; }
       return api;
     },
@@ -401,6 +339,7 @@ window.Geo = function (hote, opts) {
   if (!opts.manuel) { let av = performance.now(); const b = (n) => { if (detruit) return; if (opts.dedans && !hC.isConnected) { detruit = true; return; } if (hC.getClientRects().length) maj((n - av) / 1000); av = n; requestAnimationFrame(b); }; requestAnimationFrame(b); }
   return api;
 };
+})();
 /* Géo dans son creux : accueil, salle d'attente, tuiles de la tele. <div class="logis" data-geo="neutre"></div> suffit dans une page. */
 window.GeoLogis = function (humeur, couleur, el) {
   const d = el || document.createElement("div"); d.className = "logis"; d.setAttribute("aria-hidden", "true");

@@ -5,7 +5,7 @@
      debut   l'instant ou le chrono part (il est dans le futur : tant qu'on n'y est pas, le chrono reste plein)
      entree  premiere manche de ce niveau ?
      dit     la phrase de Géo, choisie une seule fois pour que tous les ecrans aient la meme
-   Tous les ecrans se calent sur « debut » : Géo quitte la pancarte VOL ms avant, file vers le chrono, y verse son anneau, et le temps part. */
+   Tous les ecrans se calent sur « debut » : Géo quitte la pancarte VOL ms avant, file vers le chrono, y allume son anneau, et le temps part. */
 window.Pancarte = (function () {
   const POSE = 1200, MUETTE = 2550, VOL = 1750, FUSION = 1150;      // il se pose et parle ; pancarte sans phrase ; vol + fusion ; fusion seule
   const COULEUR = { 1: "bleu", 2: "jaune", 3: "rouge" };
@@ -21,7 +21,7 @@ window.Pancarte = (function () {
   /* ou Géo se pose : sur le bord haut de la carte, a gauche s'il a quelque chose a dire */
   function place(el, parle) {
     const ht = el.offsetHeight || 260, t = Math.max(74, Math.min(210, innerHeight * .2, innerWidth * .34)), x = innerWidth / 2 - (parle ? t * (innerWidth > 700 ? .95 : .62) : 0);
-    return { x, y: innerHeight / 2 - ht / 2 - t * .36, t, cote: "droite", max: Math.min(innerWidth - x - t * .59 - 26, Math.max(270, t * 2.35)) };
+    return { x, y: innerHeight / 2 - ht / 2 - t * .45, t, cote: "droite", max: Math.min(innerWidth - x - t * .59 - 26, Math.max(270, t * 2.35)) };
   }
   /* il tombe sur la carte, s'ecrase, puis reagit au niveau et parle */
   function poser(g, dif, x, y, plusTard, dire) {

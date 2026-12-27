@@ -1,5 +1,5 @@
 /* Géo sur l'ecran du maitre (la tele) : ou il se place, ce qu'il ressent, ce qu'il dit.
-   Pendant la manche, il DEVIENT le chrono ; a la revelation, il ravale son anneau et redevient lui-meme.
+   Pendant la manche, il DEVIENT le chrono ; a la revelation, son anneau s'eteint et son visage revient.
    Regles : il ne cache jamais la carte ; il ne donne jamais d'indice avant la revelation (il ne dit jamais ce qui a ete tape) ;
    pendant la manche, seule sa bulle passe quelques secondes sous le chrono, sur un coin de la tele, jamais sur les telephones ;
    sa couleur est toujours celle du niveau en cours (1 bleu, 2 dore, 3 rouge) ; s'il n'a pas la place de parler, il se tait. */
