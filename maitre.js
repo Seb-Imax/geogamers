@@ -423,7 +423,7 @@
   function annoncer(etat) {
     const cfg = partie.config || {}, n = (cfg.ordre || []).length, dif = GEO.difficulteDe(cfg, (cfg.ordre || [])[etat.idx]), a = $("#annonce");
     clearTimeout(annoncer.t); a.hidden = true; const depart = etat.debut - FB.maintenant() - Pancarte.VOL; if (!(depart > 900)) return;      // page rechargee en cours de manche : pas de pancarte
-    Pancarte.afficher(a, { idx: etat.idx, n, dif, visible: depart + 350 }); geoTele.annonce(etat.idx, dif, etat.dit || null, depart);
+    Pancarte.afficher(a, { idx: etat.idx, n, dif, visible: depart + 350 }); geoTele.annonce(etat.idx, dif, etat.dit || null, depart, !!etat.entree);
     if (dif > 1) GEO.Son.jouer("cible");
     annoncer.t = setTimeout(() => (a.hidden = true), depart + 350);
   }

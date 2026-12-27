@@ -1,5 +1,5 @@
 /* Géo : la mascotte de GeoGamers, un petit robot.
-   Son corps vient des images de Seb (medias/robot.webp : une ligne par couleur, le corps puis ses deux antennes). Tout le reste est
+   Son corps vient des images de Seb (medias/robot.webp : une ligne par couleur : le robot, la boule qu'il devient en chrono, puis ses antennes et ses reacteurs). Tout le reste est
    dessine en direct sur le canvas (visages, chiffres, flammes, trainee), et chaque parametre est relie a un ressort.
 
    const g = Geo(document.body, { taille: 180 });
@@ -8,9 +8,9 @@
    g.couleur("jaune")       bleu, jaune, rouge
    g.dire("...", { cote })  bulle a droite, gauche, haut ou bas ; rend une promesse a la fin
    g.regarder(x, y)         un point de l'ecran ; g.regarder() : droit devant
-   g.minuteur(part, n)      il devient le chrono : les secondes s'affichent sur son ecran, un anneau de lumiere montre le temps restant (part : 0 a 1)
-   g.minuteur(null)         l'anneau s'eteint et son visage revient
-   g.forme("losange")       un geste : oreilles, bras, brasG, etoile, pic, socle (antennes), losange (il fait un tour)
+   g.minuteur(part, n)      il devient le chrono : ses reacteurs rentrent, sa coque se referme en boule, puis les secondes s'affichent (part : temps restant, 0 a 1)
+   g.minuteur(null)         il se rouvre : son visage et ses reacteurs reviennent
+   g.forme("losange")       un geste : oreilles, bras, brasG, etoile, pic, socle (antennes), losange (il fait un looping)
    g.flaque(s)              il encaisse un choc ; au-dela de 0,8 s il s'eteint, puis se rallume
    g.cligner(), g.clin(), g.sauter(force), g.taille(px), g.cacher(), g.montrer()
    En vol, il seme une trainee de petits carres de lumiere. */
@@ -27,6 +27,8 @@
     if (tailles[n]) return tailles[n]; const s = n ? reduite(n - 1) : planche, k = n ? .5 : 1, c = document.createElement("canvas"); c.width = Math.round((s.naturalWidth || s.width) * k); c.height = Math.round((s.naturalHeight || s.height) * k);
     const q = c.getContext("2d"); q.imageSmoothingQuality = "high"; q.drawImage(s, 0, 0, c.width, c.height); return (tailles[n] = c);
   }
+  /* une bouffee de fumee toute douce, dessinee une seule fois */
+  let nuage = null; function brume() { if (nuage) return nuage; nuage = document.createElement("canvas"); nuage.width = nuage.height = 64; const q = nuage.getContext("2d"); for (const [x, y, k] of [[32, 32, 26], [22, 36, 17], [42, 28, 18], [36, 42, 16], [26, 24, 15]]) { const d = q.createRadialGradient(x, y, 0, x, y, k); d.addColorStop(0, "rgba(150,164,178,.5)"); d.addColorStop(1, "rgba(150,164,178,0)"); q.fillStyle = d; q.fillRect(0, 0, 64, 64); } return nuage; }
   const TAU = Math.PI * 2, mel = (a, b, k) => a + (b - a) * k, bor = (x, a, b) => Math.max(a, Math.min(b, x)), dou = (x) => { x = bor(x, 0, 1); return x * x * (3 - 2 * x); };
   const rgb = (c, a) => "rgba(" + c.map((v) => Math.round(v)).join(",") + "," + (a == null ? 1 : a) + ")";
 
@@ -38,11 +40,24 @@
   };
   /* ---------- ses mesures, en pixels de l'image d'origine, comptees depuis le centre du corps ---------- */
   const RC = 280, DEMI = 288, HAUT = -281, LARG = 576, HT = 608, E = .7;                             // rayon du corps ; cadre du corps dans la planche ; echelle de la planche
-  const ANT = [{ c: -1, sx: 406, sy: 0, x: -246, y: -354, px: -165, py: -238 }, { c: 1, sx: 406, sy: 100, x: 146, y: -354, px: 166, py: -238 }];
+  const ANT = [{ c: -1, sx: 808, sy: 0, x: -246, y: -354, px: -165, py: -238 }, { c: 1, sx: 888, sy: 0, x: 146, y: -354, px: 166, py: -238 }];
   const REACT = [{ x: -232, y: 243, dx: -.457, dy: .889, l: 158, w: 19 }, { x: -110, y: 310, dx: -.25, dy: .968, l: 176, w: 21 }, { x: 110, y: 310, dx: .25, dy: .968, l: 176, w: 21 }, { x: 232, y: 243, dx: .457, dy: .889, l: 158, w: 19 }];
+  /* ses reacteurs, cote gauche (le droit est en miroir) : collerette et tube [x, y, l, h, ligne de la planche], attache a, centre de la bouche b */
+  const TUBES = [{ base: [-228, 132, 70, 90, 94], tube: [-266, 150, 100, 110, 218], a: [-196, 181], b: [-226, 237] }, { base: [-142, 200, 110, 80, 160], tube: [-150, 228, 100, 102, 298], a: [-94, 238], b: [-110, 310] }];
+  /* la coque qui se referme dessus : un volet de chaque cote, un au milieu */
+  const VOLET = [[-245, 79], [-240, 100], [-232.5, 124], [-220, 151], [-204, 178], [-184, 203], [-159, 227], [-131, 247], [-101, 263], [-71, 273.5], [-43, 278], [-68.3, 232], [-88.2, 189.4], [-105.7, 143.5], [-153, 127], [-203, 105]];
+  const MILIEU = [[-105.7, 143.5], [-53, 150.6], [0, 153], [53, 150.6], [105.7, 143.5], [88.2, 189.4], [68.3, 232], [43, 278], [0, 281], [-43, 278]];
+  /* le looping, comme dans la video de Seb : instant, rotation (degres), place (en rayons du corps), ecrasement, antennes, poussee */
+  const LOOPING = [[0, 0, 0, 0, 0, 0, 1], [.1, 0, 0, .2, .13, -.4, .8], [.19, -5, -.03, -.08, -.05, .5, 1.6], [.31, -27, -.33, -.52, 0, .95, 1.7], [.42, -12, -.37, -.74, 0, .8, 1.6], [.52, 34, .1, -.78, 0, .5, 1.5], [.6, 84, .5, -.5, 0, .4, 1.5], [.67, 134, .82, -.08, 0, .4, 1.5], [.74, 186, .88, .24, 0, .45, 1.5], [.81, 240, .6, .47, 0, .55, 1.45], [.88, 297, .2, .42, 0, .6, 1.3], [.94, 340, .02, .18, 0, .4, 1.15], [1, 360, 0, 0, 0, 0, 1]];
+  const DUREE = 1.95;
+  /* une courbe douce qui passe par tous les points (pentes continues : aucun a-coup) */
+  function looping(u) {
+    let i = 1; while (i < LOOPING.length - 1 && u > LOOPING[i][0]) i++; const A = LOOPING[i - 1], B = LOOPING[i], P = LOOPING[i - 2], S = LOOPING[i + 1], h = B[0] - A[0], x = bor((u - A[0]) / h, 0, 1), x2 = x * x, x3 = x2 * x;
+    return A.map((a, k) => { const b = B[k], pa = P ? (b - P[k]) / (B[0] - P[0]) : 0, pb = S ? (S[k] - a) / (S[0] - A[0]) : 0; return (2 * x3 - 3 * x2 + 1) * a + (x3 - 2 * x2 + x) * h * pa + (3 * x2 - 2 * x3) * b + (x3 - x2) * h * pb; });
+  }
   const RA = 1.333, LA = .2, H = -Math.PI / 2;       // rayon et epaisseur de l'anneau du chrono
 
-  const REPOS = { sx: 1, sy: 1, rot: 0, y: 0, aG: 0, aD: 0, flam: 1, halo: .3, tremble: 0, goutte: 0, rebond: 0, orbite: 0, eclat: 0, excl: 0, eteint: 0, duo: 0 };
+  const REPOS = { sx: 1, sy: 1, rot: 0, y: 0, aG: 0, aD: 0, flam: 1, halo: .3, tremble: 0, goutte: 0, rebond: 0, orbite: 0, eclat: 0, excl: 0, eteint: 0 };
   const HUMEURS = {                                  // aG, aD : antennes (positif : vers l'exterieur)
     neutre: {}, etonne: { aG: -.16, aD: -.16, y: -.03 },
     surprise: { aG: -.24, aD: -.24, excl: 1, flam: 1.25, halo: .46, y: -.05 },
@@ -53,8 +68,8 @@
     loupe: { aG: .12, aD: -.12 }, pense: { rot: -.07, aG: .3, aD: -.1 }
   };
   const VISAGE = { panique: "stress", fete: "joie" };
-  const RAIDE = { sx: 260, sy: 260, y: 150, rot: 120, aG: 210, aD: 210, flam: 90, halo: 40, tremble: 60, goutte: 60, rebond: 60, orbite: 50, eclat: 70, excl: 260, eteint: 120, duo: 120 };
-  const AMORTI = { sx: 17, sy: 17, y: 12, rot: 13, aG: 9, aD: 9, flam: 14, halo: 13, tremble: 16, goutte: 16, rebond: 16, orbite: 15, eclat: 17, excl: 17, eteint: 22, duo: 22 };
+  const RAIDE = { sx: 260, sy: 260, y: 150, rot: 120, aG: 210, aD: 210, flam: 90, halo: 40, tremble: 60, goutte: 60, rebond: 60, orbite: 50, eclat: 70, excl: 260, eteint: 120 };
+  const AMORTI = { sx: 17, sy: 17, y: 12, rot: 13, aG: 9, aD: 9, flam: 14, halo: 13, tremble: 16, goutte: 16, rebond: 16, orbite: 15, eclat: 17, excl: 17, eteint: 22 };
   const SEG = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"];      // chiffres a sept barres
 
 window.Geo = function (hote, opts) {
@@ -63,11 +78,11 @@ window.Geo = function (hote, opts) {
   let cle = PAL[opts.couleur] ? opts.couleur : "bleu", ancienne = cle, remp = 1; const lum = {}; for (const k in PAL.bleu) lum[k] = PAL[cle][k].slice();       // la nouvelle couleur monte dans son corps (remp : 0 a 1)
 
   /* ---------- le chrono : m va de 0 (Géo) a 1 (l'anneau est allume) ---------- */
-  let m = 0, mV = 0, fr = 1, frV = 1, num = null, bat = 0, temps = "", coup = 1.5, arrivee = null, eclair = 0;
-  const mue = () => dou((m - .06) / .5);
+  let m = 0, mV = 0, fr = 1, frV = 1, num = null, bat = 0, temps = "", coup = 1.5, arrivee = null, eclair = 0, verrou = 0;
+  const mue = () => dou((m - .34) / .46), flammesOff = () => dou(m / .2), plie = () => dou((m - .17) / .24), volets = () => dou((m - .32) / .24), ferme = () => dou((m - .46) / .22), SCELLE = .7;      // les flammes s'eteignent, les tubes se replient, la coque pousse, se referme ; ensuite seulement les secondes et l'anneau
 
   /* ---------- la trainee : une toile a part, a la taille de l'ecran ---------- */
-  let sil = null, sg = null, grains = [], ruban = [], chemin = 0, sale = null, onduler = Math.random() * 6;
+  let sil = null, sg = null, grains = [], ruban = [], comete = [], fumees = [], chemin = 0, sale = null, onduler = Math.random() * 6;
   function semer(x0, y0, dt) {
     if (opts.dedans) return; const L = Math.hypot(px - x0, py - y0), pas = Math.max(4, T * .05);
     if (opa > .5 && L / dt > T * 1.1) for (chemin += L; chemin > pas; chemin -= pas) {
@@ -76,13 +91,25 @@ window.Geo = function (hote, opts) {
         r: T * (.007 + a * a * .024), a: 1, d: .7 + Math.random() * .75, creux: a > .45 && Math.random() < .3, c: Math.random() < .3 ? lum.halo.slice() : lum.ecran.slice() });
       ruban.push({ x, y, nx, ny, o: onduler, a: 1 });
     }
-    if (!grains.length && !ruban.length) { if (sil && sale) { sg.clearRect(0, 0, sil.width, sil.height); sil.style.display = "none"; sale = null; } return; }
+    if (tour > .16 && opa > .5) {
+      const R = .43 * T, ox = px + .19 * R, oy = py + (decal(0) * T / 2) - .08 * R, bx = px + B[2] * R, by = py + decal(0) * T / 2 + B[3] * R, rot = B[1] * Math.PI / 180;
+      if (tour < .42) for (let i = 0; i < 3; i++) { const r = REACT[Math.floor(Math.random() * 4)], k = R / RC, X = (r.x + r.dx * 120) * k, Y = (r.y + r.dy * 120) * k, dx = r.dx * Math.cos(rot) - r.dy * Math.sin(rot), dy = r.dx * Math.sin(rot) + r.dy * Math.cos(rot), f = T * (.5 + Math.random() * 1.3);      // la poussee du depart
+        if (grains.length < 260) grains.push({ x: bx + X * Math.cos(rot) - Y * Math.sin(rot), y: by + X * Math.sin(rot) + Y * Math.cos(rot), vx: dx * f + (Math.random() - .5) * T * .5, vy: dy * f, r: T * (.005 + Math.random() * .009), a: 1, d: .4 + Math.random() * .4, creux: false, c: lum.ecran.slice() }); }
+      if (tour > .3 && tour < .95) for (let n = Math.max(1, Math.ceil(Math.abs(psi - psi0) / .05)), i = 1; i <= n; i++) {
+        const a = mel(psi0, psi, i / n), c = Math.cos(a), d = Math.sin(a), L = 1.75 * R, x = ox + c * L, y = oy + d * L, e = T * (Math.random() + Math.random() - .85) * .16, h = Math.random(); comete.push({ x, y, nx: c, ny: d, a: 1, o: a * 5 });
+        if (Math.random() < .95 && grains.length < 260) grains.push({ x: x + c * e, y: y + d * e, vx: c * T * .1 + (Math.random() - .5) * T * .12, vy: d * T * .1 + (Math.random() - .5) * T * .12, r: T * (.008 + h * h * .015), a: 1, d: .8 + Math.random() * .8, creux: h > .5 && Math.random() < .35, c: lum.ecran.slice() });
+        if (Math.random() < .3) fumees.push({ x: ox + c * R * 1.5 + (Math.random() - .5) * T * .1, y: oy + d * R * 1.5 + (Math.random() - .5) * T * .1, r: T * (.05 + Math.random() * .05), a: 1 });
+      }
+    }
+    if (!grains.length && !ruban.length && !comete.length && !fumees.length) { if (sil && sale) { sg.clearRect(0, 0, sil.width, sil.height); sil.style.display = "none"; sale = null; } return; }
     const q = Math.min(1.5, window.devicePixelRatio || 1), W = Math.round(innerWidth * q), Hh = Math.round(innerHeight * q);
     if (!sil) { sil = document.createElement("canvas"); sil.className = "geo-sillage"; hote.insertBefore(sil, hC); sg = sil.getContext("2d"); }
     if (sil.width !== W || sil.height !== Hh) { sil.width = W; sil.height = Hh; sale = null; } sil.style.display = "";
     sg.setTransform(q, 0, 0, q, 0, 0); if (sale) sg.clearRect(sale[0], sale[1], sale[2] - sale[0], sale[3] - sale[1]);
     const b = [1e9, 1e9, -1e9, -1e9], sali = (x, y, e) => { b[0] = Math.min(b[0], x - e); b[1] = Math.min(b[1], y - e); b[2] = Math.max(b[2], x + e); b[3] = Math.max(b[3], y + e); };
-    grains = grains.filter((o) => (o.a -= dt / o.d) > 0); ruban = ruban.filter((o) => (o.a -= dt / .85) > 0);
+    grains = grains.filter((o) => (o.a -= dt / o.d) > 0); ruban = ruban.filter((o) => (o.a -= dt / .85) > 0); comete = comete.filter((o) => (o.a -= dt / 1.05) > 0); fumees = fumees.filter((o) => (o.a -= dt / 1.1) > 0);
+    for (const o of fumees) { const R = o.r * (2.1 - o.a * 1.1); o.y -= T * .05 * dt; sg.globalAlpha = opa * .34 * dou(o.a * 1.2) * dou((1 - o.a) * 6); sg.drawImage(brume(), o.x - R, o.y - R, R * 2, R * 2); sali(o.x, o.y, R + 1); }
+    trait(sali);
     sg.lineCap = "round"; sg.strokeStyle = rgb(lum.halo); sg.lineWidth = Math.max(1, T * .008);      // trois fils de lumiere ondulent au milieu des carres
     for (let l = 0; l < 3; l++) for (let i = 1; i < ruban.length; i++) {
       const A = ruban[i - 1], B = ruban[i]; if (Math.hypot(B.x - A.x, B.y - A.y) > T * .6) continue; const eA = Math.sin(A.o + l * .5) * T * (.09 + l * .025), eB = Math.sin(B.o + l * .5) * T * (.09 + l * .025);
@@ -97,13 +124,23 @@ window.Geo = function (hote, opts) {
     sale = b[0] < b[2] ? b : [0, 0, innerWidth, innerHeight];
   }
 
+  /* le grand trait de lumiere du looping : large en tete, effile derriere, avec deux fils fins qui s'attardent */
+  function trait(sali) {
+    const n = comete.length; if (n < 3) return; const bord = (k, vieux) => { const l = []; for (let i = 0; i < n; i++) { const o = comete[i], a = Math.max(0, (o.a - vieux) / (1 - vieux)), tete = Math.min(1, (n - 1 - i) / 4 + .25); l.push([o.x, o.y, o.nx, o.ny, T * .044 * k * Math.pow(a, 1.1) * (tour ? Math.sqrt(tete) : 1)]); } return l; };
+    const ruban2 = (l, coul, alpha) => { sg.globalAlpha = opa * alpha; sg.fillStyle = coul; sg.beginPath(); l.forEach((q, i) => sg[i ? "lineTo" : "moveTo"](q[0] + q[2] * q[4], q[1] + q[3] * q[4])); for (let i = l.length - 1; i >= 0; i--) { const q = l[i]; sg.lineTo(q[0] - q[2] * q[4], q[1] - q[3] * q[4]); } sg.closePath(); sg.fill(); };
+    for (const [k, a] of [[4.2, .07], [2.9, .1], [1.9, .2]]) ruban2(bord(k, .16), rgb(lum.halo), a); ruban2(bord(1, .16), rgb(lum.ecran), .95); ruban2(bord(.45, .3), "#fff", .9);
+    sg.lineWidth = Math.max(1, T * .008); sg.lineCap = sg.lineJoin = "round"; sg.strokeStyle = rgb(lum.halo);
+    for (const c of [-1, 1]) for (let i = 2; i < n; i += 2) { const A = comete[i - 2], Z = comete[i], e = (o) => c * T * (.03 + .035 * Math.sin(o.o + c)) * (1.5 - o.a * .6); sg.globalAlpha = opa * .75 * Math.min(1, Z.a * 1.6); sg.beginPath(); sg.moveTo(A.x + A.nx * e(A), A.y + A.ny * e(A)); sg.lineTo(Z.x + Z.nx * e(Z), Z.y + Z.ny * e(Z)); sg.stroke(); }
+    for (const o of comete) sali(o.x, o.y, T * .17);
+  }
+
   /* ---------- elements ---------- */
   const hC = document.createElement("div"); hC.className = opts.dedans ? "geo dedans" : "geo"; let largeur = 0, vie = 1.2; const cv = document.createElement("canvas"); hC.append(cv); hote.append(hC);
-  const g = cv.getContext("2d"), co = document.createElement("canvas"), cg = co.getContext("2d"); let T = opts.taille || 160, Tv = T, px = opts.x || 0, py = opts.y || 0, vx = 0, vy = 0, cx = px, cy = py, raideur = 60, amort = 13;
+  const g = cv.getContext("2d"), toiles = [0, 1].map(() => { const c = document.createElement("canvas"); return { c, q: c.getContext("2d"), etat: "" }; }); let T = opts.taille || 160, Tv = T, px = opts.x || 0, py = opts.y || 0, vx = 0, vy = 0, cx = px, cy = py, raideur = 60, amort = 13;
   let t = Math.random() * 9, nom = "neutre", gx = 0, gy = 0, gvx = 0, gvy = 0, gcx = 0, gcy = 0, regardEcran = null, penche = 0, tourne = 0;
-  let cligne = -1, prochain = 1.6, clinT = -1, parle = 0, goutteT = 0, visage = "neutre", ouvert = 1, tour = 0, feu = 0, veille = 0, geste = 1 + Math.random() * 2, comA = 0;
+  let cligne = -1, prochain = 1.6, clinT = -1, parle = 0, goutteT = 0, visage = "neutre", ouvert = 1, tour = 0, B = looping(0), psi = 0, psi0 = 0, feu = 0, veille = 0, geste = 1 + Math.random() * 2, comA = 0;
   let pixels = [], opa = opts.cache ? 0 : 1, opaV = opa, bulle = null, detruit = false;
-  const M = 3.2;                                     // la toile deborde : antennes, flammes, halo
+  const M = opts.dedans ? 3.2 : 3.8;                 // la toile deborde : antennes, flammes, halo
   function toile() { const r = Math.min(2, window.devicePixelRatio || 1), c = Math.round(Math.max(T, Tv) * M); if (cv.dataset.c === String(c)) return; cv.dataset.c = String(c); cv.width = c * r; cv.height = c * r; cv.style.width = cv.style.height = c + "px"; cv.style.margin = -c / 2 + "px 0 0 " + -c / 2 + "px"; }
   toile();
 
@@ -120,7 +157,7 @@ window.Geo = function (hote, opts) {
         vie = 1.5 + Math.random() * 2.2; }
     }
     dt = Math.min(dt, .05); if (dt <= 0) return; const n = Math.max(1, Math.ceil(dt / .004)), d = dt / n, x0 = px, y0 = py;
-    gestes(dt); muer(dt); cible.duo = !opts.dedans && mV && (bulle || regardEcran || nom === "joie" || nom === "etonne" || nom === "surprise") && nom !== "stress" && nom !== "panique" ? 1 : 0;
+    gestes(dt); muer(dt);
     if (veille > 0) veille -= dt; cible.eteint = veille > 0 ? 1 : 0;
     for (let i = 0; i < n; i++) {
       t += d; for (const k in p) { v[k] += ((cible[k] - p[k]) * RAIDE[k] - v[k] * AMORTI[k]) * d; p[k] += v[k] * d; }
@@ -132,7 +169,7 @@ window.Geo = function (hote, opts) {
     const calme = mV || opts.dedans ? 0 : 1, kp = 1 - Math.exp(-dt * 9); penche += (bor(vx / T * .062, -.36, .36) * calme - penche) * kp; tourne += (bor(vx / T * .3, -1, 1) * calme - tourne) * kp;      // il se penche et tourne la tete vers la ou il va
     v.aG += (penche > 0 ? 1 : -.4) * Math.min(6, vit()) * dt * 6 * calme; v.aD += (penche < 0 ? 1 : -.4) * Math.min(6, vit()) * dt * 6 * calme;
     remp = Math.min(1, remp + dt / .7); const kc = 1 - Math.exp(-dt * 6); for (const k in lum) for (let j = 0; j < 3; j++) lum[k][j] += (PAL[cle][k][j] - lum[k][j]) * kc;
-    feu *= Math.exp(-dt * 3.4); eclair *= Math.exp(-dt * 4.5); if (tour > 0) tour = Math.max(0, tour - dt / .8);
+    feu *= Math.exp(-dt * 3.4); eclair *= Math.exp(-dt * 4.5); if (tour > 0) { tour += dt / DUREE * (mV ? 2.6 : 1); if (tour >= 1) { tour = 0; antenne(4); } } B = looping(tour); psi0 = psi; psi = (155 + B[1] * .9) * Math.PI / 180;
     if (arrivee && Math.hypot(cx - px, cy - py) < T * .45) { const f = arrivee; arrivee = null; f(); }
     if (regardEcran) { const dx = regardEcran[0] - px, dy = regardEcran[1] - py, L = Math.hypot(dx, dy) || 1, f = Math.min(1, L / (T * .9)); gcx = dx / L * f; gcy = dy / L * f; }
     // clignements : naturels, jamais reguliers
@@ -140,47 +177,53 @@ window.Geo = function (hote, opts) {
     if (clinT >= 0) { clinT += dt / .7; if (clinT >= 1) clinT = -1; }
     if ((prochain -= dt) <= 0) { if (cligne < 0 && clinT < 0 && visage !== "joie" && visage !== "stress") cligne = 0; prochain = 1.8 + Math.random() * 3.2; }
     // il change de visage comme un ecran : les yeux se ferment en trait, puis se rouvrent
-    const veut = VISAGE[nom] || nom; if (visage !== veut || (m > .02 && p.duo < .3 && (mV || m > .3))) { ouvert = Math.max(0, ouvert - dt / .1); if (ouvert <= 0) visage = veut; } else ouvert = Math.min(1, ouvert + dt / .16);
+    const veut = tour ? "joie" : VISAGE[nom] || nom; if (visage !== veut || m > .43) { ouvert = Math.max(0, ouvert - dt / .1); if (ouvert <= 0) visage = veut; } else ouvert = Math.min(1, ouvert + dt / .16);
     goutteT += dt; comA += dt * 4.4; semer(x0, y0, dt); poussieres(dt); dessiner();
   }
-  /* de temps en temps il bouge une antenne, jette un oeil, donne un coup de reacteur ou fait un tour sur lui-meme */
+  /* de temps en temps il bouge une antenne, jette un oeil, donne un coup de reacteur ou fait un looping */
+  function boucler() { if (tour || mV || m > 0 || opts.dedans) return; tour = 1e-6; cligne = -1; if (visage === "joie") ouvert = .99, visage = ""; }
   function gestes(dt) {
     if ((geste -= dt) > 0) return; const tranquille = mV || nom === "loupe" || nom === "pense" || nom === "stress" || nom === "panique", k = Math.random(); geste = (tranquille ? 2.4 : 1.4) + Math.random() * 2.4; if (nom === "panique") return;
-    if (k < .3) v.aG += 9; else if (k < .6) v.aD += 9; else if (k < .8 || tranquille) { v.aG += 7; v.aD += 7; } else if (k < .94 || opts.dedans || bulle || vit() > .5) api.sauter(.45); else tour = 1;
+    if (k < .3) v.aG += 9; else if (k < .6) v.aD += 9; else if (k < .8 || tranquille) { v.aG += 7; v.aD += 7; } else if (k < .94 || opts.dedans || bulle || vit() > .5) api.sauter(.45); else boucler();
   }
   /* les petits carres qui tombent de ses reacteurs, et ceux qui tournent autour de lui quand il fait la fete ; en unites de son rayon */
   const orbite = (a) => { const x = Math.cos(a) * 1.4, y = Math.sin(a) * .5, i = -.36; return [x * Math.cos(i) - y * Math.sin(i), x * Math.sin(i) + y * Math.cos(i)]; };
   function poussieres(dt) {
-    const C = mue(), vol = vit() > 1, s = echelle(C); if (Math.random() < dt * (p.eteint > .4 || vol ? 0 : (mV ? 8 : 2.5) + feu * 24) * (T < 70 ? .6 : 1)) {
+    const C = mue(), vol = vit() > 1, s = echelle(C); if (Math.random() < dt * (p.eteint > .4 || vol || m > .05 || tour ? 0 : 2.5 + feu * 24) * (T < 70 ? .6 : 1)) {
       const r = REACT[Math.floor(Math.random() * 4)], [x, y] = [r.x + r.dx * 60, r.y + r.dy * 60]; pixels.push({ x: x * s, y: y * s + decal(C), vx: r.dx * .3 + (Math.random() - .5) * .16, vy: .34 + Math.random() * .3, r: .014 + Math.random() * .022, a: 1, d: .8 + Math.random() * .7, creux: Math.random() < .35 }); }
-    if (mV && m > .3 && m < 1) for (let i = 0; i < 2; i++) { const a = H + Math.max(.0001, fr * versee()) * TAU; pixels.push({ x: Math.cos(a) * RA, y: Math.sin(a) * RA, vx: (Math.random() - .5) * .9, vy: (Math.random() - .5) * .9, r: .02 + Math.random() * .03, a: 1, d: .3 + Math.random() * .4, creux: false }); }      // la tete de l'anneau crepite
+    if (mV && m > .56 && m < 1) for (let i = 0; i < 2; i++) { const a = H + Math.max(.0001, fr * versee()) * TAU; pixels.push({ x: Math.cos(a) * RA, y: Math.sin(a) * RA, vx: (Math.random() - .5) * .9, vy: (Math.random() - .5) * .9, r: .02 + Math.random() * .03, a: 1, d: .3 + Math.random() * .4, creux: false }); }      // la tete de l'anneau crepite
     if (p.orbite > .3) { const n = Math.random() < dt * 70 ? 2 : 1; for (let i = 0; i < n; i++) { const [x, y] = orbite(comA - Math.random() * .1); if (pixels.length < 90) pixels.push({ x: x + (Math.random() - .5) * .1, y: y + (Math.random() - .5) * .1, vx: 0, vy: .05, r: .012 + Math.random() * .03, a: 1, d: .5 + Math.random() * .5, creux: Math.random() < .25 }); } }
     pixels = pixels.filter((o) => (o.a -= dt / o.d) > 0 && ((o.x += o.vx * dt), (o.y += o.vy * dt), true));
   }
   /* se changer en chrono, et en revenir */
-  const versee = () => dou((m - .22) / .66), echelle = (C) => mel(opts.dedans ? .93 : .86, 1.045, C) / RC, decal = (C) => mel(opts.dedans ? -.15 : -.17, .03, C);
+  const versee = () => dou((m - .54) / .44), echelle = (C) => mel(opts.dedans ? .93 : .86, 1.12, C) / RC, decal = (C) => mel(opts.dedans ? -.15 : -.17, .015, C);
   function muer(dt) {
-    const av = m; if (mV > m) m = Math.min(1, m + dt / 1.15); else if (mV < m) m = Math.max(0, m - dt / .6);
-    if (av < .1 && m >= .1 && mV) { eclair = 1; v.aG -= 5; v.aD -= 5; }                                              // ses antennes envoient le courant dans l'anneau
-    if (av < .9 && m >= .9) { bat = 1; v.aG += 8; v.aD += 8; feu = Math.max(feu, .6); }
-    if (av > .12 && m <= .12 && !mV) { v.aG += 9; v.aD += 9; feu = 1; v.y -= 1.2; }                                  // l'anneau est eteint : il repart
+    const av = m; if (mV > m) m = Math.min(1, m + dt / 1.45); else if (mV < m) m = Math.max(0, m - dt / .95);
+    if (av < .06 && m >= .06 && mV) for (const r of REACT) for (let i = 0; i < 7; i++) { const q = 20 + Math.random() * 120, e = echelle(0), k = .25 + Math.random() * .5; pixels.push({ x: (r.x + r.dx * q) * e, y: (r.y + r.dy * q) * e + decal(0), vx: r.dx * k + (Math.random() - .5) * .3, vy: r.dy * k, r: .012 + Math.random() * .022, a: 1, d: .35 + Math.random() * .4, creux: false }); }      // les flammes se brisent en etincelles
+    if (av < SCELLE && m >= SCELLE && mV) { verrou = 1; v.sy -= .7; v.sx += .6; v.aG += 5; v.aD += 5; }                // clac : la coque est fermee
+    if (av < .54 && m >= .54 && mV) { eclair = 1; v.aG -= 4; v.aD -= 4; }                                            // ses antennes envoient le courant dans l'anneau
+    if (av < .97 && m >= .97) { bat = 1; v.aG += 7; v.aD += 7; }
+    if (av > SCELLE && m <= SCELLE && !mV) { verrou = .8; v.aG += 6; v.aD += 6; }
+    if (av > .18 && m <= .18 && !mV) { v.aG += 7; v.aD += 7; feu = 1; v.y -= 1.2; }                                  // ses reacteurs se rallument : il repart
+    verrou *= Math.exp(-dt * 5);
     fr += (frV - fr) * (1 - Math.exp(-dt * 5)); bat *= Math.exp(-dt * 5.5);
     if (m <= 0 && !mV) num = null;
     if (mV && !temps && !regardEcran && (coup -= dt) <= 0) { if (gcx || gcy) { gcx = gcy = 0; coup = 2 + Math.random() * 3; } else { gcx = -.35 - Math.random() * .5; gcy = Math.random() * .9 - .1; coup = .7 + Math.random() * .7; } }   // un coup d'oeil au jeu
   }
 
   /* ---------- le corps : ses images, enroulees sur un cylindre pour qu'il tourne vraiment la tete ---------- */
-  let etatCorps = "";
   const courbe = (x, a) => { const n = x / DEMI; return DEMI * (n + a * (1 - n * n)); };
-  function corps(a, ech) {
-    const lg = Math.max(8, Math.ceil(LARG * ech)), ht = Math.max(8, Math.ceil(HT * ech)), k = [cle, remp < 1 ? ancienne + remp.toFixed(2) : "", a.toFixed(3), lg].join(); if (k === etatCorps) return; etatCorps = k;
+  /* boule : 0 le robot, 1 la boule ; rend la toile */
+  function corps(a, ech, boule) {
+    const w = toiles[boule], co = w.c, cg = w.q;
+    const lg = Math.max(8, Math.ceil(LARG * ech)), ht = Math.max(8, Math.ceil(HT * ech)), k = [cle, remp < 1 ? ancienne + remp.toFixed(2) : "", a.toFixed(3), lg].join(); if (k === w.etat) return co; w.etat = k;
     if (co.width !== lg || co.height !== ht) { co.width = lg; co.height = ht; } else cg.clearRect(0, 0, lg, ht); cg.imageSmoothingQuality = "high";
     let niv = 0, e = E; while (niv < 4 && e * .5 >= ech * .98) { e *= .5; niv++; } const im = reduite(niv), z = Math.pow(.5, niv), bandes = Math.abs(a) < .004 ? 1 : 24;
     const poser = (c, y0, y1) => { cg.save(); cg.beginPath(); cg.rect(0, y0, lg, y1 - y0); cg.clip();
       for (let i = 0; i < bandes; i++) { const s0 = i / bandes * LARG, s1 = (i + 1) / bandes * LARG, d0 = (courbe(s0 - DEMI, a) + DEMI) * ech, d1 = (courbe(s1 - DEMI, a) + DEMI) * ech, plus = i < bandes - 1 ? 1 : 0;      // chaque bande deborde d'un pixel : aucune couture
-        cg.drawImage(im, s0 * E * z, LIGNE[c] * 428 * z, Math.min(LARG - s0, s1 - s0 + plus / ech) * E * z, HT * E * z, d0, 0, d1 - d0 + plus, HT * ech); } cg.restore(); };
-    if (remp >= 1) return poser(cle, 0, ht); const Y = ht * (1 - dou(remp)); poser(ancienne, 0, Y); poser(cle, Y, ht);      // changement de niveau : la couleur monte
-    cg.globalCompositeOperation = "source-atop"; const d = cg.createLinearGradient(0, Y - ht * .07, 0, Y + ht * .03); d.addColorStop(0, "rgba(255,255,255,0)"); d.addColorStop(.7, "rgba(255,255,255,.75)"); d.addColorStop(1, "rgba(255,255,255,0)"); cg.fillStyle = d; cg.fillRect(0, Y - ht * .07, lg, ht * .1); cg.globalCompositeOperation = "source-over";
+        cg.drawImage(im, (s0 * E + boule * 404) * z, LIGNE[c] * 428 * z, Math.min(LARG - s0, s1 - s0 + plus / ech) * E * z, HT * E * z, d0, 0, d1 - d0 + plus, HT * ech); } cg.restore(); };
+    if (remp >= 1) { poser(cle, 0, ht); return co; } const Y = ht * (1 - dou(remp)); poser(ancienne, 0, Y); poser(cle, Y, ht);      // changement de niveau : la couleur monte
+    cg.globalCompositeOperation = "source-atop"; const d = cg.createLinearGradient(0, Y - ht * .07, 0, Y + ht * .03); d.addColorStop(0, "rgba(255,255,255,0)"); d.addColorStop(.7, "rgba(255,255,255,.75)"); d.addColorStop(1, "rgba(255,255,255,0)"); cg.fillStyle = d; cg.fillRect(0, Y - ht * .07, lg, ht * .1); cg.globalCompositeOperation = "source-over"; return co;
   }
   /* un trait (w) ou une forme pleine (w = 0) de neon : la lumiere deborde autour */
   function neon(w, tracer, force) {
@@ -189,7 +232,7 @@ window.Geo = function (hote, opts) {
     g.globalAlpha = A; if (w) { g.strokeStyle = rgb(lum.ecran); g.lineWidth = w; g.stroke(); } else { g.fillStyle = rgb(lum.ecran); g.fill("evenodd"); }
   }
   /* ---------- ses visages, traces sur ceux des images ---------- */
-  function dessinerVisage(f, clin, yeux) {
+  function dessinerVisage(f, clin) {
     const n = visage, bouge = parle > .04 ? parle * (.45 + .55 * Math.abs(Math.sin(t * 17))) : 0, o = Math.min(dou(ouvert), 1 - f);
     const place = (x, y, f2) => { const a = tourneFace; g.save(); g.translate(courbe(x + gx * 20, a), y + gy * 15); g.scale(1 - 2 * a * x / DEMI, 1); f2(); g.restore(); };
     const oeil = (c) => place(c * (n === "stress" ? 90 : 97), n === "stress" ? -24 : n === "joie" ? -34 : n === "pense" ? -36 : -28, () => {
@@ -201,7 +244,7 @@ window.Geo = function (hote, opts) {
       else if (n === "loupe" && c > 0) neon(0, () => { g.ellipse(0, 0, 36, 49, 0, 0, TAU); g.moveTo(-6, -20); g.ellipse(-14, -20, 8, 11, 0, 0, TAU); });
       else { const [rx, ry] = n === "etonne" ? [31, 50] : n === "loupe" ? [23, 30] : n === "pense" ? [25, 36] : [27, 41]; neon(0, () => g.ellipse(0, 0, rx, ry, 0, 0, TAU)); }
     });
-    oeil(-1); oeil(1); if (yeux) return; const A = g.globalAlpha; g.globalAlpha = A * dou(ouvert);
+    oeil(-1); oeil(1); const A = g.globalAlpha; g.globalAlpha = A * dou(ouvert);
     if (n === "surprise" || n === "etonne") for (const c of [-1, 1]) place(c * 100, n === "etonne" ? -98 : -102, () => neon(9, () => { g.moveTo(c * 25, 11); g.quadraticCurveTo(c * 8, -10, -c * 24, -7); }));
     if (n === "stress") for (const c of [-1, 1]) place(c * 74, -84, () => neon(9, () => { g.moveTo(c * 19, 10); g.quadraticCurveTo(-c * 8, 9, -c * 21, -10); }));
     if (n === "joie") for (const c of [-1, 1]) place(c * 144, 17, () => { for (const k of [-15, 0, 15]) neon(5, () => { g.moveTo(k - 5, 9); g.lineTo(k + 5, -9); }); });
@@ -226,8 +269,9 @@ window.Geo = function (hote, opts) {
   }
   /* ---------- les flammes : elles vacillent, s'allongent quand il pousse et trainent derriere lui ---------- */
   function flammes(C) {
-    const pousse = Math.max(0, p.flam * (1 - bor(p.eteint, 0, 1)) + feu * .5 + Math.min(.4, vit() * .05)) * mel(1, .5, C), tx = -bor(vx / T, -7, 7) * 9 * (1 - C), ty = -bor(vy / T, -7, 7) * 5 * (1 - C), hoquet = p.goutte > .3 ? .7 + .3 * Math.sin(t * 31) * Math.sin(t * 13) : 1; if (pousse < .03) return;
-    REACT.forEach((r, i) => {
+    const pousse = Math.max(0, p.flam * (1 - bor(p.eteint, 0, 1)) + feu * .5 + Math.min(.4, vit() * .05)) * (tour ? B[6] : 1) * (1 - flammesOff()), part = mV ? flammesOff() * 95 : 0, tx = -bor(vx / T, -7, 7) * 9 * (1 - C), ty = -bor(vy / T, -7, 7) * 5 * (1 - C), hoquet = p.goutte > .3 ? .7 + .3 * Math.sin(t * 31) * Math.sin(t * 13) : 1; if (pousse < .03) return;
+    REACT.forEach((r0, i) => {
+      const r = part ? Object.assign({}, r0, { x: r0.x + r0.dx * part, y: r0.y + r0.dy * part }) : r0;      // en s'eteignant, elles se detachent du tube
       const L = r.l * pousse * hoquet * (.9 + .07 * Math.sin(t * 23 + i * 2.1) + .06 * Math.sin(t * 37 + i)), nx = -r.dy, ny = r.dx, X = courbe(r.x, tourneFace), bx = X + r.dx * L + tx + Math.sin(t * 19 + i * 1.7) * 4, by = r.y + r.dy * L + ty, w = r.w * Math.min(1.12, .8 + pousse * .22);
       const langue = (l, W, recule) => { const cx1 = X + r.dx * L * .34 * l + tx * .1, cy1 = r.y + r.dy * L * .34 * l + ty * .1, ex = X + (bx - X) * l, ey = r.y + (by - r.y) * l, x0 = X - r.dx * recule, y0 = r.y - r.dy * recule; g.beginPath(); g.moveTo(x0 + nx * W * .82, y0 + ny * W * .82); g.quadraticCurveTo(cx1 + nx * W * 1.5, cy1 + ny * W * 1.5, ex, ey); g.quadraticCurveTo(cx1 - nx * W * 1.5, cy1 - ny * W * 1.5, x0 - nx * W * .82, y0 - ny * W * .82); g.closePath(); };
       const A = g.globalAlpha, R0 = L * .8 + 34, h = g.createRadialGradient(X + r.dx * L * .3, r.y + r.dy * L * .3, 4, X + r.dx * L * .3, r.y + r.dy * L * .3, R0); for (const [q, a] of [[0, .36], [.3, .2], [.6, .07], [.85, .015], [1, 0]]) h.addColorStop(q, rgb(lum.bord, a)); g.fillStyle = h; g.fillRect(X + r.dx * L * .3 - R0, r.y + r.dy * L * .3 - R0, R0 * 2, R0 * 2);
@@ -240,8 +284,29 @@ window.Geo = function (hote, opts) {
   }
   function antennes(C) {
     let niv = 0; const ech = echelle(C) * T / 2 * (cv.width / +cv.dataset.c); let e = E; while (niv < 3 && e * .5 >= ech) { e *= .5; niv++; } const im = reduite(niv), z = Math.pow(.5, niv), lig = LIGNE[remp > .92 ? cle : ancienne] * 428;
-    for (const a of ANT) { const X = courbe(a.px, tourneFace) - a.px; g.save(); g.translate(a.px + X, a.py); g.rotate(a.c * bor(a.c < 0 ? p.aG : p.aD, -.6, 1.6)); const s = mel(1, .82, C); g.scale(s, s); g.drawImage(im, a.sx * z, (lig + a.sy) * z, 70 * z, 91 * z, a.x - a.px, a.y - a.py, 100, 130); g.restore(); }
+    for (const a of ANT) { const X = courbe(a.px, tourneFace) - a.px; g.save(); g.translate(a.px + X, a.py); g.rotate(a.c * (bor(a.c < 0 ? p.aG : p.aD, -.6, mel(1.6, .8, C)) + (tour ? B[5] : 0))); const s = mel(1, .84, C); g.scale(s, s); g.drawImage(im, a.sx * z, (lig + a.sy) * z, 70 * z, 91 * z, a.x - a.px, a.y - a.py, 100, 130); g.restore(); }
   }
+  /* ---------- la transformation : les tubes pivotent et rentrent, la coque pousse par-dessous et se referme (d'apres la video de Seb) ---------- */
+  const tracer = (P, c) => { g.beginPath(); P.forEach(([x, y], i) => g[i ? "lineTo" : "moveTo"](x * c, y)); g.closePath(); };
+  function coque() {
+    const ech = echelle(mue()) * T / 2 * (cv.width / +cv.dataset.c); let niv = 0, e = E; while (niv < 3 && e * .5 >= ech) { e *= .5; niv++; } const im = reduite(niv), z = Math.pow(.5, niv), lig = LIGNE[remp > .5 ? cle : ancienne] * 428, q = plie(), pousse = volets(), clos = ferme(), noir = flammesOff();
+    g.save(); g.globalAlpha *= .55 * q; g.fillStyle = "#04070d"; tracer(VOLET, 1); g.fill(); tracer(VOLET, -1); g.fill(); tracer(MILIEU, 1); g.fill(); g.restore();      // l'interieur de la coque, dans l'ombre
+    for (const o of TUBES) for (const c of [-1, 1]) {
+      const X = (P) => c < 0 ? P[0] : -P[0] - P[2], piece = (P) => g.drawImage(im, (c < 0 ? 808 : 888) * z, (lig + P[4]) * z, P[2] * E * z, P[3] * E * z, X(P), P[1], P[2], P[3]);
+      const ax = -c * o.a[0], ay = o.a[1], dx = -c * o.b[0] - ax, dy = o.b[1] - ay, L = Math.hypot(dx, dy), ang = Math.atan2(dy, dx) - Math.PI / 2, k = 1 - .78 * q;
+      g.save(); g.translate(-ax * .17 * q, -ay * .15 * q); piece(o.base);
+      g.save(); g.translate(ax, ay); g.rotate(ang); g.scale(1 - .06 * q, k); g.rotate(-ang); g.translate(-ax, -ay); piece(o.tube); g.restore();
+      g.translate(ax + dx * k, ay + dy * k); g.rotate(ang); const W = 35, h = W * (.3 + .64 * q);
+      if (q > .02) { g.save(); g.globalAlpha *= Math.min(1, q * 5); const d = g.createLinearGradient(-W, 0, W, 0); d.addColorStop(0, "#3c485e"); d.addColorStop(.35, "#8d9bb0"); d.addColorStop(.6, "#5d6a81"); d.addColorStop(1, "#2a3447"); g.fillStyle = d; g.beginPath(); g.ellipse(0, 0, W, h, 0, 0, TAU); g.fill(); g.restore(); }      // la bouche du tube se tourne vers nous
+      g.globalAlpha *= o === TUBES[1] ? noir : Math.min(1, q * 5); g.fillStyle = "#070b12"; g.beginPath(); g.ellipse(0, 0, W * .8, h * .8, 0, 0, TAU); g.fill(); g.restore();
+    }
+    if (pousse < .01) return; const boule = () => g.drawImage(im, 404 * z, lig * z, LARG * E * z, HT * E * z, -DEMI, HAUT, LARG, HT), ouvre = (1 - clos) * .36;
+    const volet = (P, c) => { g.save(); tracer(P, c); g.save(); g.clip(); boule(); if (clos < 1) { g.fillStyle = "rgba(4,8,14," + .3 * (1 - clos) + ")"; g.fill(); } g.restore(); if (clos < .98) { g.lineJoin = "round"; g.strokeStyle = "rgba(6,10,16," + .85 * (1 - clos) + ")"; g.lineWidth = 7; g.stroke(); g.strokeStyle = "rgba(150,168,192," + .55 * (1 - clos) + ")"; g.lineWidth = 2; g.stroke(); } g.restore(); };
+    g.save(); g.translate(0, 281); g.scale(mel(.7, 1, pousse), pousse); g.translate(0, -281); volet(MILIEU, 1); g.restore();
+    for (const c of [-1, 1]) { g.save(); g.translate(c * (54 + 9 * (1 - clos)), 276 + 9 * (1 - clos)); g.rotate(c * ouvre); g.scale(mel(.2, 1, pousse), mel(.1, 1, pousse)); g.translate(-c * 54, -276); volet(VOLET, -c); g.restore(); }
+  }
+  /* la lumiere court dans les rainures quand la coque se verrouille */
+  function rainures(k) { g.save(); g.globalAlpha *= k; neon(4, () => { for (const c of [-1, 1]) { g.moveTo(c * 243, 80); g.quadraticCurveTo(c * 165, 128, c * 105.7, 143.5); g.moveTo(c * 105.7, 143.5); g.quadraticCurveTo(c * 82, 214, c * 43, 274); } g.moveTo(-105.7, 143.5); g.quadraticCurveTo(0, 161, 105.7, 143.5); }); g.restore(); }
   /* ---------- l'anneau du chrono : un tube de lumiere, avec un carre au bout ---------- */
   function anneau() {
     if (m <= .02) return; const pose = versee(), tourA = Math.max(.0001, bor(fr, 0, 1) * pose) * TAU, a1 = H + tourA, A = opa; g.save(); g.lineCap = "round";
@@ -258,26 +323,29 @@ window.Geo = function (hote, opts) {
   const carres = () => { for (const o of pixels) { const k = dou(o.a * 1.6), r = o.r * (.6 + .4 * k); g.fillStyle = g.strokeStyle = rgb(lum.ecran); g.globalAlpha = opa * k * .16; g.fillRect(o.x - r * 1.9, o.y - r * 1.9, r * 3.8, r * 3.8); g.globalAlpha = opa * k * .92; if (o.creux && r * T > 3) { g.lineWidth = r * .4; g.strokeRect(o.x - r * .8, o.y - r * .8, r * 1.6, r * 1.6); } else g.fillRect(o.x - r, o.y - r, r * 2, r * 2); } g.globalAlpha = opa; };
 
   function dessiner() {
-    const c = +cv.dataset.c, r = cv.width / c, u = T / 2; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, c, c); hC.style.transform = "translate3d(" + px.toFixed(2) + "px," + py.toFixed(2) + "px,0)";
+    const c = +cv.dataset.c, r = cv.width / c, u = T / 2; g.setTransform(r, 0, 0, r, 0, 0); g.clearRect(0, 0, c, c); const lo = tour ? .43 * T * (1 - mue()) : 0; hC.style.transform = "translate3d(" + (px + B[2] * lo).toFixed(2) + "px," + (py + B[3] * lo).toFixed(2) + "px,0)";
     if (opa < .01) return; g.globalAlpha = opa; g.translate(c / 2, c / 2); g.scale(u, u);
     const C = mue(), s = echelle(C), et = bor(p.eteint, 0, 1), ok = prete(), hal = bor(p.halo, 0, 1) * (1 - et) * mel(1, .5, C) * .8;
     { const y = decal(C) - .12, d = g.createRadialGradient(0, y, .5, 0, y, 1.45); for (const [q, a] of [[0, 1], [.2, .72], [.45, .34], [.7, .11], [.88, .025], [1, 0]]) d.addColorStop(q, rgb(lum.halo, hal * a)); g.fillStyle = d; g.beginPath(); g.arc(0, y, 1.45, 0, TAU); g.fill(); }
     const tr = bor(p.tremble, 0, 1.2) * .02, bo = bor(p.rebond, 0, 1), flotte = Math.sin(t * 2.1) * mel(.032, .008, C) * (1 - et), saute = bo * Math.sin(t * 5.6) * .07;
-    tourneFace = bor(gx * .85 + tourne, -1, 1) * .2 * mel(1, .6, C); const k = dou(1 - tour), rot = p.rot * mel(1, .2, C) + penche + Math.sin(t * 1.3) * .018 * (1 - C) + bo * Math.sin(t * 2.8) * .13 + (tour > 0 ? k * TAU : 0) + et * .12;
-    const pose = () => { g.translate(Math.sin(t * 61) * tr, p.y + decal(C) + flotte + saute + et * .16 + Math.cos(t * 53) * tr * .5); g.rotate(rot); g.scale(p.sx * s, p.sy * s); };
-    carres(); g.save(); pose(); flammes(C); if (ok) antennes(C); g.restore(); anneau();
-    g.save(); pose();
-    if (ok) { const ech = s * u * r; corps(tourneFace, ech); g.drawImage(co, -DEMI, HAUT, co.width / ech, co.height / ech); }
+    tourneFace = bor(gx * .85 + tourne, -1, 1) * .2 * mel(1, .6, C); const rot = p.rot * mel(1, .2, C) + penche + Math.sin(t * 1.3) * .018 * (1 - C) + bo * Math.sin(t * 2.8) * .13 + (tour ? B[1] * Math.PI / 180 : 0) + et * .12;
+    const pose = () => { g.translate(Math.sin(t * 61) * tr, p.y + decal(C) + flotte + saute + et * .16 + Math.cos(t * 53) * tr * .5); g.rotate(rot); g.scale(p.sx * s * (1 + (tour ? B[4] * .7 : 0)), p.sy * s * (1 - (tour ? B[4] : 0))); };
+    carres(); g.save(); pose(); flammes(C); g.restore(); anneau();
+    g.save(); pose(); if (ok) antennes(C);
+    if (ok) {
+      const ech = s * u * r, poser = (b) => { const im = corps(tourneFace, ech, b); g.drawImage(im, -DEMI, HAUT, im.width / ech, im.height / ech); };
+      if (m < .1) poser(0); if (m > 0) { g.save(); g.globalAlpha *= Math.min(1, m / .1); poser(1); if (m < SCELLE) coque(); g.restore(); } if (verrou > .03) rainures(Math.min(1, verrou));
+    }
     else { g.fillStyle = "#39414f"; g.beginPath(); g.arc(0, 0, RC, 0, TAU); g.fill(); g.fillStyle = "#0b1420"; g.beginPath(); g.roundRect(-188, -150, 376, 258, 90); g.fill(); }      // l'image arrive : le chrono reste lisible
-    // l'ecran : son visage, ou les secondes (et les deux quand il reagit sur la tele)
-    const duo = bor(p.duo, 0, 1), f = cligne >= 0 ? Math.sin(cligne * Math.PI) : 0, chr = num != null ? dou((m - .1) / .22) : 0; g.save(); g.translate(0, -22); g.globalAlpha = opa * (1 - et);
-    if (chr < .5 || duo > .05) { g.save(); g.globalAlpha *= chr > 0 ? Math.max(1 - chr * 2, duo * dou(m)) : 1; const d = chr > .4; if (d) { g.translate(0, -62); g.scale(.7, .7); } g.translate(0, d ? 32 : 22); dessinerVisage(f, clinT > .08 && clinT < .92, d); g.restore(); }
-    if (chr > .01) { g.save(); g.globalAlpha *= chr; const z = mel(.12, 1, chr) * (1 + .1 * bat); g.translate(courbe(gx * 14, tourneFace), gy * 8 + mel(0, 42, duo)); g.scale(z * (1 - Math.abs(tourneFace) * .3), z); chiffres(num, mel((String(num).length > 2 ? 150 : 188) * (opts.dedans ? 1.09 : 1), 128, duo)); g.restore(); }
+    // l'ecran : son visage, ou les secondes ; jamais les deux
+    const f = cligne >= 0 ? Math.sin(cligne * Math.PI) : 0, chr = num != null ? dou((m - .57) / .2) : 0; g.save(); g.translate(0, -22); g.globalAlpha = opa * (1 - et);
+    if (chr <= 0) { g.save(); g.translate(0, 22); dessinerVisage(f, clinT > .08 && clinT < .92); g.restore(); }
+    else { const z = mel(.12, 1, chr) * (1 + .1 * bat); g.save(); g.globalAlpha *= Math.min(1, chr * 3); g.translate(courbe(gx * 14, tourneFace), gy * 8); g.scale(z * (1 - Math.abs(tourneFace) * .3), z); chiffres(num, (String(num).length > 2 ? 150 : 188) * (opts.dedans ? 1.09 : 1)); g.restore(); }
     g.restore();
     if (et > .03 && et < .97) { g.globalAlpha = opa * Math.sin(et * Math.PI); neon(7, () => { const w = 150 * (1 - et); g.moveTo(-w, -22); g.lineTo(w, -22); }); g.globalAlpha = opa; }      // il s'eteint et se rallume comme une vieille tele
     if (p.goutte > .05 && C < .6) { const q = (goutteT % 1.7) / 1.7, a = bor(p.goutte, 0, 1) * Math.min(1, q * 6, (1 - q) * 5) * (1 - C); g.save(); g.globalAlpha = opa * a * (1 - et); g.translate(153, mel(-86, -20, dou(q))); neon(7, () => { g.moveTo(0, -30); g.bezierCurveTo(6, -14, 15, -4, 15, 10); g.arc(0, 10, 15, 0, Math.PI); g.bezierCurveTo(-15, -4, -6, -14, 0, -30); }); g.restore(); }
-    if (p.excl > .03 && C < .4) { const q = bor(p.excl, 0, 1.2); g.save(); g.globalAlpha = opa * Math.min(1, q); g.translate(96, -292); g.rotate(.22); g.scale(q, q); neon(0, () => { g.moveTo(-10, -72); g.lineTo(11, -72); g.lineTo(6, -16); g.lineTo(-5, -16); g.closePath(); g.moveTo(9, 7); g.arc(0, 7, 9, 0, TAU); }); g.restore(); }
-    if (p.eclat > .03) { g.fillStyle = rgb(lum.ecran); [[-300, -160, 24, 0], [224, -196, 30, 1.7], [262, -148, 16, 3.1], [-306, 136, 18, 4.2], [252, 128, 16, 5.3]].forEach(([x, y, q, f0]) => { const b = Math.max(0, Math.sin(t * 3.1 + f0)); g.globalAlpha = opa * bor(p.eclat, 0, 1) * (.25 + .75 * b) * mel(1, .5, C); etoile(x, y, q * (.55 + .5 * b)); }); g.globalAlpha = opa; }
+    if (p.excl > .03 && C < .4 && !tour) { const q = bor(p.excl, 0, 1.2); g.save(); g.globalAlpha = opa * Math.min(1, q); g.translate(96, -292); g.rotate(.22); g.scale(q, q); neon(0, () => { g.moveTo(-10, -72); g.lineTo(11, -72); g.lineTo(6, -16); g.lineTo(-5, -16); g.closePath(); g.moveTo(9, 7); g.arc(0, 7, 9, 0, TAU); }); g.restore(); }
+    if (p.eclat > .03 && C < .9 && !tour) { g.fillStyle = rgb(lum.ecran); [[-300, -160, 24, 0], [224, -196, 30, 1.7], [262, -148, 16, 3.1], [-306, 136, 18, 4.2], [252, 128, 16, 5.3]].forEach(([x, y, q, f0]) => { const b = Math.max(0, Math.sin(t * 3.1 + f0)); g.globalAlpha = opa * bor(p.eclat, 0, 1) * (.25 + .75 * b) * (1 - C); etoile(x, y, q * (.55 + .5 * b)); }); g.globalAlpha = opa; }
     g.restore();
     // traits de tremblement
     if (p.tremble > .05 && C < .5) { g.strokeStyle = rgb(lum.ecran, .8); g.lineWidth = .026; g.lineCap = g.lineJoin = "round"; g.globalAlpha = opa * bor(p.tremble, 0, 1); const q = Math.floor(t * 14) % 2 ? 1 : -1;
@@ -320,14 +388,14 @@ window.Geo = function (hote, opts) {
     aller(x, y, o) { o = o || {}; cx = x; cy = y; raideur = o.raideur || 60; amort = o.amorti || 13; if (o.arrivee !== undefined) arrivee = o.arrivee; if (o.elan) { vx += o.elan[0]; vy += o.elan[1]; elan(1); } if (o.direct) { px = x; py = y; vx = vy = 0; } return api; },
     regarder(x, y) { regardEcran = x == null ? null : [x, y]; if (!regardEcran) gcx = gcy = 0; return api; },
     cligner() { cligne = 0; return api; }, clin() { clinT = 0; return api; },
-    forme(n) { if (n === "losange" && !mV && !tour) { tour = 1; elan(1); } else if (n === "bras") v.aD += 12; else if (n === "brasG") v.aG += 12; else { antenne(n === "socle" ? 10 : -10); if (n === "etoile" || n === "pic") elan(1); } geste = Math.max(geste, 1.2); return api; },
+    forme(n) { if (n === "losange") boucler(); else if (n === "bras") v.aD += 12; else if (n === "brasG") v.aG += 12; else { antenne(n === "socle" ? 10 : -10); if (n === "etoile" || n === "pic") elan(1); } geste = Math.max(geste, 1.2); return api; },
     flaque(d) { if (d >= .8) veille = d; else { v.y += 2.4; antenne(11); elan(1.2); } geste = Math.max(geste, (d || .5) + 1); return api; }, onde(f) { antenne((f || 2) * 2); return api; },
     sauter(f) { v.y -= 2.6 * (f || 1); antenne(6 * (f || 1)); elan(.9 * (f || 1)); return api; },
     ecraser(f) { f = f || 1; v.y += 1.6 * f; v.sy -= 1.1 * f; v.sx += .9 * f; antenne(9 * f); return api; },
     taille(n) { Tv = n; return api; }, cacher() { opaV = 0; taire(); return api; }, montrer() { opaV = 1; return api; },
     minuteur(f, n, direct) {
       if (f == null) { mV = 0; if (direct) { m = 0; num = null; ouvert = 1; } if (temps) { temps = ""; api.humeur("neutre"); } return api; }
-      frV = bor(f, 0, 1); if (!mV) { mV = 1; tour = 0; if (m <= 0) fr = frV; gcx = gcy = 0; coup = 2.4; } if (direct) { m = 1; fr = frV; ouvert = 0; }
+      frV = bor(f, 0, 1); if (!mV) { mV = 1; if (m <= 0) fr = frV; gcx = gcy = 0; coup = 2.4; } if (direct) { m = 1; fr = frV; ouvert = 0; }
       if (n !== num) { num = n; if (n > 0 && n <= 10) { bat = 1; antenne(3); } }
       const h = n > 10 ? "" : n > 5 ? "stress" : n > 0 ? "panique" : "fini"; if (h !== temps) { if (temps || h) api.humeur(h === "stress" || h === "panique" ? h : "neutre"); temps = h; }
       return api;

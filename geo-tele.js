@@ -198,7 +198,7 @@ window.GeoTele = function () {
   /* il quitte le chrono : l'anneau rentre d'abord dans son corps, puis il s'elance */
   function partir(f) {
     $("#cube").classList.remove("habite"); if (!pose) return f();
-    pose = false; bloque = true; g.minuteur(null); plusTard(580, () => { bloque = false; f(); });
+    pose = false; bloque = true; g.minuteur(null); plusTard(800, () => { bloque = false; f(); });      // le temps de se rouvrir et de rallumer ses reacteurs
   }
 
   const rare = (quoi) => quoi !== "erreur" && quoi !== "bon";                                 // ces moments-la meritent d'attendre un peu leur tour
@@ -217,10 +217,10 @@ window.GeoTele = function () {
       return t ? t[0] : null;
     },
     /* debut de manche : il s'ecrase sur la pancarte, puis (dans « depart » ms) file se changer en chrono */
-    annonce(idx, dif, dit, depart) {
+    annonce(idx, dif, dit, depart, entree) {
       if (!entrer("annonce", idx)) return; dit10 = dit0 = false; mi = reserve = null; moqueries = bulles = 0; aDire = dit;
       plusTard(depart, () => versChrono([-520, 300]));
-      partir(() => { g.humeur("neutre").regarder(); api.niveau(dif); placer(true); const p = place || { x: innerWidth / 2, y: innerHeight * .3 }; Pancarte.poser(g, dif, p.x, p.y, plusTard, () => { if (dit) parler("", null, [dit]); }); });
+      partir(() => { g.humeur("neutre").regarder(); api.niveau(dif); placer(true); const p = place || { x: innerWidth / 2, y: innerHeight * .3 }; Pancarte.poser(g, dif, entree, p.x, p.y, plusTard, () => { if (dit) parler("", null, [dit]); }); });
     },
     manche(idx, dif) { if ((scene === "annonce" || scene === "manche") && suivi === idx) { placer(); return; } entrer("manche", idx); dit10 = dit0 = false; mi = reserve = null; moqueries = bulles = 0; api.niveau(dif); versChrono(); },
     /* le temps : c'est lui qui le porte ; il s'inquiete a 10 s et panique a la fin (geo.js) */

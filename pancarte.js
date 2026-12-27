@@ -7,7 +7,7 @@
      dit     la phrase de Géo, choisie une seule fois pour que tous les ecrans aient la meme
    Tous les ecrans se calent sur « debut » : Géo quitte la pancarte VOL ms avant, file vers le chrono, y allume son anneau, et le temps part. */
 window.Pancarte = (function () {
-  const POSE = 1200, MUETTE = 2550, VOL = 1750, FUSION = 1150;      // il se pose et parle ; pancarte sans phrase ; vol + fusion ; fusion seule
+  const POSE = 1200, MUETTE = 2550, VOL = 2050, FUSION = 1450;      // il se pose et parle ; pancarte sans phrase ; vol + fusion ; fusion seule
   const COULEUR = { 1: "bleu", 2: "jaune", 3: "rouge" };
   const lecture = (t) => Math.max(1500, Math.min(5200, 900 + t.split(" ").length * 85 + t.length * 33));      // le temps de lire
   const duree = (texte) => (texte ? POSE + lecture(texte) : MUETTE) + VOL;
@@ -24,10 +24,10 @@ window.Pancarte = (function () {
     return { x, y: innerHeight / 2 - ht / 2 - t * .45, t, cote: "droite", max: Math.min(innerWidth - x - t * .59 - 26, Math.max(270, t * 2.35)) };
   }
   /* il tombe sur la carte, s'ecrase, puis reagit au niveau et parle */
-  function poser(g, dif, x, y, plusTard, dire) {
+  function poser(g, dif, entree, x, y, plusTard, dire) {
     g.aller(x, y, { raideur: 80, amorti: 12.5, arrivee: () => {
       g.ecraser(.55).flaque(.34);
-      plusTard(400, () => { g.humeur(dif === 3 ? "surprise" : dif === 2 ? "etonne" : "joie").forme(dif === 3 ? "etoile" : dif === 2 ? "oreilles" : "losange", .3); dire(); });
+      plusTard(400, () => { g.humeur(dif === 3 ? "surprise" : dif === 2 ? "etonne" : "joie").forme(entree ? "losange" : dif === 3 ? "etoile" : "oreilles"); dire(); });      // nouveau niveau : il fait un looping
     } });
   }
 
@@ -45,7 +45,7 @@ window.Pancarte = (function () {
       arreter(); const reste = etat.debut - FB.maintenant(), depart = reste - VOL; if (!etat.entree || !(depart > 900)) return;      // arrive en cours de route : directement le jeu
       dit = etat.dit || null; scene = "carte"; page.classList.add("pancarte"); cube.tenir(true); afficher(el, { idx: etat.idx, n, dif, visible: depart + 350 });
       const p = place(el, !!dit); g = Geo(document.body, { taille: p.t, x: p.x, y: -p.t, couleur: COULEUR[dif], cache: true }); g.montrer();
-      poser(g, dif, p.x, p.y, plusTard, dire);
+      poser(g, dif, true, p.x, p.y, plusTard, dire);
       plusTard(depart, () => {
         scene = "chrono"; page.classList.remove("pancarte"); g.taire(); g.humeur("neutre").regarder(); const c = creux(); g.taille(c.t * 1.5);
         g.aller(c.x, c.y, { raideur: 46, amorti: 12.4, elan: [-innerWidth * .27, innerHeight * .2], arrivee: () => { const q = creux(), e = etatCourant() || etat; g.taille(q.t); g.minuteur(1, Math.round((e.fin - e.debut) / 1000)); chrono.classList.add("habite"); } });
