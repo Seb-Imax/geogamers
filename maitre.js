@@ -87,11 +87,11 @@
           T.voile.hidden = !(surCarte && voile);
           // flash vert ou rouge a chaque essai (sans jamais dire ce qui a ete tape)
           const p = T.prec, autres = liste.filter((k) => k.id !== j.id), eD = (k) => (essaisM || {})[k.id] || {}, rD = (k) => (reponsesM || {})[k.id];
-          T.sait = { cherchent: autres.some((k) => !eD(k).ok && !eD(k).perdu && !rD(k)) || null, jouent: autres.some((k) => !eD(k).perdu && !(rD(k) && rD(k).fini !== false)) || null, essai: !c.perdu || null };
+          T.sait = { cherchent: autres.some((k) => !eD(k).ok && !eD(k).perdu && !rD(k)) || null, jouent: autres.some((k) => !eD(k).perdu && !(rD(k) && rD(k).fini !== false)) || null, essai: !c.perdu || null, facile: couleurGeo === "bleu" || null, tous: autres.length > 0 && !!e.ok && autres.every((k) => eD(k).ok) };
           if (p) {
             if ((e.n || 0) > p.n && !e.ok) flash(T, "mal", "faux", e.perdu || e.n >= 3 ? "rate" : "erreur");
             else if (e.ok && !p.ok) flash(T, "bon", "bon", (e.n || 0) <= 1 ? "premierCoup" : e.n >= 3 ? "dernierEssai" : "bon");
-            else if (c.ok && !p.cok) flash(T, "bon", "bon", "bon");
+            else if (c.ok && !p.cok) flash(T, "bon", "bon", c.aide ? "bon" : "bonusTrouve");
             else if ((c.n || 0) > p.cn && !c.ok) flash(T, "mal", "faux", "erreur");
             else if (c.aide && !p.aide) surEssai(T.el, "aide", T.nom, T.sait);
           }
@@ -118,11 +118,12 @@
     if (arretVues) arretVues();
     arretVues = FB.ecoute(racine() + "/vues", (v) => mur.vues(v || {}));
   }
+  let enCours = false; setInterval(() => { const f = (partie.etat || {}).phase; if (f === "manche" || f === "revele") stock.ecrire("geo_maitre_vu", Date.now()); }, 5000);
   async function init() {
     /* une partie precedente existe : on propose de la continuer, ou d'en demarrer une nouvelle */
     let e = null, cfg = null;
     if (code) { try { [e, cfg] = await Promise.all([FB.lire(racine() + "/etat"), FB.lire(racine() + "/config")]); } catch {} }
-    const b = $("#btn-continuer");
+    const b = $("#btn-continuer"); enCours = !!e && (e.phase === "manche" || e.phase === "revele");
     if (e && e.phase !== "fin") {
       const n = ((cfg || {}).ordre || []).length;
       b.textContent = "Continuer la partie " + code + (e.phase === "lobby" ? " (salle d'attente)" : " (manche " + ((e.idx || 0) + 1) + (n ? " / " + n : "") + ")");
@@ -130,7 +131,7 @@
     } else { b.hidden = true; $("#btn-creer").classList.add("primaire"); }
     montrer("debut");
   }
-  $("#btn-continuer").addEventListener("click", () => { if (code) demarrer(code); });
+  $("#btn-continuer").addEventListener("click", () => { if (!code) return; if (enCours && Date.now() - (+stock.lire("geo_maitre_vu") || 0) > 120000) geoTele.reprise(); demarrer(code); });      // apres une vraie pause (2 minutes), Géo salue le retour
   $("#btn-creer").addEventListener("click", async () => {
     try {
       let c, essais = 0;
@@ -207,8 +208,9 @@
 
   /* le chrono ne part (debut) que lorsque la pancarte est finie et que Géo s'est change en chrono, voir pancarte.js */
   async function lancerManche(i, cfg) {
-    cfg = cfg || partie.config || {}; const ordre = cfg.ordre || [], dif = GEO.difficulteDe(cfg, ordre[i]), entree = i === 0 || GEO.difficulteDe(cfg, ordre[i - 1]) !== dif;
-    const dit = geoTele.phraseAnnonce(i, dif, partie.joueurs, ordre.length, entree), debut = FB.maintenant() + Pancarte.duree(dit);
+    cfg = cfg || partie.config || {}; const ordre = cfg.ordre || [], dif = GEO.difficulteDe(cfg, ordre[i]), nouveau = (k) => k === 0 || GEO.difficulteDe(cfg, ordre[k - 1]) !== GEO.difficulteDe(cfg, ordre[k]), entree = nouveau(i);
+    const demi = ordre.length < 6 ? -1 : ordre.findIndex((_, k) => k >= ordre.length / 2 && k < ordre.length - 1 && !nouveau(k));      // la manche ou Géo annonce la mi-temps (jamais en meme temps qu'un nouveau niveau)
+    const dit = geoTele.phraseAnnonce(i, dif, partie.joueurs, ordre.length, entree, i === demi), debut = FB.maintenant() + Pancarte.duree(dit);
     reveleEn = -1;
     await FB.ecrire(racine() + "/etat", { phase: "manche", idx: i, debut, fin: debut + (cfg.duree || 60) * 1000, entree, dit });
   }
@@ -294,7 +296,7 @@
     const etat = partie.etat; if (!etat || etat.phase !== "manche") return;
     const maintenant = FB.maintenant();
     const { reste, part } = GEO.temps(etat, maintenant); cube.valeur(reste);
-    GEO.Musique.intensite(reste <= 10); geoTele.tic(reste, part, !Object.values((partie.essais || {})[cle(etat.idx)] || {}).some((e) => e && e.ok), valeurs(partie.joueurs).filter((j) => { const r = ((partie.reponses || {})[cle(etat.idx)] || {})[j.id]; return !(r && r.fini !== false); }).map((j) => j.nom));
+    GEO.Musique.intensite(reste <= 10); geoTele.tic(reste, part, !Object.values((partie.essais || {})[cle(etat.idx)] || {}).some((e) => e && e.ok), valeurs(partie.joueurs).filter((j) => { const r = ((partie.reponses || {})[cle(etat.idx)] || {})[j.id]; return !(r && r.fini !== false); }).map((j) => j.nom), valeurs(partie.joueurs).length);
     if (reste !== dernierTic) { dernierTic = reste; if (reste > 0 && reste <= 10) GEO.Son.jouer(reste <= 3 ? "tac" : "tic"); }
     const nj = valeurs(partie.joueurs).length, nr = finis(((partie.reponses || {})[cle(etat.idx)]) || {});
     // tout le monde a fini, ou le temps est ecoule : on revele, mais Géo finit d'abord sa phrase (5 s de plus au maximum)

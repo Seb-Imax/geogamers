@@ -359,7 +359,7 @@ window.Geo = function (hote, opts) {
     bulle.el.style.transform = "translate(" + (px + (c === "droite" ? e : c === "gauche" ? -e : 0)).toFixed(1) + "px," + (py + (c === "haut" ? -e : c === "bas" || c === "sous" ? e : 0)).toFixed(1) + "px)";
   }
   function taire() { if (!bulle) return; const b = bulle; bulle = null; b.el.classList.add("sort"); setTimeout(() => b.el.remove(), 320); b.fin(); }
-  const espaces = (x) => x.replace(/ ([!?;:»])/g, "\u00a0$1");          // « ! » et « ? » ne passent jamais seuls a la ligne
+  const espaces = (x) => x.replace(/ ([!?;:»])/g, "\u00a0$1").replace(/« /g, "«\u00a0");          // « ! » et « ? » ne passent jamais seuls a la ligne
   const police = (o) => (o.police || bor(Tv * .125, window.innerWidth < 900 ? 15 : 21, 46)).toFixed(1) + "px";
   /* la phrase tient-elle dans la place prevue ? */
   function tient(texte, o) {
