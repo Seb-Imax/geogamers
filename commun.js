@@ -357,19 +357,20 @@ window.GEO = (function () {
      res.vus = { idJoueur: heure } : joueurs reveles par le maitre, dans l'ordre qu'il choisit ; leur point tombe sur la carte.
      res.cibleVue : le maitre a revele la bonne reponse ; les traits filent alors vers elle et les scores s'ajoutent.
      Avant la bonne reponse, aucun score n'est montre : il trahirait qui est le plus proche. */
+  /* les points d'une manche ne comptent dans le classement affiche qu'une fois reveles */
+  function totaux(res, joueurs) {
+    const vus = res.vus || {}, ok = !!res.cibleVue, avant = {}, aff = {}, liste = {};
+    for (const j of valeurs(joueurs)) {
+      const g = (((res.details || {})[j.id] || {}).pts) || 0;
+      avant[j.id] = (j.total || 0) - g; aff[j.id] = avant[j.id] + (ok && vus[j.id] ? g : 0);
+      liste[j.id] = Object.assign({}, j, { total: aff[j.id] });
+    }
+    return { avant, aff, liste };
+  }
   function Revelation(zone, classement, opts) {
     opts = opts || {};
     let etat = { idx: -1 };
     const couleurDe = (j) => COULEURS[((j || {}).couleur || 0) % COULEURS.length];
-    function totaux(res, joueurs) {
-      const vus = res.vus || {}, ok = !!res.cibleVue, avant = {}, aff = {}, liste = {};
-      for (const j of valeurs(joueurs)) {
-        const g = (((res.details || {})[j.id] || {}).pts) || 0;
-        avant[j.id] = (j.total || 0) - g; aff[j.id] = avant[j.id] + (ok && vus[j.id] ? g : 0);
-        liste[j.id] = Object.assign({}, j, { total: aff[j.id] });
-      }
-      return { avant, aff, liste };
-    }
     const avecTotal = (joueurs, tot) => Object.fromEntries(valeurs(joueurs).map((j) => [j.id, Object.assign({}, j, { total: tot[j.id] })]));
     return {
       async maj(idx, res, joueurs, carteJ) {
@@ -463,7 +464,9 @@ window.GEO = (function () {
     };
   }
   /* le temps d'une manche. « debut » peut etre dans le futur (pancarte affichee) : le temps ne bouge pas encore */
-  const temps = (etat, maintenant) => { const total = Math.max(1, (etat.fin || 0) - (etat.debut || 0)), r = Math.max(0, Math.min(total, (etat.fin || 0) - maintenant)); return { reste: Math.ceil(r / 1000), part: r / total, attend: Math.max(0, (etat.debut || 0) - maintenant) }; };
+  /* l'heure du jeu : arretee pendant une pause, et pendant le « 3, 2, 1 » qui suit (voir pause.js) */
+  const heure = (etat, maintenant) => etat.pause || Math.max(maintenant, etat.repart || 0);
+  const temps = (etat, maintenant) => { maintenant = heure(etat, maintenant); const total = Math.max(1, (etat.fin || 0) - (etat.debut || 0)), r = Math.max(0, Math.min(total, (etat.fin || 0) - maintenant)); return { reste: Math.ceil(r / 1000), part: r / total, attend: Math.max(0, (etat.debut || 0) - maintenant) }; };
 
   /* ---------- sons (synthetises, aucun fichier) ---------- */
   const Son = (function () {
@@ -501,14 +504,14 @@ window.GEO = (function () {
     const AMBIANCES = [
       { id: "tension", nom: "Tension" }, { id: "lofi", nom: "Lo-fi" }, { id: "arcade", nom: "Arcade" },
       { id: "mystere", nom: "Mystère" }, { id: "aleatoire", nom: "Aléatoire" }, { id: "aucune", nom: "Aucune" }];
-    let ctx = null, sortie = null, echo = null, bruit = null, minuteur = null, style = null, prochain = 0, pas = 0, intense = false, drone = [];
+    let ctx = null, sortie = null, echo = null, bruit = null, sourdine = null, etouffee = false, minuteur = null, style = null, prochain = 0, pas = 0, intense = false, drone = [];
     let choix = "tension", vol = 0.6;
     try { choix = localStorage.getItem("geo_musique") || "tension"; vol = +(localStorage.getItem("geo_volume") ?? 0.6); } catch {}
     const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
     function init() {
       if (ctx) { if (ctx.state === "suspended") ctx.resume(); return ctx; }
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
-      ctx = new C(); sortie = ctx.createGain(); sortie.gain.value = 0; sortie.connect(ctx.destination);
+      ctx = new C(); sortie = ctx.createGain(); sortie.gain.value = 0; sourdine = ctx.createBiquadFilter(); sourdine.type = "lowpass"; sourdine.frequency.value = etouffee ? 420 : 20000; sortie.connect(sourdine).connect(ctx.destination);
       echo = ctx.createDelay(1); const fb = ctx.createGain(), we = ctx.createGain(); fb.gain.value = 0.32; we.gain.value = 0.28;
       echo.connect(fb).connect(echo); echo.connect(we).connect(sortie);
       bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -597,6 +600,7 @@ window.GEO = (function () {
       revelation() { jouer("revelation"); },
       arreter() { jouer(null); },
       intensite(b) { intense = !!b; },
+      etouffer(b) { etouffee = !!b; if (sourdine) sourdine.frequency.setTargetAtTime(b ? 420 : 20000, ctx.currentTime, b ? 0.12 : 0.25); },      // pendant la pause : on l'entend de loin, comme derriere une porte
       nom: (c) => (AMBIANCES.find((a) => a.id === c) || { nom: c }).nom
     };
   })();
@@ -761,7 +765,7 @@ window.GEO = (function () {
 
   /* une page gardee en memoire (telephone, TV restee ouverte) sur une ancienne version se met a jour toute seule.
      A chaque publication : meme numero ici, dans version.json et dans les ?v= des pages. peut() : est-ce le bon moment ? */
-  const VERSION = "20261228c";
+  const VERSION = "20261228d";
   async function aJour(peut) {
     try {
       const { v } = await lireJSON("version.json"); if (!v || v === VERSION || (peut && !peut()) || sessionStorage.getItem("geo_maj") === v) return true;
@@ -769,7 +773,7 @@ window.GEO = (function () {
     } catch { return true; }
   }
   const suivreVersion = (peut) => { aJour(peut); document.addEventListener("visibilitychange", () => { if (!document.hidden) aJour(peut); }); };
-  return { PRENOMS, CHOIX_COULEURS, NOMS_COULEURS, suivreVersion, temps, essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { PRENOMS, CHOIX_COULEURS, NOMS_COULEURS, suivreVersion, temps, heure, totaux, essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
 
 /* ---------- boutons : un reflet unique suit le doigt ou la souris, petit rebond au toucher ---------- */

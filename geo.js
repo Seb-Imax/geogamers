@@ -411,7 +411,7 @@ window.Geo = function (hote, opts) {
     dire, taire, tient, couper, enTrainDeParler: () => !!bulle, position: () => [px, py],
     detruire() { detruit = true; taire(); hC.remove(); if (sil) sil.remove(); }
   };
-  if (!opts.manuel) { let av = performance.now(); const b = (n) => { if (detruit) return; if (opts.dedans && !hC.isConnected) { detruit = true; return; } if (hC.getClientRects().length) maj((n - av) / 1000); av = n; requestAnimationFrame(b); }; requestAnimationFrame(b); }
+  if (!opts.manuel) { let av = performance.now(); const b = (n) => { if (detruit) return; if (opts.dedans && !hC.isConnected) { detruit = true; return; } if (!window.GEO_FIGE && hC.getClientRects().length) maj((n - av) / 1000); av = n; requestAnimationFrame(b); }; requestAnimationFrame(b); }
   return api;
 };
 })();

@@ -254,7 +254,7 @@ window.GeoTele = function () {
   const nouvellePartie = () => { memoire = { dites: [], avant: [...new Set(memoire.dites.concat(memoire.avant))].slice(0, 400) }; retenir(); };
   const melanger = (l) => { l = l.slice(); for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } return l; };
   const reste = (cle) => (PHRASES[cle] || []).filter((x) => !memoire.dites.includes(x));      // ce qu'il n'a pas encore dit
-  const libre = () => !attente && !g.enTrainDeParler() && !(salon && salon.enTrainDeParler()) && performance.now() - finBulle >= LIMITES.silence;
+  const libre = () => !attente && !enPause && !g.enTrainDeParler() && !(salon && salon.enTrainDeParler()) && performance.now() - finBulle >= LIMITES.silence;
   /* a-t-il envie de parler ? Il etale ses phrases : plus il reste de manches, moins il en depense a chaque fois */
   const envie = (cle) => { const n = reste(cle).length; if (!n || !libre()) return false; const b = CHANCES[cle], c = b == null ? 1 : b <= 0 ? b : Math.min(b, Math.max(b * .35, n / (manches * (FREQUENTS[cle] || 1)))), ok = Math.random() < c + (silence[cle] || 0); silence[cle] = ok ? 0 : (silence[cle] || 0) + Math.max(0, c) * .4; return ok; };
   /* remplit les {mots} ; rend [] si une partie obligatoire n'a pas de sens maintenant */
@@ -270,7 +270,7 @@ window.GeoTele = function () {
   const liste = (l) => l.length > 1 ? l.slice(0, -1).join(", ") + " et " + l[l.length - 1] : l[0] || null;
   /* seul au bout du classement ? (sens : 1 le premier, -1 le dernier) ; null en cas d'egalite */
   const bout = (l, f, sens) => { const t = l.map((j) => [f(j) || 0, j]).sort((a, b) => sens * (b[0] - a[0])); return t.length > 1 && t[0][0] !== t[1][0] ? t[0][1] : null; };
-  const quandLibre = (f, limite) => { if (libre()) return f(); if (limite == null || limite > 0) plusTard(250, () => quandLibre(f, limite == null ? null : limite - 250)); };      // attend la fin de son silence (au plus « limite » ms)
+  const quandLibre = (f, limite) => { if (libre()) return f(); if (enPause) return plusTard(250, () => quandLibre(f, limite)); if (limite == null || limite > 0) plusTard(250, () => quandLibre(f, limite == null ? null : limite - 250)); };      // attend la fin de son silence (au plus « limite » ms)
 
   /* ---------- sa place dans chaque scene : { x, y, t (taille), cote, max, haut } ou null s'il n'y a pas de place ---------- */
   const PLACES = {
@@ -328,7 +328,7 @@ window.GeoTele = function () {
 
   const calme = () => { if (!g.presse() && !g.enTrainDeParler() && !attente) g.humeur("neutre").regarder(); };
   const peut = (cle) => temps[0] > 13 && libre() && bulles < LIMITES.bulles && (cle !== "erreur" || moqueries < LIMITES.moqueries);
-  let aDire = null, dit10 = false, dit0 = false, mi = null, attente = false, moqueries = 0, bulles = 0, vus = new Set(), cible = false, jugee = false;
+  let aDire = null, dit10 = false, dit0 = false, mi = null, attente = false, enPause = false, moqueries = 0, bulles = 0, vus = new Set(), cible = false, jugee = false;
   const debuter = () => { mi = null; moqueries = bulles = seul = 0; dernierDit = false; };
   let salonCode = null, presents = new Set(), complet = false, veilleSalon = 0;
   let seul = 0, dernierDit = false, retour = false, excuses = false;                          // seul : depuis quand un seul joueur n'a pas fini ; retour : partie reprise ; excuses : il parle juste avant la bonne reponse
@@ -365,7 +365,7 @@ window.GeoTele = function () {
     rallonge() { if (scene === "manche" && pose && envie("rallonge")) plusTard(350, () => parler("rallonge")); },
     /* un joueur vient de faire un essai (deja visible sur sa tuile) : il jette un oeil, content si c'est bon, moqueur de temps en temps si c'est faux */
     essai(tuile, quoi, nom, sait) {                  // quoi : erreur, rate, premierCoup, deuxiemeEssai, dernierEssai, bon, bonusTrouve, bonusRate, aide ; sait : { cherchent, jouent, essai, tous, facile }, pour ne rien dire a cote
-      if (scene !== "manche" || !pose || g.presse()) return; const r = rect(tuile); if (!r) return; const mal = quoi === "erreur" || quoi === "rate" || quoi === "bonusRate", voir = () => g.regarder(r.left + r.width / 2, r.top + r.height / 2);
+      if (enPause || scene !== "manche" || !pose || g.presse()) return; const r = rect(tuile); if (!r) return; const mal = quoi === "erreur" || quoi === "rate" || quoi === "bonusRate", voir = () => g.regarder(r.left + r.width / 2, r.top + r.height / 2);
       if (attente) return; voir(); if (!mal && quoi !== "aide") g.humeur("joie").sauter(.5);
       const mots = Object.assign({ nom }, sait), bon = quoi === "bon" || quoi === "premierCoup" || quoi === "deuxiemeEssai" || quoi === "dernierEssai", moment = nom && (bon && mots.tous ? ["tousTrouve", quoi] : [quoi]).find((c) => possible(c, mots) && peut(c) && (c !== "erreur" || nom !== dernierNom || Math.random() < .5) && envie(c));      // le dernier a trouver : il felicite toute la bande
       if (moment) {
@@ -408,6 +408,8 @@ window.GeoTele = function () {
     },
     /* le maitre reprend une partie arretee : il le dira des qu'il sera en place */
     reprise() { retour = true; },
+    /* menu pause : il se tait ; au retour, il a peut-etre un mot a dire (voir reprise) */
+    pause(oui) { if (enPause === oui) return; enPause = oui; if (!oui && retour && scene !== "annonce") plusTard(900, revenir); },
     /* podium : la partie est finie, il reprend sa couleur principale */
     podium(joueurs) {
       if (!entrer("podium", 0)) return; partir(() => { g.humeur("etonne").regarder(); api.niveau(1); placer(true); });

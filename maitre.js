@@ -27,6 +27,17 @@
   const geoTele = GeoTele();
   const mur = Mur($("#mur"), (tuile, quoi, nom, sait) => geoTele.essai(tuile, quoi, nom, sait));
   const revelation = GEO.Revelation($("#r-carte"), clRes, { son: true });
+  /* ---------- menu pause : par le bouton, ou par la touche P ---------- */
+  const pause = Pause.Ecran({ reprendre: () => basculerPause(), surMode: (m) => { geoTele.pause(!!m); GEO.Musique.etouffer(m === "pause"); } });
+  let pauseEnCours = false;
+  async function basculerPause() {
+    const etat = partie.etat; if (!etat || pauseEnCours || (etat.phase !== "manche" && etat.phase !== "revele")) return; pauseEnCours = true;
+    if (etat.pause && FB.maintenant() - etat.pause > 120000) geoTele.reprise();      // vraie pause (2 minutes) : Géo salue le retour
+    try { await FB.fusion(racine() + "/etat", etat.pause ? Pause.depart(etat) : Pause.arret(etat)); GEO.Son.jouer("pop"); } catch { toast("Connexion impossible, réessaie"); }
+    pauseEnCours = false;
+  }
+  document.querySelectorAll(".va-pause").forEach((b) => b.addEventListener("click", basculerPause));
+  addEventListener("keydown", (e) => { if ((e.key === "p" || e.key === "P") && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement || {}).tagName || "")) basculerPause(); });
 
   /* ---------- mur des joueurs (pour la tele) : ce que chacun regarde dans la vue 360, ses essais restants,
      son etape — mais jamais ce qu'il ecrit ni sa carte, pour que personne ne puisse copier ---------- */
@@ -218,6 +229,7 @@
   /* ---------- rendu ---------- */
   function rendre() {
     const etat = partie.etat || { phase: "lobby" }, joueurs = partie.joueurs || {};
+    pause.maj(partie);
     hud.rendre(joueurs);
     cube.cacher(etat.phase !== "manche"); if (etat.phase !== "lobby") { geoTele.quitterSalon(); geoTele.avance(etat.idx || 0, ((partie.config || {}).ordre || []).length); }
     if (etat.phase === "lobby") {
@@ -294,7 +306,8 @@
   let finTous = 0;
   setInterval(() => {
     const etat = partie.etat; if (!etat || etat.phase !== "manche") return;
-    const maintenant = FB.maintenant();
+    if (etat.pause) return void cube.valeur(GEO.temps(etat, 0).reste);
+    const maintenant = GEO.heure(etat, FB.maintenant());
     const { reste, part } = GEO.temps(etat, maintenant); cube.valeur(reste);
     GEO.Musique.intensite(reste <= 10); geoTele.tic(reste, part, !Object.values((partie.essais || {})[cle(etat.idx)] || {}).some((e) => e && e.ok), valeurs(partie.joueurs).filter((j) => { const r = ((partie.reponses || {})[cle(etat.idx)] || {})[j.id]; return !(r && r.fini !== false); }).map((j) => j.nom), valeurs(partie.joueurs).length);
     if (reste !== dernierTic) { dernierTic = reste; if (reste > 0 && reste <= 10) GEO.Son.jouer(reste <= 3 ? "tac" : "tic"); }
@@ -334,7 +347,7 @@
     const etat = partie.etat || {}, idx = etat.idx, res = (partie.resultats || {})[cle(idx)] || {};
     $("#btn-tout").disabled = true;
     const restants = valeurs(partie.joueurs).filter((j) => !(res.vus || {})[j.id]);
-    for (const j of restants) { if ((partie.etat || {}).idx !== idx) break; await reveler1(idx, j.id); await new Promise((r) => setTimeout(r, 1400)); }
+    for (const j of restants) { while ((partie.etat || {}).pause) await new Promise((r) => setTimeout(r, 200)); if ((partie.etat || {}).idx !== idx) break; await reveler1(idx, j.id); await new Promise((r) => setTimeout(r, 1400)); }
     if ((partie.etat || {}).idx === idx && !res.cibleVue) { await new Promise((r) => setTimeout(r, 600)); await revelerCible(idx); }   // la bonne reponse en dernier
     $("#btn-tout").disabled = false;
   });

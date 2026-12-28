@@ -1,7 +1,7 @@
 /* ===== GeoGamers : Soft UI liquide sombre =====
    Un bloc mat graphite, sculpte : ce qui est en relief se touche, ce qui est en creux se remplit.
    Au repos tout est sombre ; ce qui devient actif se remplit d'un liquide bleu -> turquoise.
-   Aucun flou d'arriere-plan (backdrop-filter) : ombres, degrades, transform et opacity seulement (fluide sur Android).
+   Aucun flou d'arriere-plan (backdrop-filter) ; le seul flou est celui du menu pause, quand plus rien ne bouge : ombres, degrades, transform et opacity seulement (fluide sur Android).
 
    1. variables          5. page et cartes       9. feuille de reponse     13. annonce et niveaux
    2. fond               6. vue 360 et HUD      10. resultat et podium     14. grand ecran (tele)
@@ -631,3 +631,32 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 .iv-compte{font-size:min(60vh,50vw);font-weight:800;line-height:1}
 @media (max-height:560px){.iv-coin{font-size:10px}.iv-defile{font-size:44px}.iv-label{margin-top:8vh}}
 @media (prefers-reduced-motion:reduce){.iv *{animation-duration:.01s!important}}
+
+/* ---------- 17. menu pause : l'image figee passe au flou gaussien. Le flou est pose sur chaque element plein ecran (« filter »), et pas sur un voile
+   (« backdrop-filter » laisse passer des bords nets sur les ecrans a forte densite). La montee du flou est animee par pause.js. ---------- */
+.fige :is(#v-jeu > *,#v-resultat,#feuille,.annonce,.cadre-cube,.geo:not(.dedans),.geo-sillage,.geo-bulle){filter:blur(24px)}
+.fige .scene{transform:scale(1.07)}
+.fige *{animation-play-state:paused!important}
+.fige .pause-ecran,.fige .pause-ecran *{animation-play-state:running!important}
+.pause-ecran{position:fixed;inset:0;z-index:150;display:grid;place-items:center;padding:20px;overflow-y:auto;opacity:0;transition:opacity .35s var(--coule)}
+.pause-ecran.is-open{opacity:1}
+.p-voile{position:fixed;inset:0;z-index:149;pointer-events:none;background:rgba(13,16,20,.52);opacity:0;transition:opacity .35s var(--coule)}
+.p-voile.is-open{opacity:1}
+.p-boite{width:min(680px,100%);display:grid;gap:clamp(12px,2.6vh,26px);text-align:center}
+.p-titre{font-size:clamp(52px,12vh,132px);font-weight:800;line-height:1;letter-spacing:-.04em}
+.p-sous,.p-attente{font-size:clamp(16px,2.6vh,26px);font-weight:500;color:#c9d0d7;font-variant-numeric:tabular-nums}
+.p-boite .btn.primaire{min-height:60px;font-size:19px}
+.p-boite .btn.primaire:focus{outline:none}.p-boite .btn.primaire:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.pause-ecran .p-scores{font-size:clamp(17px,2.6vh,24px);text-align:left}
+.pause-ecran .p-scores .cl-liste{row-gap:clamp(7px,1.2vh,12px)}
+.pause-ecran .p-scores .ligne{line-height:clamp(30px,4.4vh,44px);padding:clamp(6px,1.1vh,11px) 24px clamp(6px,1.1vh,11px) 12px;gap:16px;border-radius:28px;background:var(--surf);box-shadow:var(--flottant);grid-template-columns:auto minmax(116px,1fr) minmax(40px,25%) 2.6em}
+.pause-ecran .p-scores .av{width:clamp(28px,4.4vh,44px);height:clamp(28px,4.4vh,44px);font-size:clamp(13px,2vh,19px)}
+.pause-ecran .p-scores .bar{height:13px}
+.p-compte{display:none;font-size:min(46vh,46vw);font-weight:800;line-height:1;letter-spacing:-.05em}
+.p-compte b{display:block;animation:p-chiffre 1s var(--coule) both}
+@keyframes p-chiffre{0%{opacity:0;transform:scale(1.5)}22%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:scale(.86)}}
+.pause-ecran.compte .p-boite{display:none}.pause-ecran.compte .p-compte{display:block}
+.r-image{position:relative}
+.btn.rond{width:46px;height:46px;min-height:0;padding:0;border-radius:50%}
+.btn.rond .ico{width:21px;height:21px}
+.r-image .btn.rond{position:absolute;right:14px;top:14px;z-index:2;background:rgba(28,32,38,.93);box-shadow:var(--flottant)}
