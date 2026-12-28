@@ -15,7 +15,12 @@ window.GeoTele = function () {
     niveau3: ["Points triplés. Ceux qui sont nuls vont le rester, mais trois fois plus."],
     derniereManche: ["Dernière manche{points} ! {nom}, c'est maintenant ou jamais."],        // {nom} = le dernier du classement
     miPartie: ["Mi-temps ! Pour certains, il est encore temps de sauver l'honneur."],         // au milieu de la partie, sur la pancarte
-    reprise: ["De retour ! Voyons voir si la pause vous a rendus plus intelligents.", "Vous revoilà. Bon, j'en étais où ? Ah oui, vous êtes nuls."],      // le maitre reprend une partie arretee
+    reprise: [                                   // le maitre reprend une partie arretee
+      "De retour ! Voyons voir si la pause vous a rendus plus intelligents.",
+      "Vous revoilà. Bon, j'en étais où ? Ah oui, vous êtes nuls.",
+      "On reprend ! J'ai même eu le temps de recharger ma batterie. | Je vous laisse deviner où est mon port de recharge. | Indice : ce n'est pas très loin de la prostate.",
+      "La pause est finie. Vos mauvaises réponses m'avaient manqué."
+    ],
     minuit: ["Bonne année ! Profitez-en, dans quelques secondes vous redevenez mauvais."],    // le 1er janvier a minuit, une seule fois
     arrivee: [                                       // un joueur arrive dans le salon
       "{nom} est là. Le niveau vient de baisser d'un coup.",
@@ -31,13 +36,20 @@ window.GeoTele = function () {
       "{nom} qui trouve direct. Mais t'as combien d'heures de jeu, sérieusement ?",
       "Quelqu'un surveille l'écran de {nom} ? C'était un peu trop rapide.",
       "{?cherchent}{nom} a trouvé du premier coup. Pas de pression, les autres.",
-      "Du premier coup, {nom}. Va falloir arrêter de frimer maintenant."
+      "Du premier coup, {nom}. Va falloir arrêter de frimer maintenant.",
+      "{nom} a déjà trouvé. Même moi, j'avais pas fini de regarder l'image.",
+      "Un seul essai pour {nom}. Qui lui a donné les réponses ?",
+      "{nom} a trouvé avant que j'aie le temps de me moquer. C'est vexant."
     ],
     deuxiemeEssai: ["{nom} a trouvé. Comme quoi, tout arrive."],                              // il trouve au deuxieme essai
     dernierEssai: [                                  // il trouve au troisieme essai
       "{nom}, c'est pas trop tôt.",
       "{nom}, c'était moins une !",
-      "C'était vraiment ta dernière chance, {nom}."
+      "C'était vraiment ta dernière chance, {nom}.",
+      "Troisième essai, {nom}. J'allais appeler les secours.",
+      "Ouf, {nom} ! J'avais déjà préparé ma blague sur ton échec.",
+      "{nom} trouve au dernier moment. On va dire que c'était calculé.",
+      "{nom} a trouvé. Lentement, mais il a trouvé."
     ],
     rate: [                                          // il a rate ses trois essais
       "{nom}, trois essais, trois ratés… T'as maintenant le temps d'aller nous chercher à boire, non ?",
@@ -47,7 +59,10 @@ window.GeoTele = function () {
       "Trois essais, {nom}. Trois. Même au hasard, on fait mieux.",
       "La prochaine fois, {nom}, on te mettra un jeu pour enfants.",
       "Trois sur trois à côté. À ce stade, c'est presque un talent.",
-      "{nom}, retire la main de ton slip, t'as besoin de tes deux mains !"
+      "{nom}, retire la main de ton slip, t'as besoin de tes deux mains !",
+      "{nom} a grillé ses trois essais. Il peut poser son téléphone, et sa fierté.",
+      "{nom}, c'est terminé. Tu peux regarder, mais touche à rien.",
+      "Et {nom} est éliminé. On l'applaudit quand même, pour l'effort."
     ],
     miTemps: [                                       // moitie du temps, et personne n'a trouve
       "Vous jouez ou vous faites la sieste ?",
@@ -58,21 +73,36 @@ window.GeoTele = function () {
       "{nom} demande de l'aide. On juge pas… enfin si.",
       "{nom} a besoin des 6 propositions. C'est mignon.",
       "Oh, {nom} a besoin d'un QCM pour s'en sortir ?",
-      "{nom} prend le joker de la honte."
+      "{nom} prend le joker de la honte.",
+      "{nom} appelle un ami. L'ami, c'est moi.",
+      "Voilà tes six propositions, {nom}. Tu veux que je te les lise aussi ?",
+      "{nom} triche… Ah non, c'est autorisé. Tant pis pour sa dignité."
     ],
-    bonusTrouve: ["{nom} a même le nom exact. Je soupçonne un sérieux manque de vie sociale.", "{nom} connaît même le nom de la map. Faut sortir un peu, des fois."],      // il trouve le nom de la carte tout seul, sans les propositions
+    bonusTrouve: [                                   // il trouve le nom de la carte tout seul, sans les propositions
+      "{nom} a même le nom exact. Je soupçonne un sérieux manque de vie sociale.",
+      "{nom} connaît même le nom de la map. Faut sortir un peu, des fois.",
+      "Le nom exact, {nom} ! Ça te servira jamais dans la vie, mais bravo.",
+      "{nom} a même la map. Les autres, prenez des notes."
+    ],
     bonusRate: ["Le nom de la map, {nom}… Presque. Enfin non, même pas."],                    // il rate le nom de la carte
     tousTrouve: ["{?facile}Bravo les génies, vous avez réussi le niveau facile."],            // tous les joueurs ont trouve le jeu ; {?facile} : seulement au niveau 1
     dernierSeul: [                                   // tous les autres ont fini depuis quelques secondes
       "{nom} fait durer le suspense… ou alors il a juste aucune idée.",
       "Tout le monde a fini, sauf {nom}. Qui est surpris ?",
-      "{nom}, on attend plus que toi. Prends ton temps… Non, je rigole, dépêche-toi !"
+      "{nom}, on attend plus que toi. Prends ton temps… Non, je rigole, dépêche-toi !",
+      "Tout le monde regarde {nom}. Mais aucun stress, hein.",
+      "Chut… {nom} réfléchit. C'est rare, profitez.",
+      "Si {nom} s'est endormi, quelqu'un peut le réveiller ?"
     ],
     rallonge: [                                      // le maitre ajoute 15 s
       "15 secondes de plus. Dites pas merci, surtout !",
       "Allez, 15 secondes de rab. Soyez reconnaissants.",
       "Je vous offre 15 secondes, vu la détresse de certains.",
-      "15 secondes en plus. C'est pas le temps qui vous manque, c'est le talent."
+      "15 secondes en plus. C'est pas le temps qui vous manque, c'est le talent.",
+      "15 secondes de plus pour vous tromper plus lentement.",
+      "Encore 15 secondes ? Le maître du jeu est trop gentil avec vous.",
+      "Cadeau : 15 secondes. C'est Noël, avec une semaine de retard.",
+      "On rallonge de 15 secondes. À ce niveau-là, c'est de la charité."
     ],
     erreur: [                                        // un joueur se trompe
       "{nom} s'est trompé… Moquez-vous de lui !",
@@ -80,7 +110,11 @@ window.GeoTele = function () {
       "C'est vraiment la honte, {nom}.",
       "J'aimerais vraiment pas être à ta place, {nom}.",
       "{nom}, même ma grand-mère n'aurait pas osé mettre ça.",
-      "{?essai}{nom}, enlève le doigt de ton nez et concentre-toi !"                             // {?essai} : seulement s'il lui reste un essai
+      "{?essai}{nom}, enlève le doigt de ton nez et concentre-toi !",                             // {?essai} : seulement s'il lui reste un essai
+      "Non, {nom}. Juste… non.",
+      "{nom} a répondu avec beaucoup d'assurance. Et c'est faux.",
+      "Raté, {nom}. Mais j'ai bien rigolé, merci.",
+      "{nom} vient d'inventer une nouvelle façon de se tromper."
     ],
     dixSecondes: [                                   // {nom} = un joueur qui n'a pas encore fini
       "10 secondes ! Mettez n'importe quoi, ça changera pas grand-chose.",
@@ -90,7 +124,10 @@ window.GeoTele = function () {
       "Dernière ligne droite ! Enfin, pour ceux qui savent où ils vont.",
       "Tic, tac, tic, tac… Ça sent le zéro pointé.",
       "10 secondes… Je dis ça, je dis rien.",
-      "On se dépêche, j'ai pas toute la nuit !"
+      "On se dépêche, j'ai pas toute la nuit !",
+      "10 secondes, {nom} ! Même ma batterie réfléchit plus vite que toi.",
+      "10 secondes ! {nom} transpire, ça se voit d'ici.",
+      "Dans 10 secondes, je me moque. Préparez-vous."
     ],
     tempsEcoule: [                                   // le chrono arrive a zero
       "C'est finiiiii !",
@@ -101,7 +138,10 @@ window.GeoTele = function () {
       "Stop ! On pose les mains.",
       "À ce rythme-là, on sera arrivés en 2028 avant la fin du jeu.",
       "Stop ! On lâche les téléphones !",
-      "Trop tard. C'est bête, hein ?"
+      "Trop tard. C'est bête, hein ?",
+      "Temps écoulé ! Respirez, le pire est passé… ou pas.",
+      "Driiing ! La récré est finie.",
+      "C'est terminé. J'ai vu des escargots plus rapides."
     ],
     avantReponse: ["Moment de vérité. Préparez vos meilleures excuses.", "Roulement de tambour…", "Accrochez-vous, y'en a qui vont pleurer."],      // la page des resultats s'ouvre, la bonne reponse est encore cachee
     bonneReponse: [                                  // la bonne reponse apparait sur la carte
@@ -111,7 +151,10 @@ window.GeoTele = function () {
       "C'était évident, pourtant !",
       "C'était là. Juste là. Sous votre nez.",
       "Et maintenant, tout le monde va dire « je le savais ».",
-      "Regardez bien, ça vous servira… ou pas."
+      "Regardez bien, ça vous servira… ou pas.",
+      "Surprise ! Enfin, surtout pour vous.",
+      "Eh oui, c'était là. Gardez vos excuses pour plus tard.",
+      "Maintenant que vous le savez, ça a l'air facile, hein ?"
     ],
     personne: [                                      // personne ne marque de points
       "Alors là, je suis déçu.",
@@ -124,7 +167,9 @@ window.GeoTele = function () {
       "À ce niveau-là, {nom}, c'est plus du talent, c'est un problème.",
       "{nom}, au millimètre près. Tu dors sur cette map ou quoi ?",
       "Pile dessus, {nom}. C'est presque suspect.",
-      "En plein dans le mille, {nom}. C'est presque énervant."
+      "En plein dans le mille, {nom}. C'est presque énervant.",
+      "Dans le mille, {nom}. Je dis bravo parce que je suis obligé.",
+      "{nom} connaît cette map mieux que sa poche."
     ],
     loin: [                                          // son point est tres loin
       "Même avec un GPS, {nom} se serait perdu.",
@@ -132,7 +177,12 @@ window.GeoTele = function () {
       "{nom}, t'étais tellement loin que t'as changé de jeu, là.",
       "{nom} a cliqué les yeux fermés, c'est pas possible autrement.",
       "{nom} était plus près du frigo que de la bonne réponse.",
-      "{nom} a visé la map d'à côté."
+      "{nom} a visé la map d'à côté.",
+      "{nom} a visé… bah on sait pas trop quoi, en fait.",
+      "{nom}, à cette distance, il faut prendre l'avion.",
+      "Si on cherchait l'endroit le plus loin, {nom} aurait gagné.",
+      "{nom}, la prochaine fois, tourne la carte dans le bon sens.",
+      "Quelqu'un peut aller chercher {nom} ? Il est vraiment loin, là."
     ],
     passeDevant: [                                   // il prend la premiere place ; {ancien} = celui qui vient de la perdre, {rang} = ou il est tombe
       "{nom} passe devant. Même moi j'y croyais pas.",
@@ -154,7 +204,11 @@ window.GeoTele = function () {
       "{nom} est encore en tête. Vous comptez réagir un jour ?",
       "Toujours {nom} devant. Vous l'avez laissé gagner exprès ou quoi ?",
       "{nom} campe à la première place. Personne ne veut le déloger ?",
-      "Encore {nom} en tête. Les autres, vous faites de la figuration ?"
+      "Encore {nom} en tête. Les autres, vous faites de la figuration ?",
+      "{nom} est toujours devant. Ça commence à devenir ennuyeux.",
+      "{nom} reste premier. Quelqu'un peut lui couper le wifi ?",
+      "{nom} garde la tête… et bientôt, elle passera plus la porte.",
+      "Toujours {nom}. Les autres, mettez-vous à deux, ça ira peut-être mieux."
     ],
     dernier: [                                       // deja dernier avant la manche
       "{nom} est toujours dernier. Au moins, il est régulier.",
@@ -163,7 +217,14 @@ window.GeoTele = function () {
       "On pourrait presque changer le nom de la dernière place en « place de {nom} ».",
       "{nom} garde sa dernière place. Faut dire que personne n'en veut."
     ],
-    nouveauDernier: ["Bienvenue tout en bas, {nom}. La vue est sympa ?", "{nom} est le nouveau dernier. Installe-toi, t'es là pour un moment."],      // il vient de tomber a la derniere place
+    nouveauDernier: [                                   // il vient de tomber a la derniere place
+      "Bienvenue tout en bas, {nom}. La vue est sympa ?",
+      "{nom} est le nouveau dernier. Installe-toi, t'es là pour un moment.",
+      "Et {nom} touche le fond. Il paraît qu'après, on peut que remonter.",
+      "{nom} découvre la dernière place. Fais comme chez toi.",
+      "Chute libre pour {nom}. C'était beau à voir.",
+      "{nom} passe dernier. C'est lui qui fait le service, maintenant."
+    ],
     quitteDernier: ["Oh ! {nom} remonte ! Ne t'enflamme pas trop vite non plus.", "{nom} n'est plus dernier ! Sortez le champagne !"],      // il etait dernier, il ne l'est plus
     vainqueur: ["{nom} remporte la partie.", "{nom} gagne la partie. Les autres, vous pouvez aller faire la vaisselle."],
     raclee: ["{nom} vous a mis une raclée. Fallait que quelqu'un le dise."],                  // victoire avec beaucoup d'avance
