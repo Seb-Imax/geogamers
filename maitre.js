@@ -90,9 +90,9 @@
           T.sait = { cherchent: autres.some((k) => !eD(k).ok && !eD(k).perdu && !rD(k)) || null, jouent: autres.some((k) => !eD(k).perdu && !(rD(k) && rD(k).fini !== false)) || null, essai: !c.perdu || null, facile: couleurGeo === "bleu" || null, tous: autres.length > 0 && !!e.ok && autres.every((k) => eD(k).ok) };
           if (p) {
             if ((e.n || 0) > p.n && !e.ok) flash(T, "mal", "faux", e.perdu || e.n >= 3 ? "rate" : "erreur");
-            else if (e.ok && !p.ok) flash(T, "bon", "bon", (e.n || 0) <= 1 ? "premierCoup" : e.n >= 3 ? "dernierEssai" : "bon");
+            else if (e.ok && !p.ok) flash(T, "bon", "bon", (e.n || 0) <= 1 ? "premierCoup" : e.n >= 3 ? "dernierEssai" : "deuxiemeEssai");
             else if (c.ok && !p.cok) flash(T, "bon", "bon", c.aide ? "bon" : "bonusTrouve");
-            else if ((c.n || 0) > p.cn && !c.ok) flash(T, "mal", "faux", "erreur");
+            else if ((c.n || 0) > p.cn && !c.ok) flash(T, "mal", "faux", c.perdu ? "bonusRate" : "erreur");
             else if (c.aide && !p.aide) surEssai(T.el, "aide", T.nom, T.sait);
           }
           T.prec = { n: e.n || 0, ok: !!e.ok, cok: !!c.ok, cn: c.n || 0, aide: !!c.aide };
@@ -219,9 +219,9 @@
   function rendre() {
     const etat = partie.etat || { phase: "lobby" }, joueurs = partie.joueurs || {};
     hud.rendre(joueurs);
-    cube.cacher(etat.phase !== "manche");
+    cube.cacher(etat.phase !== "manche"); if (etat.phase !== "lobby") { geoTele.quitterSalon(); geoTele.avance(etat.idx || 0, ((partie.config || {}).ordre || []).length); }
     if (etat.phase === "lobby") {
-      montrer("lobby"); geoTele.cacher(); if (!lobbyPret) construireReglages();
+      montrer("lobby"); geoTele.cacher(); geoTele.salon(code, joueurs); if (!lobbyPret) construireReglages();
       if (!apercu) GEO.Musique.arreter();
       $("#l-code").textContent = code; $("#l-lien").textContent = lienJoueurs();
       const l = $("#l-joueurs"); l.textContent = ""; const arr = valeurs(joueurs); $("#l-nb").textContent = arr.length;

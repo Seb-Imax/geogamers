@@ -354,8 +354,10 @@ window.Geo = function (hote, opts) {
   }
 
   /* ---------- la bulle ---------- */
+  const support = opts.dedans ? document.body : hote;      // loge dans un creux, sa bulle s'affiche a cote du creux
   function placerBulle() {
-    if (!bulle) return; const c = bulle.cote, e = T * .5 * mel(c === "haut" || c === "bas" ? 1.02 : 1.18, 1.52, mue()); if (c === "sous") bulle.el.style.setProperty("--r", (T * .74).toFixed(1) + "px");
+    if (!bulle) return; if (opts.dedans) { const z = hote.getBoundingClientRect(); if (!z.width) return taire(); bulle.el.style.transform = "translate(" + (bulle.cote === "gauche" ? z.left - 2 : z.right + 2).toFixed(1) + "px," + (z.top + z.height / 2).toFixed(1) + "px)"; return; }
+    const c = bulle.cote, e = T * .5 * mel(c === "haut" || c === "bas" ? 1.02 : 1.18, 1.52, mue()); if (c === "sous") bulle.el.style.setProperty("--r", (T * .74).toFixed(1) + "px");
     bulle.el.style.transform = "translate(" + (px + (c === "droite" ? e : c === "gauche" ? -e : 0)).toFixed(1) + "px," + (py + (c === "haut" ? -e : c === "bas" || c === "sous" ? e : 0)).toFixed(1) + "px)";
   }
   function taire() { if (!bulle) return; const b = bulle; bulle = null; b.el.classList.add("sort"); setTimeout(() => b.el.remove(), 320); b.fin(); }
@@ -364,7 +366,7 @@ window.Geo = function (hote, opts) {
   /* la phrase tient-elle dans la place prevue ? */
   function tient(texte, o) {
     const el = document.createElement("div"), b = document.createElement("div"); el.className = "geo-bulle " + (o.cote || "droite"); el.style.visibility = "hidden"; b.style.fontSize = police(o); if (o.max) b.style.maxWidth = Math.round(o.max) + "px"; el.append(b);
-    espaces(texte).split(" ").forEach((m) => { const s = document.createElement("span"); s.textContent = m; b.append(s, " "); }); hote.append(el);
+    espaces(texte).split(" ").forEach((m) => { const s = document.createElement("span"); s.textContent = m; b.append(s, " "); }); support.append(el);
     const ok = !(o.max && [...b.children].some((s) => s.offsetLeft + s.offsetWidth > b.clientWidth)) && !(o.haut && b.offsetHeight > o.haut); el.remove(); return ok;
   }
   function dire(texte, o) {
@@ -372,7 +374,7 @@ window.Geo = function (hote, opts) {
     return new Promise((fin) => {
       const el = document.createElement("div"), b = document.createElement("div"); el.className = "geo-bulle " + (o.cote || "droite"); b.setAttribute("role", "status"); b.style.fontSize = police(o); el.append(b); if (o.max) b.style.maxWidth = Math.round(o.max) + "px";
       const mots = texte.split(" "); mots.forEach((m, i) => { const s = document.createElement("span"); s.textContent = m; s.style.animationDelay = 160 + i * 95 + "ms"; b.append(s, i < mots.length - 1 ? " " : ""); });
-      hote.append(el);
+      support.append(el);
       if ((o.max && [...b.children].some((s) => s.offsetLeft + s.offsetWidth > b.clientWidth)) || (o.haut && b.offsetHeight > o.haut)) { el.remove(); fin(false); return; }   // pas la place : il se tait plutot que de cacher le jeu
       const moi = bulle = { el, cote: o.cote || "droite", fin }; placerBulle();
       mots.forEach((m, i) => setTimeout(() => { if (bulle === moi) parle = 1; }, 160 + i * 95));
