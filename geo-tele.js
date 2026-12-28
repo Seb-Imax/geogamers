@@ -440,11 +440,12 @@ window.GeoTele = function () {
   }
   const accueillir = () => { if (complet && performance.now() - complet > 1500 && libre() && !document.querySelector(".iv")) { complet = false; saluer("tousLa"); } };
   /* minuit, le 1er janvier : des qu'il est la et qu'il a fini sa phrase, dans les 5 minutes, une seule fois */
-  let fetee = 0; try { fetee = +localStorage.getItem("geo_minuit") || 0; } catch { }
+  let fetee = 0; try { fetee = +localStorage.getItem("geo_minuit") || 0; } catch { } if (GEO.essaiMinuit) fetee = 0;
+  api.minuit = () => { fetee = GEO.annee(); memoire.dites.push(...PHRASES.minuit); retenir(); if (!GEO.essaiMinuit) try { localStorage.setItem("geo_minuit", fetee); } catch { } };      // aussi appele par le menu pause, quand c'est lui qui a fete minuit
   setInterval(() => {
-    const d = new Date(FB.maintenant()); if (d.getMonth() || d.getDate() !== 1 || d.getHours() || d.getMinutes() > 4 || fetee === d.getFullYear()) return;
+    const a = GEO.minuit(); if (a == null || a > 0 || a < -300000 || fetee === GEO.annee()) return;
     if (!visible || !scene || scene === "annonce" || (scene === "manche" && (!pose || (temps[0] > 0 && temps[0] < 18))) || bloque || g.presse() || !parler("minuit")) return;
-    fetee = d.getFullYear(); try { localStorage.setItem("geo_minuit", fetee); } catch { } if (pose) g.sauter(.8); else { g.humeur("fete").regarder(); plusTard(5200, () => g.humeur("joie")); }
+    api.minuit(); if (pose) g.sauter(.8); else { g.humeur("fete").regarder(); plusTard(5200, () => g.humeur("joie")); }
   }, 500);
   return api;
 };

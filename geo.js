@@ -65,7 +65,7 @@
     panique: { aG: 1.3, aD: 1.3, flam: .5, goutte: 1, tremble: 1 },
     joie: { rot: -.09, eclat: 1, halo: .4 },
     fete: { eclat: 1, orbite: 1, rebond: 1, flam: 1.25, halo: .5 },
-    loupe: { aG: .12, aD: -.12 }, pense: { rot: -.07, aG: .3, aD: -.1 }
+    dort: { rot: .13, aG: .8, aD: .8, flam: .34, halo: .16, y: .05 }, loupe: { aG: .12, aD: -.12 }, pense: { rot: -.07, aG: .3, aD: -.1 }
   };
   const VISAGE = { panique: "stress", fete: "joie" };
   const RAIDE = { sx: 260, sy: 260, y: 150, rot: 120, aG: 210, aD: 210, flam: 90, halo: 40, tremble: 60, goutte: 60, rebond: 60, orbite: 50, eclat: 70, excl: 260, eteint: 120 };
@@ -236,6 +236,7 @@ window.Geo = function (hote, opts) {
     const n = visage, bouge = parle > .04 ? parle * (.45 + .55 * Math.abs(Math.sin(t * 17))) : 0, o = Math.min(dou(ouvert), 1 - f);
     const place = (x, y, f2) => { const a = tourneFace; g.save(); g.translate(courbe(x + gx * 20, a), y + gy * 15); g.scale(1 - 2 * a * x / DEMI, 1); f2(); g.restore(); };
     const oeil = (c) => place(c * (n === "stress" ? 90 : 97), n === "stress" ? -24 : n === "joie" ? -34 : n === "pense" ? -36 : -28, () => {
+      if (n === "dort") return neon(14, () => { g.moveTo(-34, -4); g.quadraticCurveTo(0, 24, 34, -4); });          // les paupieres closes
       if (o < .16) return neon(9, () => { g.moveTo(-34, 0); g.lineTo(34, 0); });                                  // ferme : un simple trait
       g.scale(1, o); if (clin && c > 0) return neon(14, () => { g.moveTo(-34, 6); g.quadraticCurveTo(0, -20, 34, 6); });
       if (n === "joie") neon(15, () => { g.moveTo(-37, 16); g.bezierCurveTo(-34, -32, 34, -32, 37, 16); });
@@ -255,6 +256,7 @@ window.Geo = function (hote, opts) {
       else if (n === "surprise") neon(0, () => g.ellipse(0, 0, 22 - bouge * 3, 27 + bouge * 9, 0, 0, TAU));
       else if (bouge > .07) neon(0, () => g.ellipse(0, 4, 32 - bouge * 6, 6 + bouge * 22, 0, 0, TAU));
       else if (n === "pense") for (let i = -1; i <= 1; i++) { const k = .5 + .5 * Math.sin(t * 5 - i * 1.1); g.save(); g.globalAlpha *= .35 + .65 * k; neon(0, () => g.arc(i * 30, 4, 7 + 3 * k, 0, TAU)); g.restore(); }
+      else if (n === "dort") { const r = .5 + .5 * Math.sin(t * 1.9); neon(0, () => g.ellipse(0, 8, 9 + 6 * r, 7 + 9 * r, 0, 0, TAU)); }      // il respire
       else if (n === "etonne") neon(0, () => g.ellipse(0, 8, 13, 15, 0, 0, TAU));
       else neon(12, () => { g.moveTo(-36, 0); g.quadraticCurveTo(0, 11, 36, 0); });
     }); g.globalAlpha = A;
@@ -411,7 +413,7 @@ window.Geo = function (hote, opts) {
     dire, taire, tient, couper, enTrainDeParler: () => !!bulle, position: () => [px, py],
     detruire() { detruit = true; taire(); hC.remove(); if (sil) sil.remove(); }
   };
-  if (!opts.manuel) { let av = performance.now(); const b = (n) => { if (detruit) return; if (opts.dedans && !hC.isConnected) { detruit = true; return; } if (!window.GEO_FIGE && hC.getClientRects().length) maj((n - av) / 1000); av = n; requestAnimationFrame(b); }; requestAnimationFrame(b); }
+  if (!opts.manuel) { let av = performance.now(); const b = (n) => { if (detruit) return; if (opts.dedans && !hC.isConnected) { detruit = true; return; } if ((!window.GEO_FIGE || opts.toujours) && hC.getClientRects().length) maj((n - av) / 1000); av = n; requestAnimationFrame(b); }; requestAnimationFrame(b); }
   return api;
 };
 })();

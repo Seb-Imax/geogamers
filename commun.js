@@ -464,6 +464,15 @@ window.GEO = (function () {
     };
   }
   /* le temps d'une manche. « debut » peut etre dans le futur (pancarte affichee) : le temps ne bouge pas encore */
+  /* minuit, le soir du 31 : millisecondes avant le 1er janvier (negatif : depuis), null le reste du temps. « ?minuit=30 » dans l'adresse sert a l'essayer un autre jour */
+  const essaiMinuit = +new URLSearchParams(location.search).get("minuit") || 0; let faux = 0;
+  function minuit() {
+    const t = FB.maintenant(), d = new Date(t), a = d.getFullYear(); if (essaiMinuit) { faux = faux || t + essaiMinuit * 1000; return faux - t; }
+    if (d.getMonth() === 11 && d.getDate() === 31) { const r = new Date(a + 1, 0, 1) - d; return r <= 8 * 3600000 ? r : null; }
+    if (d.getMonth() === 0 && d.getDate() === 1) { const r = new Date(a, 0, 1) - d; return r > -3600000 ? r : null; }
+    return null;
+  }
+  const annee = () => new Date(FB.maintenant() + 20 * 86400000).getFullYear();      // celle qui arrive, ou qui vient de commencer
   /* l'heure du jeu : arretee pendant une pause, et pendant le « 3, 2, 1 » qui suit (voir pause.js) */
   const heure = (etat, maintenant) => etat.pause || Math.max(maintenant, etat.repart || 0);
   const temps = (etat, maintenant) => { maintenant = heure(etat, maintenant); const total = Math.max(1, (etat.fin || 0) - (etat.debut || 0)), r = Math.max(0, Math.min(total, (etat.fin || 0) - maintenant)); return { reste: Math.ceil(r / 1000), part: r / total, attend: Math.max(0, (etat.debut || 0) - maintenant) }; };
@@ -765,7 +774,7 @@ window.GEO = (function () {
 
   /* une page gardee en memoire (telephone, TV restee ouverte) sur une ancienne version se met a jour toute seule.
      A chaque publication : meme numero ici, dans version.json et dans les ?v= des pages. peut() : est-ce le bon moment ? */
-  const VERSION = "20261228d";
+  const VERSION = "20261228e";
   async function aJour(peut) {
     try {
       const { v } = await lireJSON("version.json"); if (!v || v === VERSION || (peut && !peut()) || sessionStorage.getItem("geo_maj") === v) return true;
@@ -773,7 +782,7 @@ window.GEO = (function () {
     } catch { return true; }
   }
   const suivreVersion = (peut) => { aJour(peut); document.addEventListener("visibilitychange", () => { if (!document.hidden) aJour(peut); }); };
-  return { PRENOMS, CHOIX_COULEURS, NOMS_COULEURS, suivreVersion, temps, heure, totaux, essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { PRENOMS, CHOIX_COULEURS, NOMS_COULEURS, suivreVersion, minuit, annee, essaiMinuit, temps, heure, totaux, essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
 
 /* ---------- boutons : un reflet unique suit le doigt ou la souris, petit rebond au toucher ---------- */

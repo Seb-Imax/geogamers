@@ -99,7 +99,7 @@
   }
   const clRes = GEO.Classement($("#r-classement"));
   const revelation = GEO.Revelation($("#r-carte"), clRes, { moi: jid });
-  const pause = Pause.Ecran({ moi: jid });
+  const pause = Pause.Ecran({ moi: jid, nomJeu: (id) => (jeux.find((j) => j.id === id) || { nom: "?" }).nom });
 
   let partie = {}, vuDansLaPartie = false, parti = false, idxCourant = -1, brouillon = { jeu: null, niveau: null, aide: false, x: null, y: null }, envoye = false, carteRes = null, resAffiche = -1;
   const NB_ESSAIS = 3, NB_ESSAIS_CARTE = 3;   // 3 essais pour le jeu, 3 pour la carte ecrite (1 seul avec les propositions)

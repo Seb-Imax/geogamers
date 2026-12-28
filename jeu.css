@@ -642,9 +642,10 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 .pause-ecran.is-open{opacity:1}
 .p-voile{position:fixed;inset:0;z-index:149;pointer-events:none;background:rgba(13,16,20,.52);opacity:0;transition:opacity .35s var(--coule)}
 .p-voile.is-open{opacity:1}
-.p-boite{width:min(680px,100%);display:grid;gap:clamp(12px,2.6vh,26px);text-align:center}
-.p-titre{font-size:clamp(52px,12vh,132px);font-weight:800;line-height:1;letter-spacing:-.04em}
+.p-boite{width:min(680px,100%);display:grid;gap:clamp(10px,2vh,24px);text-align:center}
+.p-titre{font-size:clamp(46px,11vh,120px);font-weight:800;line-height:1;letter-spacing:-.04em}
 .p-sous,.p-attente{font-size:clamp(16px,2.6vh,26px);font-weight:500;color:#c9d0d7;font-variant-numeric:tabular-nums}
+.p-milieu,.p-droite{display:grid;gap:clamp(12px,2.2vh,24px);align-content:start}
 .p-boite .btn.primaire{min-height:60px;font-size:19px}
 .p-boite .btn.primaire:focus{outline:none}.p-boite .btn.primaire:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .pause-ecran .p-scores{font-size:clamp(17px,2.6vh,24px);text-align:left}
@@ -652,10 +653,61 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 .pause-ecran .p-scores .ligne{line-height:clamp(30px,4.4vh,44px);padding:clamp(6px,1.1vh,11px) 24px clamp(6px,1.1vh,11px) 12px;gap:16px;border-radius:28px;background:var(--surf);box-shadow:var(--flottant);grid-template-columns:auto minmax(116px,1fr) minmax(40px,25%) 2.6em}
 .pause-ecran .p-scores .av{width:clamp(28px,4.4vh,44px);height:clamp(28px,4.4vh,44px);font-size:clamp(13px,2vh,19px)}
 .pause-ecran .p-scores .bar{height:13px}
-.p-compte{display:none;font-size:min(46vh,46vw);font-weight:800;line-height:1;letter-spacing:-.05em}
+/* Géo dort a cote du classement ; pour les chiffres et la bonne annee, il passe au milieu */
+.p-gauche{display:grid;justify-items:center;align-content:center;gap:clamp(10px,2.4vh,26px)}
+.p-geo{position:relative;width:var(--g);height:var(--g);--g:clamp(84px,13vh,118px)}
+.p-z{position:absolute;left:72%;top:6%;font-weight:800;color:#c9d0d7;opacity:0;transition:opacity .4s}
+.p-geo.dort .p-z{opacity:1}
+.p-z i{position:absolute;font-style:normal;font-size:calc(var(--g)*.2);opacity:0;animation:p-zzz 3.6s linear infinite}
+.p-z i:nth-child(2){animation-delay:1.2s;font-size:calc(var(--g)*.16)}.p-z i:nth-child(3){animation-delay:2.4s;font-size:calc(var(--g)*.13)}
+@keyframes p-zzz{0%{opacity:0;transform:translate(0,0) rotate(-8deg) scale(.6)}18%{opacity:.95}70%{opacity:.8}100%{opacity:0;transform:translate(calc(var(--g)*.3),calc(var(--g)*-.42)) rotate(12deg) scale(1.25)}}
+/* les petites cartes : minuit, stats, code */
+.p-carte{background:var(--surf);box-shadow:var(--flottant);border-radius:28px;padding:clamp(10px,1.7vh,18px) 24px;display:grid;gap:clamp(6px,1.2vh,12px);font-size:clamp(14px,1.9vh,18px);font-weight:500;color:#aeb7c0;text-align:left}
+.p-carte b{color:var(--fg);font-weight:700}
+.p-minuit{text-align:center;gap:2px;padding-inline:30px}
+.p-minuit b{font-size:clamp(22px,4vh,38px);font-weight:800;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.p-stat{display:grid;gap:2px}
+.p-stat + .p-stat{padding-top:clamp(6px,1.2vh,12px);border-top:1px solid var(--line)}
+.p-stat b{display:flex;align-items:center;gap:9px;font-size:clamp(16px,2.3vh,21px)}
+.p-stat .avatar + .avatar{margin-left:-14px}
+.p-stat em{font-style:normal;white-space:nowrap}
+.p-stat small{margin-left:auto;font-size:.86em;font-weight:600;color:#c9d0d7;text-align:right;font-variant-numeric:tabular-nums}
+.p-code{gap:2px;text-align:center}
+.p-code b{font-size:clamp(30px,5.4vh,52px);font-weight:800;letter-spacing:.16em;margin-right:-.16em;line-height:1.15}
+.p-adresse{overflow-wrap:anywhere}
+/* plein ecran : 3, 2, 1 et bonne annee */
+.p-grand{display:none;justify-items:center;align-content:center;gap:2vh;text-align:center}
+.pause-ecran.grand .p-boite{display:none}.pause-ecran.grand .p-grand{display:grid}
+.p-grand .p-geo{--g:min(22vh,34vw)}
+.p-compte{font-size:min(44vh,46vw);font-weight:800;line-height:1;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .p-compte b{display:block;animation:p-chiffre 1s var(--coule) both}
 @keyframes p-chiffre{0%{opacity:0;transform:scale(1.5)}22%{opacity:1;transform:none}80%{opacity:1;transform:none}100%{opacity:0;transform:scale(.86)}}
-.pause-ecran.compte .p-boite{display:none}.pause-ecran.compte .p-compte{display:block}
+.p-voeux{display:none;text-wrap:balance;font-size:clamp(17px,min(3.4vh,4.8vw),34px);font-weight:600;line-height:1.3;max-width:24em;padding:.7em 1.2em;border-radius:1.4em;background:var(--surf-2);box-shadow:var(--flottant)}
+.pause-ecran.fete .p-grand{gap:3.4vh}.pause-ecran.fete .p-geo{--g:min(30vh,46vw)}.pause-ecran.fete .p-voeux{display:block;animation:monte .7s var(--coule) .9s both}
+.pause-ecran.fete .p-compte{text-wrap:balance;font-size:clamp(52px,min(17vh,10.6vw),190px);letter-spacing:-.03em;animation:p-annee .9s var(--ressort) both}
+@keyframes p-annee{from{opacity:0;transform:scale(.5)}to{opacity:1;transform:none}}
+.p-confettis{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+.p-confettis i{position:absolute;top:0;border-radius:3px}
+/* telephone et tablette : une seule colonne, Géo et minuit cote a cote */
+@media (max-width:1079px){
+  .p-boite{gap:clamp(9px,1.7vh,20px)}.p-titre{font-size:clamp(44px,8vh,84px)}
+  .p-gauche{grid-auto-flow:column;justify-content:center;align-items:center;gap:26px}.p-gauche .p-geo{--g:clamp(66px,9.6vh,104px)}
+  .p-gauche .p-z{top:30%}  .p-sous,.p-attente{font-size:clamp(15px,2vh,22px)}.p-stat b{font-size:clamp(15px,1.9vh,20px)}
+  .p-minuit b{font-size:clamp(20px,3vh,32px)}.p-code b{font-size:clamp(28px,4vh,44px)}.p-milieu,.p-droite{gap:clamp(9px,1.7vh,20px)}
+}
+/* grand ecran : Géo et minuit a gauche, le classement au milieu, les stats et le code a droite */
+@media (min-width:1080px){
+  .p-boite{width:min(1500px,100%);grid-template-columns:minmax(0,1fr) minmax(0,1.62fr) minmax(0,1fr);column-gap:clamp(24px,3vw,56px)}
+  .p-titre,.p-sous{grid-column:1/-1}
+  .p-sous{margin-bottom:clamp(4px,1.6vh,18px)}
+  .p-gauche .p-geo{--g:min(30vh,17vw)}
+}
+/* telephone couche : deux colonnes, sans les stats */
+@media (orientation:landscape) and (max-height:560px){
+  .p-boite{width:min(820px,100%);grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);column-gap:28px;align-items:center}
+  .p-boite > .p-titre{grid-area:1/1}.p-boite > .p-sous{grid-area:2/1}.p-boite > .p-gauche{grid-area:3/1}.p-boite > .p-milieu{grid-area:1/2/4/3;align-self:center}
+  .p-droite{display:none}.p-titre{font-size:46px}.p-gauche{grid-auto-flow:column;gap:18px}.p-gauche .p-geo{--g:84px}.p-minuit{padding-inline:18px}
+}
 .r-image{position:relative}
 .btn.rond{width:46px;height:46px;min-height:0;padding:0;border-radius:50%}
 .btn.rond .ico{width:21px;height:21px}
