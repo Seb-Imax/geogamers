@@ -369,8 +369,13 @@ window.Geo = function (hote, opts) {
     espaces(texte).split(" ").forEach((m) => { const s = document.createElement("span"); s.textContent = m; b.append(s, " "); }); support.append(el);
     const ok = !(o.max && [...b.children].some((s) => s.offsetLeft + s.offsetWidth > b.clientWidth)) && !(o.haut && b.offsetHeight > o.haut); el.remove(); return ok;
   }
+  /* trop longue pour la place : on garde le plus de mots possible et on finit par « … » (au moins 40 % de la phrase, sinon null) */
+  function couper(texte, o) {
+    const l = texte.split(" "); for (let n = l.length - 1; n >= Math.max(3, l.length * .4); n--) { if (/^[!?;:»]+$/.test(l[n - 1]) || l[n - 1] === "«" || /[.!?…]$/.test(l[n - 2])) continue; const t = l.slice(0, n).join(" ").replace(/[\s.,;:!?…]+$/, "") + "…"; if (tient(t, o)) return t; }
+    return null;
+  }
   function dire(texte, o) {
-    o = o || {}; taire(); texte = espaces(texte);
+    o = o || {}; taire(); if ((o.max || o.haut) && !tient(texte, o)) texte = couper(texte, o) || texte; texte = espaces(texte);
     return new Promise((fin) => {
       const el = document.createElement("div"), b = document.createElement("div"); el.className = "geo-bulle " + (o.cote || "droite"); b.setAttribute("role", "status"); b.style.fontSize = police(o); el.append(b); if (o.max) b.style.maxWidth = Math.round(o.max) + "px";
       const mots = texte.split(" "); mots.forEach((m, i) => { const s = document.createElement("span"); s.textContent = m; s.style.animationDelay = 160 + i * 95 + "ms"; b.append(s, i < mots.length - 1 ? " " : ""); });
@@ -403,7 +408,7 @@ window.Geo = function (hote, opts) {
       return api;
     },
     presse: () => !!temps, enChrono: () => mV === 1,
-    dire, taire, tient, enTrainDeParler: () => !!bulle, position: () => [px, py],
+    dire, taire, tient, couper, enTrainDeParler: () => !!bulle, position: () => [px, py],
     detruire() { detruit = true; taire(); hC.remove(); if (sil) sil.remove(); }
   };
   if (!opts.manuel) { let av = performance.now(); const b = (n) => { if (detruit) return; if (opts.dedans && !hC.isConnected) { detruit = true; return; } if (hC.getClientRects().length) maj((n - av) / 1000); av = n; requestAnimationFrame(b); }; requestAnimationFrame(b); }

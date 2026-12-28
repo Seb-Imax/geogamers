@@ -260,9 +260,9 @@ window.GeoTele = function () {
   /* remplit les {mots} ; rend [] si une partie obligatoire n'a pas de sens maintenant */
   const remplir = (t, mots) => { const l = t.split("|").map((x) => x.trim()), ok = (x) => (x.match(/\{\??\w+\}/g) || []).every((k) => mots[k.replace(/\W/g, "")] != null); return ok(l[0]) ? l.filter(ok).map((x) => x.replace(/\{(\??)(\w+)\}/g, (_, q, k) => (q ? "" : mots[k]))) : []; };
   const possible = (cle, mots) => reste(cle).some((t) => remplir(t, mots).length);
-  function tirer(cle, mots, tient) {
-    const bonnes = (l) => melanger(l).map((t) => [t, remplir(t, mots || {})]).find(([, b]) => b.length && b.every(tient || (() => true))), l = reste(cle);
-    const choix = bonnes(l.filter((t) => !memoire.avant.includes(t))) || bonnes(l); if (!choix) return null;
+  function tirer(cle, mots, tient, couper) {
+    const bonnes = (l, va) => melanger(l).map((t) => [t, remplir(t, mots || {})]).find(([, b]) => b.length && b.every(va || (() => true))), l = reste(cle), neuves = l.filter((t) => !memoire.avant.includes(t));
+    const choix = bonnes(neuves, tient) || (couper && bonnes(neuves, couper)) || bonnes(l, tient) || (couper && bonnes(l, couper)); if (!choix) return null;      // d'abord celles qui tiennent en entier, sinon une phrase qui finira par « … » dans la bulle
     memoire.dites.push(choix[0]); retenir(); return choix[1];
   }
   const lecture = Pancarte.lecture;
@@ -310,7 +310,7 @@ window.GeoTele = function () {
      deja : la phrase de la pancarte, choisie au lancement de la manche ; c'est la seule qui n'attend pas */
   function parler(cle, mots, deja) {
     const p = place, o = p && { cote: p.cote, max: p.max, haut: p.haut, police: p.police }; if (!p || !(p.max > 60) || (!deja && !libre())) return 0;
-    const l = deja || tirer(cle, mots, (t) => g.tient(t, o)); if (!l) return 0; let d = 0;
+    const l = deja || tirer(cle, mots, (t) => g.tient(t, o), (t) => g.tient(t, o) || g.couper(t, o)); if (!l) return 0; let d = 0;
     l.forEach((t, i) => { const n = lecture(t), dis = () => g.dire(t, Object.assign({ duree: n }, o)).then(() => { if (i === l.length - 1) finBulle = Math.min(finBulle, performance.now()); }); if (i) plusTard(d, dis); else dis(); d += n + (i < l.length - 1 ? 350 : 0); });
     finBulle = performance.now() + d; return d;
   }
@@ -433,7 +433,7 @@ window.GeoTele = function () {
   };
   function saluer(cle, mots) {
     const e = $("#v-lobby .logis"), z = rect(e), ti = rect($("#v-lobby .titre")); if (!z || !ti || z.top < 0 || !salon) return false; const grand = innerWidth >= 900;
-    const o = { cote: "gauche", max: Math.min(grand ? 460 : 260, z.left - ti.right - 44), haut: z.height * 1.5, police: grand ? 23 : 15 }, x = o.max > 90 && tirer(cle, mots, (t) => salon.tient(t, o)); if (!x) return false;
+    const o = { cote: "gauche", max: Math.min(grand ? 460 : 260, z.left - ti.right - 44), haut: z.height * 1.5, police: grand ? 23 : 15 }, x = o.max > 90 && tirer(cle, mots, (t) => salon.tient(t, o), (t) => salon.couper(t, o)); if (!x) return false;
     const d = lecture(x[0]); finBulle = performance.now() + d; salon.humeur("joie"); salon.dire(x[0], Object.assign({ duree: d }, o)).then(() => { finBulle = Math.min(finBulle, performance.now()); if (salon) salon.humeur("neutre"); }); return true;
   }
   const accueillir = () => { if (complet && performance.now() - complet > 1500 && libre() && !document.querySelector(".iv")) { complet = false; saluer("tousLa"); } };
