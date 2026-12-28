@@ -25,10 +25,11 @@
   const texteCache = (id) => !$(id).querySelector(".txt").offsetWidth;
   const eTexte = h("span"), eFinis = h("span", { class: "dim" }), eNiveau = h("span"), eBonus = h("span", { class: "dim e-bonus" }, "Bonus carte"); $("#etat").append(eTexte, eNiveau, eFinis, eBonus);
   const geoTele = GeoTele();
+  Voix.charger();
   const mur = Mur($("#mur"), (tuile, quoi, nom, sait) => geoTele.essai(tuile, quoi, nom, sait));
   const revelation = GEO.Revelation($("#r-carte"), clRes, { son: true });
   /* ---------- menu pause : par le bouton, ou par la touche P ---------- */
-  const pause = Pause.Ecran({ reprendre: () => basculerPause(), surMode: (m) => { geoTele.pause(!!m); GEO.Musique.etouffer(m === "pause"); }, surMinuit: () => geoTele.minuit(), code: () => code, nomJeu: (id) => (jeux.find((j) => j.id === id) || { nom: "?" }).nom });
+  const pause = Pause.Ecran({ reprendre: () => basculerPause(), surMode: (m) => { geoTele.pause(!!m); GEO.Musique.etouffer(m === "pause"); }, surMinuit: () => { geoTele.minuit(); const v = Voix.trouver(geoTele.phrases.minuit[0]); if (v) setTimeout(() => Voix.jouer(v), 900); }, code: () => code, nomJeu: (id) => (jeux.find((j) => j.id === id) || { nom: "?" }).nom });
   let pauseEnCours = false;
   async function basculerPause() {
     const etat = partie.etat; if (!etat || pauseEnCours || (etat.phase !== "manche" && etat.phase !== "revele")) return; pauseEnCours = true;

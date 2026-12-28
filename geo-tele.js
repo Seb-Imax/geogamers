@@ -260,8 +260,16 @@ window.GeoTele = function () {
   /* remplit les {mots} ; rend [] si une partie obligatoire n'a pas de sens maintenant */
   const remplir = (t, mots) => { const l = t.split("|").map((x) => x.trim()), ok = (x) => (x.match(/\{\??\w+\}/g) || []).every((k) => mots[k.replace(/\W/g, "")] != null); return ok(l[0]) ? l.filter(ok).map((x) => x.replace(/\{(\??)(\w+)\}/g, (_, q, k) => (q ? "" : mots[k]))) : []; };
   const possible = (cle, mots) => reste(cle).some((t) => remplir(t, mots).length);
+  const voix = (l) => (l.length ? Voix.trouver(l.join(" | ")) : null);      // l'enregistrement qui va avec ces bulles, s'il y en a un ; ces phrases-la passent en premier
+  /* une ou deux bulles, avec la voix : chacune a sa duree. Rend la duree totale */
+  function prononcer(qui, l, o) {
+    const v = voix(l), t = (v && v.t) || l, c = v ? [0, ...(v.c || []), v.d + .35] : null, durees = t.map((x, i) => c && c.length === t.length + 1 ? (c[i + 1] - c[i]) * 1000 - (i < t.length - 1 ? 60 : 0) : lecture(x)), ecart = v ? 60 : 350, total = durees.reduce((a, b) => a + b, 0) + ecart * (t.length - 1);
+    let d = 0, son = null; const debut = performance.now(), d0 = t.map((_, i) => durees.slice(0, i).reduce((a, b) => a + b + ecart, 0));
+    t.forEach((x, i) => { const n = durees[i], dis = () => qui.dire(x, Object.assign({ duree: n, bouche: v ? Voix.niveau : null }, o)).then(() => { if (son && performance.now() < debut + d0[i] + n - 150) son.arreter(); if (i === t.length - 1) finBulle = Math.min(finBulle, performance.now()); }); if (i) plusTard(d, dis); else dis(); d += n + ecart; });
+    if (v) son = Voix.jouer(v); finBulle = performance.now() + total; return total;
+  }
   function tirer(cle, mots, tient, couper) {
-    const bonnes = (l, va) => melanger(l).map((t) => [t, remplir(t, mots || {})]).find(([, b]) => b.length && b.every(va || (() => true))), l = reste(cle), neuves = l.filter((t) => !memoire.avant.includes(t));
+    const bonnes = (l, va) => melanger(l).map((t) => [t, remplir(t, mots || {})]).sort((a, b) => !!voix(b[1]) - !!voix(a[1])).find(([, b]) => b.length && b.every(va || (() => true))), l = reste(cle), neuves = l.filter((t) => !memoire.avant.includes(t));
     const choix = bonnes(neuves, tient) || (couper && bonnes(neuves, couper)) || bonnes(l, tient) || (couper && bonnes(l, couper)); if (!choix) return null;      // d'abord celles qui tiennent en entier, sinon une phrase qui finira par « … » dans la bulle
     memoire.dites.push(choix[0]); retenir(); return choix[1];
   }
@@ -310,9 +318,7 @@ window.GeoTele = function () {
      deja : la phrase de la pancarte, choisie au lancement de la manche ; c'est la seule qui n'attend pas */
   function parler(cle, mots, deja) {
     const p = place, o = p && { cote: p.cote, max: p.max, haut: p.haut, police: p.police }; if (!p || !(p.max > 60) || (!deja && !libre())) return 0;
-    const l = deja || tirer(cle, mots, (t) => g.tient(t, o), (t) => g.tient(t, o) || g.couper(t, o)); if (!l) return 0; let d = 0;
-    l.forEach((t, i) => { const n = lecture(t), dis = () => g.dire(t, Object.assign({ duree: n }, o)).then(() => { if (i === l.length - 1) finBulle = Math.min(finBulle, performance.now()); }); if (i) plusTard(d, dis); else dis(); d += n + (i < l.length - 1 ? 350 : 0); });
-    finBulle = performance.now() + d; return d;
+    const l = deja || tirer(cle, mots, (t) => g.tient(t, o), (t) => g.tient(t, o) || g.couper(t, o)); return l ? prononcer(g, l, o) : 0;
   }
   function entrer(s, qui) { if (scene === s && suivi === qui) return false; oublier(); g.taire(); bloque = attente = false; g.aller(...g.position(), { arrivee: null }); scene = s; suivi = qui; return true; }
   /* il file vers le chrono et s'y change des qu'il arrive */
@@ -409,7 +415,7 @@ window.GeoTele = function () {
     /* le maitre reprend une partie arretee : il le dira des qu'il sera en place */
     reprise() { retour = true; },
     /* menu pause : il se tait ; au retour, il a peut-etre un mot a dire (voir reprise) */
-    pause(oui) { if (enPause === oui) return; enPause = oui; if (!oui && retour && scene !== "annonce") plusTard(900, revenir); },
+    pause(oui) { if (enPause === oui) return; enPause = oui; if (oui) Voix.taire(); if (!oui && retour && scene !== "annonce") plusTard(900, revenir); },
     /* podium : la partie est finie, il reprend sa couleur principale */
     podium(joueurs) {
       if (!entrer("podium", 0)) return; partir(() => { g.humeur("etonne").regarder(); api.niveau(1); placer(true); });
@@ -436,7 +442,7 @@ window.GeoTele = function () {
   function saluer(cle, mots) {
     const e = $("#v-lobby .logis"), z = rect(e), ti = rect($("#v-lobby .titre")); if (!z || !ti || z.top < 0 || !salon) return false; const grand = innerWidth >= 900;
     const o = { cote: "gauche", max: Math.min(grand ? 460 : 260, z.left - ti.right - 44), haut: z.height * 1.5, police: grand ? 23 : 15 }, x = o.max > 90 && tirer(cle, mots, (t) => salon.tient(t, o), (t) => salon.couper(t, o)); if (!x) return false;
-    const d = lecture(x[0]); finBulle = performance.now() + d; salon.humeur("joie"); salon.dire(x[0], Object.assign({ duree: d }, o)).then(() => { finBulle = Math.min(finBulle, performance.now()); if (salon) salon.humeur("neutre"); }); return true;
+    salon.humeur("joie"); const d = prononcer(salon, x, o); setTimeout(() => { if (salon) salon.humeur("neutre"); }, d); return true;
   }
   const accueillir = () => { if (complet && performance.now() - complet > 1500 && libre() && !document.querySelector(".iv")) { complet = false; saluer("tousLa"); } };
   /* minuit, le 1er janvier : des qu'il est la et qu'il a fini sa phrase, dans les 5 minutes, une seule fois */

@@ -513,14 +513,14 @@ window.GEO = (function () {
     const AMBIANCES = [
       { id: "tension", nom: "Tension" }, { id: "lofi", nom: "Lo-fi" }, { id: "arcade", nom: "Arcade" },
       { id: "mystere", nom: "Mystère" }, { id: "aleatoire", nom: "Aléatoire" }, { id: "aucune", nom: "Aucune" }];
-    let ctx = null, sortie = null, echo = null, bruit = null, sourdine = null, etouffee = false, minuteur = null, style = null, prochain = 0, pas = 0, intense = false, drone = [];
+    let ctx = null, sortie = null, echo = null, bruit = null, sourdine = null, retrait = null, etouffee = false, baissee = false, minuteur = null, style = null, prochain = 0, pas = 0, intense = false, drone = [];
     let choix = "tension", vol = 0.6;
     try { choix = localStorage.getItem("geo_musique") || "tension"; vol = +(localStorage.getItem("geo_volume") ?? 0.6); } catch {}
     const mtof = (n) => 440 * Math.pow(2, (n - 69) / 12);
     function init() {
       if (ctx) { if (ctx.state === "suspended") ctx.resume(); return ctx; }
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
-      ctx = new C(); sortie = ctx.createGain(); sortie.gain.value = 0; sourdine = ctx.createBiquadFilter(); sourdine.type = "lowpass"; sourdine.frequency.value = etouffee ? 420 : 20000; sortie.connect(sourdine).connect(ctx.destination);
+      ctx = new C(); sortie = ctx.createGain(); sortie.gain.value = 0; sourdine = ctx.createBiquadFilter(); sourdine.type = "lowpass"; sourdine.frequency.value = etouffee ? 420 : 20000; retrait = ctx.createGain(); retrait.gain.value = baissee ? 0.3 : 1; sortie.connect(sourdine).connect(retrait).connect(ctx.destination);
       echo = ctx.createDelay(1); const fb = ctx.createGain(), we = ctx.createGain(); fb.gain.value = 0.32; we.gain.value = 0.28;
       echo.connect(fb).connect(echo); echo.connect(we).connect(sortie);
       bruit = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -610,6 +610,7 @@ window.GEO = (function () {
       arreter() { jouer(null); },
       intensite(b) { intense = !!b; },
       etouffer(b) { etouffee = !!b; if (sourdine) sourdine.frequency.setTargetAtTime(b ? 420 : 20000, ctx.currentTime, b ? 0.12 : 0.25); },      // pendant la pause : on l'entend de loin, comme derriere une porte
+      baisser(b) { baissee = !!b; if (retrait) retrait.gain.setTargetAtTime(b ? 0.3 : 1, ctx.currentTime, b ? 0.06 : 0.35); },      // pendant que Géo parle
       nom: (c) => (AMBIANCES.find((a) => a.id === c) || { nom: c }).nom
     };
   })();
@@ -774,7 +775,7 @@ window.GEO = (function () {
 
   /* une page gardee en memoire (telephone, TV restee ouverte) sur une ancienne version se met a jour toute seule.
      A chaque publication : meme numero ici, dans version.json et dans les ?v= des pages. peut() : est-ce le bon moment ? */
-  const VERSION = "20261228e";
+  const VERSION = "20261228f";
   async function aJour(peut) {
     try {
       const { v } = await lireJSON("version.json"); if (!v || v === VERSION || (peut && !peut()) || sessionStorage.getItem("geo_maj") === v) return true;
@@ -782,7 +783,7 @@ window.GEO = (function () {
     } catch { return true; }
   }
   const suivreVersion = (peut) => { aJour(peut); document.addEventListener("visibilitychange", () => { if (!document.hidden) aJour(peut); }); };
-  return { PRENOMS, CHOIX_COULEURS, NOMS_COULEURS, suivreVersion, minuit, annee, essaiMinuit, temps, heure, totaux, essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
+  return { VERSION, PRENOMS, CHOIX_COULEURS, NOMS_COULEURS, suivreVersion, minuit, annee, essaiMinuit, temps, heure, totaux, essais, badge, Etapes, glissiere, TAILLES, COEFS, difficulteDe, coefDe, Revelation, Son, Musique, avatar, photoDepuisFichier, boutonPhoto, vignette, trouverJeu, trouverNiveau, propositions, ptsNiveauPour, carteDe, niveauDe, demandeNiveau, $, h, lien, nouveauCode, aleaId, COULEURS, lireJSON, valeurs, charger, BAREME, points, Pano, Carte, Cube, Classement, marquesResultat };
 })();
 
 /* ---------- boutons : un reflet unique suit le doigt ou la souris, petit rebond au toucher ---------- */

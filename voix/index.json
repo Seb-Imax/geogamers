@@ -1,0 +1,150 @@
+{
+"INTRO": {
+"f": "00.mp3?h=4fef447f",
+"d": 9.73
+},
+"La manche 1 commence, voyons voir de quoi vous êtes capables !": {
+"f": "01.mp3?h=c92bb5fc",
+"d": 3.38
+},
+"Points doublés. C'est le moment de se réveiller, Jayson.": {
+"f": "02-jayson.mp3?h=0410884e",
+"d": 2.86
+},
+"Points doublés. C'est le moment de se réveiller, Théo.": {
+"f": "02-theo.mp3?h=e4ca1176",
+"d": 2.81
+},
+"Points doublés. C'est le moment de se réveiller, Yann.": {
+"f": "02-yann.mp3?h=70346160",
+"d": 2.78,
+"t": [
+"Points doublés. C'est le moment de te réveiller, Yann."
+]
+},
+"Points triplés. Ceux qui sont nuls vont le rester, mais trois fois plus.": {
+"f": "03.mp3?h=57cd3bf9",
+"d": 4.26
+},
+"Dernière manche, points triplés ! Jayson, c'est maintenant ou jamais.": {
+"f": "04-jayson.mp3?h=f47ed45a",
+"d": 3.61
+},
+"Dernière manche, points triplés ! Théo, c'est maintenant ou jamais.": {
+"f": "04-theo.mp3?h=96c9eaf5",
+"d": 3.23
+},
+"Dernière manche, points triplés ! Yann, c'est maintenant ou jamais.": {
+"f": "04-yann.mp3?h=b05a8168",
+"d": 3.16
+},
+"Jayson, du premier coup ! Quelqu'un lui a fait un contrôle antidopage avant ?": {
+"f": "05-jayson.mp3?h=ee22dbf3",
+"d": 5.4
+},
+"Théo, du premier coup ! Quelqu'un lui a fait un contrôle antidopage avant ?": {
+"f": "05-theo.mp3?h=329bacd5",
+"d": 5.29,
+"t": [
+"Théo, du premier coup, bravo ! Quelqu'un lui a fait un contrôle antidopage avant ?"
+]
+},
+"Yann, du premier coup ! Quelqu'un lui a fait un contrôle antidopage avant ?": {
+"f": "05-yann.mp3?h=1b06c383",
+"d": 4.97
+},
+"Jayson a trouvé direct. Il sort jamais de chez lui, ça se voit.": {
+"f": "06-jayson.mp3?h=4d62933c",
+"d": 4.24,
+"t": [
+"Jayson a trouvé directement. Il sort jamais de chez lui, ça se voit."
+]
+},
+"Théo a trouvé direct. Il sort jamais de chez lui, ça se voit.": {
+"f": "06-theo.mp3?h=b1b5da36",
+"d": 3.92
+},
+"Yann a trouvé direct. Il sort jamais de chez lui, ça se voit.": {
+"f": "06-yann.mp3?h=fc731ae9",
+"d": 3.83
+},
+"Jayson a déjà trouvé. Et les autres, vous attendez quoi ?": {
+"f": "07-jayson.mp3?h=dc3de2ed",
+"d": 3.5
+},
+"Théo a déjà trouvé. Et les autres, vous attendez quoi ?": {
+"f": "07-theo.mp3?h=dad95bf0",
+"d": 3.56,
+"t": [
+"Théo a déjà trouvé. Les autres, vous attendez quoi ?"
+]
+},
+"Yann a déjà trouvé. Et les autres, vous attendez quoi ?": {
+"f": "07-yann.mp3?h=35360d2b",
+"d": 3.61,
+"t": [
+"Yann a déjà trouvé. Les autres, vous attendez quoi ?"
+]
+},
+"Premier essai, Jayson ! Un coup de bol, on est d'accord ?": {
+"f": "08-jayson.mp3?h=78f868dc",
+"d": 3.42
+},
+"Premier essai, Théo ! Un coup de bol, on est d'accord ?": {
+"f": "08-theo.mp3?h=3e4bbc35",
+"d": 2.82
+},
+"Premier essai, Yann ! Un coup de bol, on est d'accord ?": {
+"f": "08-yann.mp3?h=6da48c12",
+"d": 3.05
+},
+"Jayson qui trouve direct. Mais t'as combien d'heures de jeu, sérieusement ?": {
+"f": "09-jayson.mp3?h=69b0ce4e",
+"d": 4.71,
+"t": [
+"Haha, Jayson qui trouve direct ! Mais t'as combien d'heures de jeu, sérieusement ?"
+]
+},
+"Théo qui trouve direct. Mais t'as combien d'heures de jeu, sérieusement ?": {
+"f": "09-theo.mp3?h=4957662d",
+"d": 4.45
+},
+"Yann qui trouve direct. Mais t'as combien d'heures de jeu, sérieusement ?": {
+"f": "09-yann.mp3?h=9309ec32",
+"d": 4.47
+},
+"Jayson est là. Le niveau vient de baisser d'un coup.": {
+"f": "p1-jayson.mp3?h=f9012338",
+"d": 3.77,
+"t": [
+"Jayson est ici. Le niveau vient de baisser d'un coup là, non ?"
+]
+},
+"Théo est là. Le niveau vient de baisser d'un coup.": {
+"f": "p1-theo.mp3?h=bfb92bdd",
+"d": 3.5
+},
+"Yann est là. Le niveau vient de baisser d'un coup.": {
+"f": "p1-yann.mp3?h=809e9ea6",
+"d": 3.44
+},
+"Ah, Jayson. J'avais demandé des bons joueurs, pourtant.": {
+"f": "p2-jayson.mp3?h=9798428c",
+"d": 3.74
+},
+"Ah, Théo. J'avais demandé des bons joueurs, pourtant.": {
+"f": "p2-theo.mp3?h=147a993e",
+"d": 3.93
+},
+"Ah, Yann. J'avais demandé des bons joueurs, pourtant.": {
+"f": "p2-yann.mp3?h=58972b8d",
+"d": 3.87,
+"t": [
+"Yann. J'avais demandé des bons joueurs, pourtant."
+]
+},
+"Tout le monde est là ? Bon… on fera avec ce qu'on a.": {
+"f": "p3.mp3?h=9be10773",
+"d": 4.61
+}
+}

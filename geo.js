@@ -138,7 +138,7 @@ window.Geo = function (hote, opts) {
   const hC = document.createElement("div"); hC.className = opts.dedans ? "geo dedans" : "geo"; let largeur = 0, vie = 1.2; const cv = document.createElement("canvas"); hC.append(cv); hote.append(hC);
   const g = cv.getContext("2d"), toiles = [0, 1].map(() => { const c = document.createElement("canvas"); return { c, q: c.getContext("2d"), etat: "" }; }); let T = opts.taille || 160, Tv = T, px = opts.x || 0, py = opts.y || 0, vx = 0, vy = 0, cx = px, cy = py, raideur = 60, amort = 13;
   let t = Math.random() * 9, nom = "neutre", gx = 0, gy = 0, gvx = 0, gvy = 0, gcx = 0, gcy = 0, regardEcran = null, penche = 0, tourne = 0;
-  let cligne = -1, prochain = 1.6, clinT = -1, parle = 0, goutteT = 0, visage = "neutre", ouvert = 1, tour = 0, B = looping(0), psi = 0, psi0 = 0, feu = 0, veille = 0, geste = 1 + Math.random() * 2, comA = 0;
+  let cligne = -1, prochain = 1.6, clinT = -1, parle = 0, goutteT = 0, visage = "neutre", ouvert = 1, bouche = null, tour = 0, B = looping(0), psi = 0, psi0 = 0, feu = 0, veille = 0, geste = 1 + Math.random() * 2, comA = 0;
   let pixels = [], opa = opts.cache ? 0 : 1, opaV = opa, bulle = null, detruit = false;
   const M = opts.dedans ? 3.2 : 3.8;                 // la toile deborde : antennes, flammes, halo
   function toile() { const r = Math.min(2, window.devicePixelRatio || 1), c = Math.round(Math.max(T, Tv) * M); if (cv.dataset.c === String(c)) return; cv.dataset.c = String(c); cv.width = c * r; cv.height = c * r; cv.style.width = cv.style.height = c + "px"; cv.style.margin = -c / 2 + "px 0 0 " + -c / 2 + "px"; }
@@ -233,7 +233,7 @@ window.Geo = function (hote, opts) {
   }
   /* ---------- ses visages, traces sur ceux des images ---------- */
   function dessinerVisage(f, clin) {
-    const n = visage, bouge = parle > .04 ? parle * (.45 + .55 * Math.abs(Math.sin(t * 17))) : 0, o = Math.min(dou(ouvert), 1 - f);
+    const n = visage, bouge = bouche ? bouche() : parle > .04 ? parle * (.45 + .55 * Math.abs(Math.sin(t * 17))) : 0, o = Math.min(dou(ouvert), 1 - f);
     const place = (x, y, f2) => { const a = tourneFace; g.save(); g.translate(courbe(x + gx * 20, a), y + gy * 15); g.scale(1 - 2 * a * x / DEMI, 1); f2(); g.restore(); };
     const oeil = (c) => place(c * (n === "stress" ? 90 : 97), n === "stress" ? -24 : n === "joie" ? -34 : n === "pense" ? -36 : -28, () => {
       if (n === "dort") return neon(14, () => { g.moveTo(-34, -4); g.quadraticCurveTo(0, 24, 34, -4); });          // les paupieres closes
@@ -383,7 +383,7 @@ window.Geo = function (hote, opts) {
       const mots = texte.split(" "); mots.forEach((m, i) => { const s = document.createElement("span"); s.textContent = m; s.style.animationDelay = 160 + i * 95 + "ms"; b.append(s, i < mots.length - 1 ? " " : ""); });
       support.append(el);
       if ((o.max && [...b.children].some((s) => s.offsetLeft + s.offsetWidth > b.clientWidth)) || (o.haut && b.offsetHeight > o.haut)) { el.remove(); fin(false); return; }   // pas la place : il se tait plutot que de cacher le jeu
-      const moi = bulle = { el, cote: o.cote || "droite", fin }; placerBulle();
+      const moi = bulle = { el, cote: o.cote || "droite", fin }; bouche = o.bouche || null; placerBulle();
       mots.forEach((m, i) => setTimeout(() => { if (bulle === moi) parle = 1; }, 160 + i * 95));
       setTimeout(() => { if (bulle === moi) taire(); }, o.duree || 1300 + mots.length * 95 + texte.length * 42);
     });

@@ -9,7 +9,7 @@
 window.Pancarte = (function () {
   const POSE = 1200, MUETTE = 2550, VOL = 2050, FUSION = 1450;      // il se pose et parle ; pancarte sans phrase ; vol + fusion ; fusion seule
   const COULEUR = { 1: "bleu", 2: "jaune", 3: "rouge" };
-  const lecture = (t) => Math.max(1500, Math.min(5200, 900 + t.split(" ").length * 85 + t.length * 33));      // le temps de lire
+  const lecture = (t) => Math.max(1500, Math.min(5200, 900 + t.split(" ").length * 85 + t.length * 33), window.Voix ? Voix.duree(t) + 300 : 0);      // le temps de lire
   const duree = (texte) => (texte ? POSE + lecture(texte) : MUETTE) + VOL;
 
   /* la carte ; visible = combien de temps elle reste (ms) */
