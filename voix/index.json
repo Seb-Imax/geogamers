@@ -113,6 +113,60 @@
 "f": "09-yann.mp3?h=9309ec32",
 "d": 4.47
 },
+"Quelqu'un surveille l'écran de Jayson ? C'était un peu trop rapide.": {
+"f": "10-jayson.mp3?h=b9945caa",
+"d": 4.09,
+"t": [
+"Quelqu'un surveille le téléphone de Jayson ? C'était un peu trop rapide, là."
+]
+},
+"Quelqu'un surveille l'écran de Théo ? C'était un peu trop rapide.": {
+"f": "10-theo.mp3?h=a5c9e682",
+"d": 5.51,
+"t": [
+"Est-ce que quelqu'un surveille le téléphone de Théo ? Parce que je trouve que c'était un peu rapide, là, quand même."
+]
+},
+"Quelqu'un surveille l'écran de Yann ? C'était un peu trop rapide.": {
+"f": "10-yann.mp3?h=aadebba8",
+"d": 4.6,
+"t": [
+"Quelqu'un surveille le téléphone de Yann ? C'était un peu trop rapide."
+]
+},
+"Jayson a trouvé du premier coup. Pas de pression, les autres.": {
+"f": "11-jayson.mp3?h=4b28b05b",
+"d": 4.14,
+"t": [
+"Jayson a trouvé du premier coup. Pas de pression pour les autres."
+]
+},
+"Théo a trouvé du premier coup. Pas de pression, les autres.": {
+"f": "11-theo.mp3?h=7acd978f",
+"d": 3.51
+},
+"Yann a trouvé du premier coup. Pas de pression, les autres.": {
+"f": "11-yann.mp3?h=8656793e",
+"d": 3.81
+},
+"Du premier coup, Jayson. Va falloir arrêter de frimer maintenant.": {
+"f": "12-jayson.mp3?h=4fe55f10",
+"d": 4.35
+},
+"Du premier coup, Théo. Va falloir arrêter de frimer maintenant.": {
+"f": "12-theo.mp3?h=c22959d6",
+"d": 4.26,
+"t": [
+"Waouh, du premier coup, Théo ! Maintenant, va falloir arrêter de frimer."
+]
+},
+"Du premier coup, Yann. Va falloir arrêter de frimer maintenant.": {
+"f": "12-yann.mp3?h=82a1abef",
+"d": 3.76,
+"t": [
+"Du premier coup, Yann. Va maintenant falloir arrêter de frimer."
+]
+},
 "Jayson est là. Le niveau vient de baisser d'un coup.": {
 "f": "p1-jayson.mp3?h=f9012338",
 "d": 3.77,
@@ -146,5 +200,20 @@
 "Tout le monde est là ? Bon… on fera avec ce qu'on a.": {
 "f": "p3.mp3?h=9be10773",
 "d": 4.61
+},
+"Jayson a déjà trouvé. Même moi, j'avais pas fini de regarder l'image.": {
+"f": "q2-jayson.mp3?h=6e1d78e2",
+"d": 5.13,
+"t": [
+"Jayson a déjà trouvé. Même moi, je n'avais pas fini de regarder l'image."
+]
+},
+"Théo a déjà trouvé. Même moi, j'avais pas fini de regarder l'image.": {
+"f": "q2-theo.mp3?h=382b7d1b",
+"d": 4.69
+},
+"Yann a déjà trouvé. Même moi, j'avais pas fini de regarder l'image.": {
+"f": "q2-yann.mp3?h=8340a88d",
+"d": 4.77
 }
 }
