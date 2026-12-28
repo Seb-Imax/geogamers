@@ -201,6 +201,21 @@
 "f": "p3.mp3?h=9be10773",
 "d": 4.61
 },
+"Jayson a trouvé. Comme quoi, tout arrive.": {
+"f": "p5-jayson.mp3?h=0e1b5e92",
+"d": 3.9,
+"t": [
+"Jayson a trouvé. Comme quoi, tout peut arriver."
+]
+},
+"Théo a trouvé. Comme quoi, tout arrive.": {
+"f": "p5-theo.mp3?h=c0e749d3",
+"d": 3.79
+},
+"Yann a trouvé. Comme quoi, tout arrive.": {
+"f": "p5-yann.mp3?h=658191e1",
+"d": 3.5
+},
 "Jayson a déjà trouvé. Même moi, j'avais pas fini de regarder l'image.": {
 "f": "q2-jayson.mp3?h=6e1d78e2",
 "d": 5.13,
@@ -215,5 +230,41 @@
 "Yann a déjà trouvé. Même moi, j'avais pas fini de regarder l'image.": {
 "f": "q2-yann.mp3?h=8340a88d",
 "d": 4.77
+},
+"Un seul essai pour Jayson. Qui lui a donné les réponses ?": {
+"f": "q4-jayson.mp3?h=e6c0e914",
+"d": 4.8,
+"t": [
+"En un seul essai pour Jayson ? Non, qui lui a donné la réponse ?"
+]
+},
+"Un seul essai pour Théo. Qui lui a donné les réponses ?": {
+"f": "q4-theo.mp3?h=84ff729e",
+"d": 3.41,
+"t": [
+"Un seul essai pour Théo ? Non, qui lui a donné la réponse ?"
+]
+},
+"Un seul essai pour Yann. Qui lui a donné les réponses ?": {
+"f": "q4-yann.mp3?h=b80fc9d7",
+"d": 5.11,
+"t": [
+"Un seul essai pour Yann ? Non vraiment, qui lui a donné la réponse ?"
+]
+},
+"Jayson a trouvé avant que j'aie le temps de me moquer. C'est vexant.": {
+"f": "q5-jayson.mp3?h=70eeee5b",
+"d": 4.06
+},
+"Théo a trouvé avant que j'aie le temps de me moquer. C'est vexant.": {
+"f": "q5-theo.mp3?h=5a27b62b",
+"d": 4.52,
+"t": [
+"Théo a trouvé avant que j'aie le temps de me moquer. Je trouve ça très vexant."
+]
+},
+"Yann a trouvé avant que j'aie le temps de me moquer. C'est vexant.": {
+"f": "q5-yann.mp3?h=7db0dc97",
+"d": 3.75
 }
 }
