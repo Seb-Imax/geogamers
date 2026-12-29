@@ -51,7 +51,7 @@ window.Pause = (function () {
       document.querySelectorAll("body > section, #feuille").forEach((s) => (s.inert = !!m));      // rien ne se touche ni ne s'ecrit pendant la pause
       if (m && document.activeElement && !el.contains(document.activeElement)) document.activeElement.blur();
       clearTimeout(sortie);
-      if (m) { el.hidden = voile.hidden = false; if (!avant) { void el.offsetWidth; el.scrollTop = 0; } el.classList.add("is-open"); voile.classList.add("is-open"); } else { el.classList.remove("is-open"); voile.classList.remove("is-open"); sortie = setTimeout(() => { el.hidden = voile.hidden = true; confettis.textContent = ""; }, 380); }
+      if (m) { el.hidden = voile.hidden = false; if (!avant) { GEO_Fond.pause(voile); void el.offsetWidth; el.scrollTop = 0; } el.classList.add("is-open"); voile.classList.add("is-open"); } else { el.classList.remove("is-open"); voile.classList.remove("is-open"); sortie = setTimeout(() => { GEO_Fond.pause(null); el.hidden = voile.hidden = true; confettis.textContent = ""; }, 380); }
       if (m === "pause") { attendu = false; fete = 0; vue = ""; } if (opts.surMode) opts.surMode(m, avant); battre();
     }
     function montrer(v) {

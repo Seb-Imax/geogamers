@@ -14,7 +14,7 @@
   const norm = (s) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
   const vues = ["qui", "attente", "jeu", "resultat", "fin"];
-  const montrer = (v) => vues.forEach((x) => ($("#v-" + x).hidden = x !== v));
+  const montrer = (v) => { vues.forEach((x) => ($("#v-" + x).hidden = x !== v)); GEO_Fond.force(v === "jeu" ? 0 : v === "resultat" ? .4 : .56); };      // pendant la manche, la vue 360 couvre tout : le fond s'eteint
   function toast(t) { const e = h("div", { class: "toast" }, t); document.body.append(e); setTimeout(() => e.remove(), 2600); }
   function erreurFatale(msg) {
     document.body.textContent = "";

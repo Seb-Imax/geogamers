@@ -38,8 +38,8 @@ h1,h2,h3{margin:0;font-weight:600;letter-spacing:-.01em}
 button,input,select{font:inherit;color:inherit}
 
 /* ---------- 2. fond ---------- */
-.fond{position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 620px at 82% -8%,rgba(14,165,233,.07),transparent 65%),linear-gradient(165deg,var(--fond-2),var(--fond-1))}
-
+.fond{position:fixed;inset:0;z-index:-1;background:radial-gradient(900px 620px at 82% -8%,rgba(14,165,233,.08),transparent 65%),linear-gradient(165deg,#0d1117,#07090d)}
+.capsules{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}      /* les capsules lumineuses, dessinees par fond.js */
 /* ---------- 3. boutons : en relief au repos ; l'action principale est un creux qui se remplit de liquide ---------- */
 .btn{position:relative;isolation:isolate;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center;
   background:var(--surf-2);border:0;border-radius:999px;box-shadow:var(--relief-petit);
@@ -97,6 +97,10 @@ input[type=range]:focus-visible{outline:2px solid var(--bleu-2);outline-offset:4
 .logo{font-weight:500;font-size:15px;color:var(--dim)}
 .titre{font-size:36px;font-weight:700;line-height:1.08;letter-spacing:-.025em;text-wrap:balance}
 .dim{color:var(--dim)}
+/* les textes poses directement dessus : plus clairs, avec une ombre qui les detache des lumieres */
+.logo,.titre,.page > .dim,.resultat > .dim,.resultat .bandeau,.res-droite > .dim,table.det{text-shadow:0 0 5px rgba(7,9,13,.9),0 0 12px rgba(7,9,13,.9),0 0 22px rgba(7,9,13,.8)}
+.logo,.page > .dim,.resultat > .dim,.resultat .bandeau .dim,table.det .dim{color:#b7c1cb}
+.resultat .bandeau .gros{text-shadow:none;filter:drop-shadow(0 0 8px rgba(7,9,13,.9))}      /* chiffres en degrade : une ombre de texte passerait par-dessus */
 .carte-ui{background:var(--surf);border-radius:30px;padding:20px;box-shadow:var(--relief)}
 .carte-ui h2{font-size:19px}
 .pile{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
@@ -470,6 +474,7 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 /* ---------- 14. grand ecran : lisible de loin ---------- */
 @media (min-width:1100px) and (min-height:600px){
   :root{--cote:clamp(112px,12.4vh,134px)}
+  .mur{left:1.6vw;right:1.6vw;top:1.5vw;bottom:calc(76px + 1.5vw);gap:1.6vw}      /* assez d'air entre les ecrans pour voir le fond */
   .maitre .etat{font-size:21px;padding:12px 24px;border-radius:28px}
   .maitre .t-haut{font-size:22px;gap:14px;padding:8px 22px 8px 10px}
   .maitre .t-av{width:42px;height:42px;font-size:19px}
@@ -570,6 +575,7 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 .pause-ecran.is-open{opacity:1}
 .p-voile{position:fixed;inset:0;z-index:149;pointer-events:none;background:rgba(13,16,20,.52);opacity:0;transition:opacity .35s var(--coule)}
 .p-voile.is-open{opacity:1}
+.p-titre,.p-sous,.p-attente,.p-compte,.p-voeux{text-shadow:0 0 6px rgba(7,9,13,.75),0 0 20px rgba(7,9,13,.7)}
 .p-boite{width:min(680px,100%);display:grid;gap:clamp(10px,2vh,24px);text-align:center}
 .p-titre{font-size:clamp(46px,11vh,120px);font-weight:800;line-height:1;letter-spacing:-.04em}
 .p-sous,.p-attente{font-size:clamp(16px,2.6vh,26px);font-weight:500;color:#c9d0d7;font-variant-numeric:tabular-nums}
