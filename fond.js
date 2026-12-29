@@ -1,14 +1,15 @@
 /* Le fond anime des menus : des capsules de verre qui glissent lentement, eclairees par des lumieres qui passent derriere elles.
    Un seul canvas WebGL, pose dans « .fond » (derriere la page). Il ne dessine que ce qu'il faut : 30 images par seconde, rien du tout quand il est cache.
-   GEO_Fond.force(0 a 1) : 0 l'eteint (vue 360 en plein ecran), 1 pleine lumiere. GEO_Fond.pause(element) le pose dans le menu pause, par-dessus l'image floue ; pause(null) le remet derriere la page. */
+   GEO_Fond.force(0 a 1) : 0 l'eteint (vue 360 en plein ecran), 1 pleine lumiere. GEO_Fond.pause(element) le pose dans le menu pause, par-dessus l'image floue ; pause(null) le remet derriere la page.
+   GEO_Fond.niveau(1, 2, 3) : bleu, dore, rouge, comme Géo. Pendant la pause il redevient bleu, comme tous les menus. */
 window.GEO_Fond = (function () {
-  const hote = document.querySelector(".fond"), rien = { force() {}, pause() {} }; if (!hote) return rien;
+  const hote = document.querySelector(".fond"), rien = { force() {}, pause() {}, niveau() {} }; if (!hote) return rien;
   const cv = document.createElement("canvas"), gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) return rien;
   cv.className = "capsules"; cv.setAttribute("aria-hidden", "true"); hote.append(cv);
   const VS = `attribute vec2 a;attribute vec4 b;attribute vec4 c;uniform vec2 e;uniform vec3 l[5];uniform float R;varying vec2 p;varying vec4 q;varying vec4 r;varying float m;
     void main(){p=a;q=b;r=c;m=0.;for(int i=0;i<5;i++){vec2 v=l[i].xy-b.xy;v.y-=clamp(v.y,-b.w,b.w);float z=l[i].z/(1.+dot(v,v)/(R*R*.3));m+=z*z;}gl_Position=vec4(a.x/e.x*2.-1.,1.-a.y/e.y*2.,0.,1.);}`;
   /* q : centre, demi-largeur, demi-hauteur ; r : eclat, teinte, bouts fondus, graine */
-  const FS = `precision highp float;varying vec2 p;varying vec4 q;varying vec4 r;varying float m;uniform vec3 l[5];uniform float R,F,x;
+  const FS = `precision highp float;varying vec2 p;varying vec4 q;varying vec4 r;varying float m;uniform vec3 l[5];uniform float R,F,x,K;uniform vec3 A[4],B[4];
     float h(vec2 v){return fract(sin(dot(v,vec2(12.9898,78.233)))*43758.5453);}
     void main(){
       vec2 o=p-q.xy;float t=q.w-q.z;vec2 k=vec2(o.x,o.y-clamp(o.y,-t,t));float g=length(k),d=g-q.z;vec2 n=k/max(g,.001);
@@ -17,16 +18,20 @@ window.GEO_Fond = (function () {
       f=f*.75+f*m*1.1;
       float v=bord*(.23+.12*m+1.15*f)+dans*(.1+.12*m+.6*f)+halo*(.05*m+.34*f*f);
       v*=r.x*mix(1.,smoothstep(1.,.3,abs(o.y)/q.w),r.z);
-      vec3 c=mix(vec3(.03,.20,.86),vec3(.07,.62,.98),smoothstep(0.,.8,r.y*.65+v*.7));c=mix(c,vec3(.10,.80,.86),smoothstep(.72,1.,r.y)*.6);
-      c=c*v+vec3(.55,.88,1.)*v*v*.36;
+      float j=smoothstep(0.,1.,K*2.-r.w/90.);      // d'une couleur a l'autre, chaque capsule change a son tour
+      vec3 c=mix(mix(A[0],B[0],j),mix(A[1],B[1],j),smoothstep(0.,.8,r.y*.65+v*.7));c=mix(c,mix(A[2],B[2],j),smoothstep(.72,1.,r.y)*.6);
+      c=c*v+mix(A[3],B[3],j)*v*v*.36;
       gl_FragColor=vec4(max(vec3(0.),c*F+(h(gl_FragCoord.xy+r.w)-.5)/255.*step(.002,v)),0.);
     }`;
   const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) { cv.remove(); return rien; }
   gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE); gl.clearColor(0, 0, 0, 0);
   const NF = 10; [["a", 2, 0], ["b", 4, 2], ["c", 4, 6]].forEach(([n, k, o]) => { const i = gl.getAttribLocation(pr, n); gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, k, gl.FLOAT, false, NF * 4, o * 4); });
-  const U = Object.fromEntries(["e", "l", "R", "F", "x"].map((n) => [n, gl.getUniformLocation(pr, n)]));
+  const U = Object.fromEntries(["e", "l", "R", "F", "x", "K", "A", "B"].map((n) => [n, gl.getUniformLocation(pr, n)]));
 
+  /* par niveau : la teinte sombre, la teinte vive, sa variante, l'eclat */
+  const COULEURS = { 1: [.03, .20, .86, .07, .62, .98, .10, .80, .86, .55, .88, 1], 2: [.50, .20, .01, .92, .60, .12, .98, .76, .30, 1, .92, .66], 3: [.52, .02, .07, .94, .20, .19, .98, .38, .26, 1, .78, .70] };
+  let voulu = 1, deC = 1, versC = 1, passe = 1;
   let W = 0, H = 0, hm = 0, u = 60, L = [], tab = null, niveau = 0, T = 7 + 300 * Math.random();      // T : l'heure du fond, en secondes
   const DEF = [1, .75, .55], hasard = Math.random, entre = (a, b) => a + (b - a) * hasard(), calme = matchMedia("(prefers-reduced-motion: reduce)");
   /* une capsule nait, glisse et s'eteint, puis renait ailleurs : le dessin n'est jamais deux fois le meme */
@@ -50,7 +55,8 @@ window.GEO_Fond = (function () {
     }
     /* cinq lumieres se promenent derriere, chacune a son rythme */
     const t = T * (calme.matches ? .25 : 1), lum = [[.23, .31, 0, .19], [.17, .27, 2.1, .23], [.29, .21, 4.2, .16], [.13, .19, 5.5, .29], [.19, .24, 1.1, .21]].flatMap(([a, b, p, c], i) => [W * ((i + .5) / 5 + .26 * Math.sin(t * a + p)), H * (.5 + .5 * Math.sin(t * b + p * 1.7)), .72 + .4 * Math.sin(t * c * 3 + p)]);
-    gl.uniform3fv(U.l, lum); gl.uniform1f(U.R, u * 2.7); gl.uniform1f(U.F, eclat); gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferData(gl.ARRAY_BUFFER, tab, gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, L.length * 6);
+    gl.uniform3fv(U.l, lum); gl.uniform1f(U.R, u * 2.7); gl.uniform1f(U.F, eclat);
+    const n = enPause ? 1 : voulu; if (passe >= 1 && n !== versC) { deC = versC; versC = n; passe = 0; } passe = Math.min(1, passe + dt / 1.3); gl.uniform3fv(U.A, COULEURS[deC]); gl.uniform3fv(U.B, COULEURS[versC]); gl.uniform1f(U.K, passe); gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferData(gl.ARRAY_BUFFER, tab, gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, L.length * 6);
   }
 
   let but = .56, eclat = 0, regle = false, ref = 0, avant = 0, vu = 0, lent = 0, nb = 0, perdu = false, enPause = 0;
@@ -64,5 +70,5 @@ window.GEO_Fond = (function () {
   }
   /* il laisse d'abord la page se charger, puis se leve doucement */
   const partir = () => setTimeout(() => { avant = vu = performance.now(); requestAnimationFrame(image); }, 350); if (document.readyState === "complete") partir(); else addEventListener("load", partir);
-  return { force(v) { but = v; }, pause(e) { enPause = e ? .42 : 0; if (perdu) return; if (e && !but) eclat = 0; (e || hote).prepend(cv); if (!e && !but) { eclat = 0; cv.hidden = true; } }, etat: () => ({ niveau, n: L.length, eclat, w: cv.width, h: cv.height }) };
+  return { force(v) { but = v; }, niveau(n) { voulu = COULEURS[n] ? n : 1; }, pause(e) { enPause = e ? .42 : 0; if (perdu) return; if (e && !but) eclat = 0; (e || hote).prepend(cv); if (!e && !but) { eclat = 0; cv.hidden = true; } }, etat: () => ({ couleur: versC, passe, niveau, n: L.length, eclat, w: cv.width, h: cv.height }) };
 })();

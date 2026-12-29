@@ -4,7 +4,7 @@
   const stock = { lire: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, ecrire: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, suppr: (k) => { try { localStorage.removeItem(k); } catch {} } };
   const cle = (i) => "m" + i;
   const vues = ["debut", "lobby", "jeu", "resultat", "fin"];
-  const LUEUR = { debut: .85, lobby: .8, jeu: 1.25, resultat: .5, fin: .85 }, montrer = (v) => { vues.forEach((x) => ($("#v-" + x).hidden = x !== v)); GEO_Fond.force(LUEUR[v]); };
+  const LUEUR = { debut: .85, lobby: .8, jeu: 1.25, resultat: .5, fin: .85 }, montrer = (v) => { vues.forEach((x) => ($("#v-" + x).hidden = x !== v)); GEO_Fond.force(LUEUR[v]); if (v !== "jeu") GEO_Fond.niveau(1); };      // les menus restent bleus
   const toast = (t) => { const e = h("div", { class: "toast" }, t); document.body.append(e); setTimeout(() => e.remove(), 3000); };
 
   let jeux, manches, solutions = {};
@@ -253,7 +253,7 @@
       const difM = GEO.difficulteDe(partie.config, ((partie.config || {}).ordre || [])[etat.idx]);
       mur.manche(etat.idx, mc ? mc.pano : null, difM); geoTele.manche(etat.idx, difM);
       const avecMur = voirMur && valeurs(joueurs).length > 0;
-      $("#mur").hidden = !avecMur; $("#v-jeu .scene").hidden = avecMur; GEO_Fond.force(avecMur ? LUEUR.jeu : 0);      // derriere les ecrans des joueurs : les capsules, plus la vue du jeu
+      $("#mur").hidden = !avecMur; $("#v-jeu .scene").hidden = avecMur; GEO_Fond.force(avecMur ? LUEUR.jeu : 0); GEO_Fond.niveau(difM);      // derriere les ecrans des joueurs : les capsules, a la couleur du niveau
       $("#hud-classement").hidden = avecMur;
       $("#btn-vue").hidden = !valeurs(joueurs).length; outil("#btn-vue", avecMur ? "Vue 360°" : "Vue des joueurs"); $("#btn-vue").classList.toggle("vers-mur", !avecMur);
       if (avecMur) mur.maj(joueurs, (partie.essais || {})[cle(etat.idx)], (partie.reponses || {})[cle(etat.idx)]);
