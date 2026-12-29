@@ -102,7 +102,7 @@ window.Geo = function (hote, opts) {
       }
     }
     if (!grains.length && !ruban.length && !comete.length && !fumees.length) { if (sil && sale) { sg.clearRect(0, 0, sil.width, sil.height); sil.style.display = "none"; sale = null; } return; }
-    const q = Math.min(1.5, window.devicePixelRatio || 1), W = Math.round(innerWidth * q), Hh = Math.round(innerHeight * q);
+    const q = opts.ecran ? 1 : Math.min(1.5, window.devicePixelRatio || 1), [eL, eH] = opts.ecran || [innerWidth, innerHeight], W = Math.round(eL * q), Hh = Math.round(eH * q);      // ecran : la taille de la scene, si ce n'est pas la fenetre (intro)
     if (!sil) { sil = document.createElement("canvas"); sil.className = "geo-sillage"; hote.insertBefore(sil, hC); sg = sil.getContext("2d"); }
     if (sil.width !== W || sil.height !== Hh) { sil.width = W; sil.height = Hh; sale = null; } sil.style.display = "";
     sg.setTransform(q, 0, 0, q, 0, 0); if (sale) sg.clearRect(sale[0], sale[1], sale[2] - sale[0], sale[3] - sale[1]);
@@ -121,7 +121,7 @@ window.Geo = function (hote, opts) {
       sg.globalAlpha = opa * k * .95; if (o.creux && R > 2) { sg.lineWidth = Math.max(1, R * .36); sg.strokeRect(o.x - R * .82, o.y - R * .82, R * 1.64, R * 1.64); } else sg.fillRect(o.x - R, o.y - R, R * 2, R * 2);
       sali(o.x, o.y, R * 2.2 + 2);
     }
-    sale = b[0] < b[2] ? b : [0, 0, innerWidth, innerHeight];
+    sale = b[0] < b[2] ? b : [0, 0, eL, eH];
   }
 
   /* le grand trait de lumiere du looping : large en tete, effile derriere, avec deux fils fins qui s'attardent */

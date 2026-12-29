@@ -1,331 +1,249 @@
-/* GeoGamers : intro animee (environ 40 s), jouee sur l'ecran du maitre avant la partie.
-   - s'adapte aux joueurs connectes (photo, pseudo, couleur) et aux manches choisies
-   - tout est cale sur une musique trap / phonk generee en direct (Web Audio, aucun fichier)
-   - style de l'interface du jeu : graphite, verre depoli, blanc, couleurs des joueurs */
+/* GeoGamers : l'intro (40 s), jouee sur l'ecran du maitre avant la partie. Bouton « Lancer l'intro » du salon.
+   - la bande-son (medias/intro.mp3) : la musique de Seb en boucle sur les mesures, sa voix pour Géo, des effets ; medias/intro.json : le tempo, et le volume de la voix pour la bouche de Géo
+   - une seule toile, 1920 x 1080 (moins si l'ordinateur ne suit pas) ; les joueurs connectes y sont avec leur photo et leur couleur
+   - Echap ou « Passer » pour quitter ; a la fin, retour au salon */
 window.GEO_Intro = (function () {
   "use strict";
-  const BPM = 90, B = 60 / BPM, FIN = 60;            // FIN en temps (beats)
+  const V = ((document.currentScript || {}).src || "").split("?")[1] || "", vers = (u) => u + (V ? "?" + V : "");
+  /* ---------- le film : tout est une fonction du temps (en battements de la musique, 105 par minute) ---------- */
+  async function Motion(toile, o) {
+  const W = 1920, H = 1080, g = toile.getContext("2d", { alpha: false }), TAU = Math.PI * 2; let R = 1; const definition = (k) => { R = k; toile.width = Math.round(W * k); toile.height = Math.round(H * k); }; definition(o.definition || 1);
+  const { pre: PRE, bt: BT, dur: DUR, voix: VOIX } = o.son, J = o.joueurs;
+  const C = { bg: "#0f1115", surf: "#1c2026", surf2: "#262c34", creux: "#0c0f12", fg: "#f1f4f7", dim: "#8b949e", b1: "#0ea5e9", b2: "#38bdf8", tq: "#2ec4b6", ok: "#22c55e", mal: "#ef4444", or: "#f2c14e", rouge: "#f43f46" };
+  /* ---------- outils ---------- */
+  const cl = (x, a = 0, z = 1) => Math.max(a, Math.min(z, x)), mel = (a, z, k) => a + (z - a) * k, s_ = (b, a, d) => cl((b - a) / d);
+  const out = (x) => 1 - Math.pow(1 - x, 4), expo = (x) => (x >= 1 ? 1 : 1 - Math.pow(2, -10 * x)), inn = (x) => x * x * x, inx = (x) => (x <= 0 ? 0 : Math.pow(2, 10 * x - 10)), io = (x) => (x < .5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2), dou = (x) => x * x * (3 - 2 * x);
+  const back = (x, s = 1.9) => 1 + (s + 1) * Math.pow(x - 1, 3) + s * Math.pow(x - 1, 2), chute = (b, a, v) => (b < a ? 0 : Math.exp(-(b - a) * v));
+  let graine = 11; const al = () => ((graine = (graine * 16807) % 2147483647) / 2147483647);
+  const police = (t, w = 800) => (g.font = `${w} ${t}px Outfit`);
+  const avec = (f) => { g.save(); f(); g.restore(); };
+  const toileDe = (w, h, f) => { const c = document.createElement("canvas"); c.width = w; c.height = h; f(c.getContext("2d"), w, h); return c; };
+  const hex = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+  const MEMO = {}; const memo = (k, f) => MEMO[k] || (MEMO[k] = f());
+  const liquide = (x0, x1, y0 = 0, y1 = 0) => { const d = g.createLinearGradient(x0, y0, x1, y1); d.addColorStop(0, C.b1); d.addColorStop(.5, C.b2); d.addColorStop(1, C.tq); return d; };
+  function lueur(x, y, r, coul, a) { if (a <= .003) return; const im = memo("l" + coul, () => toileDe(256, 256, (q) => { const d = q.createRadialGradient(128, 128, 0, 128, 128, 128); for (const [p, v] of [[0, 1], [.2, .7], [.45, .32], [.7, .1], [1, 0]]) d.addColorStop(p, hex(coul, v)); q.fillStyle = d; q.fillRect(0, 0, 256, 256); })); g.save(); g.globalAlpha *= a; g.globalCompositeOperation = "lighter"; g.drawImage(im, x - r, y - r, r * 2, r * 2); g.restore(); }
+  /* un texte ; ls : espace entre lettres, en em */
+  function txt(s, x, y, t, p = {}) { if ((p.a ?? 1) <= .003) return 0; g.save(); police(t, p.w || 800); g.letterSpacing = (p.ls || 0) * t + "px"; g.textAlign = p.al || "center"; g.textBaseline = p.base || "alphabetic"; g.globalAlpha *= p.a ?? 1; const dx = p.al === "left" ? 0 : (p.ls || 0) * t / 2;
+    if (p.trait) { const im = memo(["t", s, t, p.trait, p.c, p.ls].join(), () => { const l = g.measureText(s).width; return toileDe(Math.ceil(l + 40), Math.ceil(t * 1.7), (q) => { q.font = g.font; q.letterSpacing = g.letterSpacing; q.lineJoin = "round"; q.lineWidth = p.trait * 2; q.strokeStyle = q.fillStyle = p.c || C.fg; q.strokeText(s, 20, t * 1.25); q.globalCompositeOperation = "destination-out"; q.fillText(s, 20, t * 1.25); }); }); g.drawImage(im, x + dx - 20, y - t * 1.25); } else { g.fillStyle = p.c || C.fg; g.fillText(s, x + dx, y); } const l = g.measureText(s).width; g.restore(); return l; }
+  const large = (s, t, ls = 0, w = 800) => { g.save(); police(t, w); g.letterSpacing = ls * t + "px"; const l = g.measureText(s).width; g.restore(); return l; };
+  const tenir = (s, t, max, ls = 0) => Math.min(t, t * max / large(s, t, ls));
+  /* place de chaque lettre, centree sur x (ou a partir de x) */
+  function lettres(s, t, ls = 0, al2 = "center") { police(t); g.letterSpacing = "0px"; const l = []; let x = 0; for (let i = 0; i < s.length; i++) { const av = g.measureText(s.slice(0, i)).width + i * ls * t; l.push({ c: s[i], x: av, w: g.measureText(s[i]).width }); } x = g.measureText(s).width + (s.length - 1) * ls * t; const d = al2 === "center" ? -x / 2 : 0; l.forEach((q) => (q.x += d)); l.total = x; return l; }
+  /* des mots qui montent de derriere une ligne, l'un apres l'autre */
+  function monte(s, x, y, t, b, a, p = {}) { const mots = s.split(" "), ls = p.ls || 0, esp = large(" ", t, ls) + ls * t, l = mots.map((m) => large(m, t, ls)), tot = l.reduce((q, v) => q + v, 0) + esp * (mots.length - 1); let cx = p.al === "left" ? x : x - tot / 2;
+    mots.forEach((m, i) => { const k = expo(s_(b, a + i * (p.pas ?? .12), p.d || .8)), z = p.fin ? inn(s_(b, p.fin + i * .04, .35)) : 0; if (k > 0 && z < 1) avec(() => { g.beginPath(); g.rect(cx - t * .1, y - t * 1.02, l[i] + t * .25, t * 1.3); g.clip(); txt(m, cx, y + (1 - k) * t * 1.15 - z * t * 1.25, t, { al: "left", ls, c: typeof p.c === "function" ? p.c(i, m) : p.c, trait: p.trait, w: p.w }); }); cx += l[i] + esp; }); return tot; }
+  /* un mot qui claque : il arrive de tout pres et s'arrete net */
+  function claque(s, x, y, t, b, a, p = {}) { if (b < a) return; const k = expo(s_(b, a, p.d || .45)), z = p.fin ? inx(s_(b, p.fin - .3, .3)) : 0; if (z >= 1) return; const e = mel(p.de || 1.55, 1, k) * (1 + (b - a) * (p.derive ?? .018)) * (1 + z * (p.sort ?? .5)); avec(() => { g.translate(x, y); g.rotate((p.rot || 0) * (1 - k * .0)); g.scale(e, e); txt(s, 0, 0, t, { ...p, a: cl(k * 2.2) * (1 - z) * (p.a ?? 1), base: p.base || "middle" }); }); }
+  const coche = (x, y, r, k, c = C.ok) => { if (k <= 0) return; const e = back(cl(k * 1.4), 2.6); lueur(x, y, r * 2.4, c, .45 * cl(k)); avec(() => { g.translate(x, y); g.scale(e, e); g.fillStyle = c; g.beginPath(); g.arc(0, 0, r, 0, TAU); g.fill(); g.strokeStyle = "#06210f"; g.lineWidth = r * .24; g.lineCap = g.lineJoin = "round"; const q = cl(k * 1.6 - .35); g.beginPath(); g.moveTo(-r * .42, r * .04); const m = Math.min(1, q * 2.4); g.lineTo(mel(-r * .42, -r * .1, m), mel(r * .04, r * .36, m)); if (q > .42) { const n = (q - .42) / .58; g.lineTo(mel(-r * .1, r * .46, n), mel(r * .36, -r * .32, n)); } if (q > 0) g.stroke(); }); };
+  const croix = (x, y, r, k, c = C.mal, w = .3) => { if (k <= 0) return; g.save(); g.strokeStyle = c; g.lineWidth = r * w; g.lineCap = "round"; const a = out(cl(k * 2)), z = out(cl(k * 2 - .7)); g.beginPath(); g.moveTo(x - r, y - r); g.lineTo(x - r + 2 * r * a, y - r + 2 * r * a); if (z > 0) { g.moveTo(x + r, y - r); g.lineTo(x + r - 2 * r * z, y - r + 2 * r * z); } g.stroke(); g.restore(); };
+  /* surfaces du jeu : en relief, en creux */
+  const boite = (w, h, r, creux, coul) => memo(["b", w, h, r, creux, coul].join(), () => toileDe(w + 160, h + 160, (q) => { q.translate(80, 80); const f = (d, c, dy, dx = 0) => { q.save(); q.shadowColor = c; q.shadowBlur = d; q.shadowOffsetY = dy; q.shadowOffsetX = dx; q.fillStyle = C.surf; q.beginPath(); q.roundRect(0, 0, w, h, r); q.fill(); q.restore(); };
+    if (!creux) f(60, "rgba(0,0,0,.6)", 24); const d = q.createLinearGradient(0, 0, 0, h); if (creux) { d.addColorStop(0, "#08090c"); d.addColorStop(1, "#14181d"); } else { d.addColorStop(0, C.surf2); d.addColorStop(1, C.surf); } q.fillStyle = d; q.beginPath(); q.roundRect(0, 0, w, h, r); q.fill();
+    q.lineWidth = 2; const e = q.createLinearGradient(0, 0, 0, h); e.addColorStop(0, creux ? "rgba(0,0,0,.5)" : "rgba(255,255,255,.16)"); e.addColorStop(1, creux ? "rgba(255,255,255,.12)" : "rgba(255,255,255,.02)"); q.strokeStyle = coul || e; if (coul) q.lineWidth = 5; q.beginPath(); q.roundRect(1, 1, w - 2, h - 2, r); q.stroke(); }));
+  const poserBoite = (x, y, w, h, r, creux, coul) => g.drawImage(boite(w, h, r, creux, coul), x - w / 2 - 80, y - h / 2 - 80);
 
-  /* =====================================================================
-     MUSIQUE : composee a l'avance, note par note, sur l'horloge audio.
-     compose(ctx, sortie, t0) marche aussi hors ligne (OfflineAudioContext).
-     ===================================================================== */
-  function compose(ctx, dest, t0) {
-    const S = B / 4;                                  // une double-croche
-    const at = (beat) => t0 + beat * B;
-    const bruit = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
-    { const d = bruit.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
-    const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 4; comp.attack.value = 0.004; comp.release.value = 0.18;
-    const maitre = ctx.createGain(), lim = ctx.createDynamicsCompressor(); maitre.gain.value = 0.42; lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.1; comp.connect(maitre).connect(lim).connect(dest);
-    const musique = ctx.createBiquadFilter(); musique.type = "lowpass"; musique.frequency.value = 20000; musique.Q.value = 0.8; musique.connect(comp);
-    const rev = ctx.createConvolver(); { const n = ctx.sampleRate * 2.2, ir = ctx.createBuffer(2, n, ctx.sampleRate);
-      for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 3.2); } rev.buffer = ir; }
-    const revG = ctx.createGain(); revG.gain.value = 0.32; rev.connect(revG).connect(comp);
-    const courbe = new Float32Array(1024); for (let i = 0; i < 1024; i++) courbe[i] = Math.tanh((i / 512 - 1) * 3.2);
-    const env = (g, t, a, v, r) => { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(0.0001, t + a + r); };
-    const src = (t, d, sortie) => { const n = ctx.createBufferSource(); n.buffer = bruit; n.connect(sortie); n.start(t, Math.random()); n.stop(t + d); return n; };
+  /* ---------- le relief : des courbes de niveau, comme sur une carte ---------- */
+  const RL = 2560, RT = 1600; function relief(coul, larg = 2.2) { return memo("r" + coul + larg, () => toileDe(RL, RT, (q) => {
+    const nx = 321, ny = 201, n = memo("bruit", () => { graine = 77; const T = Array.from({ length: 4 }, () => Array.from({ length: 1200 }, al)), v = new Float32Array(nx * ny); for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { let s = 0, a = 1; for (let k = 0; k < 4; k++) { const f = 1 / (64 / 2 ** k), X = x * f, Y = y * f, i = X | 0, j = Y | 0, u = dou(X - i), w = dou(Y - j), p = (c, d) => T[k][(c + d * 41) % 1200]; s += a * mel(mel(p(i, j), p(i + 1, j), u), mel(p(i, j + 1), p(i + 1, j + 1), u), w); a *= .42; } v[y * nx + x] = s; } return v; });
+    const px = RL / (nx - 1), py = RT / (ny - 1); q.strokeStyle = coul; q.lineCap = "round"; for (let k = 0; k < 17; k++) { const L = .42 + k * .066; q.lineWidth = k % 4 ? larg * .62 : larg * 1.25; q.beginPath(); for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) { const a = n[y * nx + x] - L, b = n[y * nx + x + 1] - L, c = n[(y + 1) * nx + x + 1] - L, d = n[(y + 1) * nx + x] - L, P = []; if (a * b < 0) P.push([x + a / (a - b), y]); if (b * c < 0) P.push([x + 1, y + b / (b - c)]); if (d * c < 0) P.push([x + d / (d - c), y + 1]); if (a * d < 0) P.push([x, y + a / (a - d)]); for (let i = 0; i + 1 < P.length; i += 2) { q.moveTo(P[i][0] * px, P[i][1] * py); q.lineTo(P[i + 1][0] * px, P[i + 1][1] * py); } } q.stroke(); } })); }
+  graine = 5; const POUDRE = Array.from({ length: 120 }, () => ({ x: al() * 2 - 1, y: al() * 2 - 1, z: al(), r: .6 + al() * 1.6 }));
+  function fond(b, coul, f = 1, vit = .05) {
+    const d = g.createLinearGradient(0, 0, W * .3, H); d.addColorStop(0, "#1a1e24"); d.addColorStop(1, "#0b0d10"); g.fillStyle = d; g.fillRect(0, 0, W, H);
+    const p = pouls(b); lueur(W * .5 + Math.sin(b * .31) * 420, H * .46 + Math.cos(b * .23) * 180, 1100, coul, (.16 + p * .1) * f); lueur(W * .84, H * .02, 820, coul, .12 * f);
+    const e = 1 + ((b * vit) % 1) * .0 + .06 * Math.sin(b * .17) + p * .012; avec(() => { g.globalAlpha = .10 + p * .05; g.translate(W / 2 + Math.sin(b * .11) * 120, H / 2 + Math.cos(b * .13) * 90); g.rotate(Math.sin(b * .05) * .05); g.scale(e, e); g.drawImage(relief(coul), -RL / 2, -RT / 2); });
+    g.save(); g.fillStyle = "#fff"; for (const q of POUDRE) { const z = 1 - ((q.z + b * vit) % 1), k = .35 / (z + .08), x = W / 2 + q.x * W * .6 * k, y = H / 2 + q.y * H * .6 * k; if (x < 0 || x > W || y < 0 || y > H) continue; g.globalAlpha = cl((1 - z) * 1.5) * .5; const r = q.r * k * 1.1; g.fillRect(x - r / 2, y - r / 2, r, r); } g.restore();
+  }
+  const FRAPPES = [0, 8, 9, 10, 12, 15, 18.05, 22.05, 24, 27, 28.05, 30, 32, 38, 41.9, 44, 49.9, 56, 60, 61, 62, 64], FORCE = { 0: 26, 12: 16, 15: 18, 32: 18, 44: 20, 56: 24, 64: 30, 38: 14, 41.9: 14, 49.9: 20, 60: 14, 62: 16 };
+  const pouls = (b) => { const m = ((b % 4) + 4) % 4; return b < 0 || b > 64.5 ? chute(b, 64, 2) : Math.max(chute(m, 0, 3.2), chute(m, 2, 3.4) * .7, m % 1 >= 0 && Math.floor(m) % 2 ? Math.exp(-(m % 1) * 5) * .45 : 0); };
+  const secousse = (b) => { let a = 0; for (const f of FRAPPES) if (b >= f && b < f + 1.2) a += (FORCE[f] || 8) * Math.exp(-(b - f) * 5.5); return a; };
 
-    function kick(t, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(160, t); o.frequency.exponentialRampToValueAtTime(42, t + 0.12);
-      env(g, t, 0.002, 0.95 * (v || 1), 0.32); o.connect(g).connect(musique); o.start(t); o.stop(t + 0.4);
-      const f = ctx.createBiquadFilter(), gc = ctx.createGain(); f.type = "highpass"; f.frequency.value = 3000; env(gc, t, 0.001, 0.25, 0.015); f.connect(gc).connect(musique); src(t, 0.03, f); }
-    function snare(t, v) { v = v || 1;
-      const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = "bandpass"; f.frequency.value = 2200; f.Q.value = 0.7; env(g, t, 0.001, 0.7 * v, 0.17); f.connect(g); g.connect(musique); g.connect(rev); src(t, 0.25, f);
-      const o = ctx.createOscillator(), go = ctx.createGain(); o.type = "triangle"; o.frequency.setValueAtTime(240, t); o.frequency.exponentialRampToValueAtTime(170, t + 0.08); env(go, t, 0.001, 0.4 * v, 0.09); o.connect(go).connect(musique); o.start(t); o.stop(t + 0.15);
-      const cl = ctx.createBiquadFilter(), gcl = ctx.createGain(); cl.type = "highpass"; cl.frequency.value = 1200; env(gcl, t + 0.008, 0.001, 0.35 * v, 0.06); cl.connect(gcl).connect(musique); src(t + 0.008, 0.1, cl); }
-    function hat(t, v, ouvert) { const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = "highpass"; f.frequency.value = 8200; env(g, t, 0.001, 0.22 * (v || 1), ouvert ? 0.22 : 0.035); f.connect(g).connect(musique); src(t, ouvert ? 0.3 : 0.06, f); }
-    function bass(t, f1, dur, f2) {                  // 808 saturee qui glisse vers la note suivante
-      const o = ctx.createOscillator(), pre = ctx.createGain(), ws = ctx.createWaveShaper(), g = ctx.createGain(); ws.curve = courbe; o.type = "sine"; o.frequency.setValueAtTime(f1, t);
-      if (f2) { o.frequency.setValueAtTime(f1, t + dur * 0.62); o.frequency.exponentialRampToValueAtTime(f2, t + dur * 0.92); }
-      pre.gain.value = 1.6; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.01); g.gain.setValueAtTime(0.45, t + dur * 0.8); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      o.connect(pre).connect(ws).connect(g).connect(musique); o.start(t); o.stop(t + dur + 0.05); }
-    function cloche(t, f, v) {                       // lead facon phonk (cloche metallique)
-      const bp = ctx.createBiquadFilter(), g = ctx.createGain(); bp.type = "bandpass"; bp.frequency.value = f * 2.1; bp.Q.value = 1.4;
-      [1, 1.4836].forEach((m) => { const o = ctx.createOscillator(); o.type = "square"; o.frequency.value = f * m; o.connect(bp); o.start(t); o.stop(t + 0.4); });
-      env(g, t, 0.002, 0.2 * (v || 1), 0.26); bp.connect(g); g.connect(musique); g.connect(rev); }
-    function nappe(t, notes, dur, v, coupure) {
-      const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = "lowpass"; f.frequency.setValueAtTime(coupure || 1400, t); f.Q.value = 2;
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07 * (v || 1), t + 0.25); g.gain.setValueAtTime(0.07 * (v || 1), t + dur - 0.2); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-      notes.forEach((n) => [-6, 6].forEach((dt) => { const o = ctx.createOscillator(); o.type = "sawtooth"; o.frequency.value = n; o.detune.value = dt; o.connect(f); o.start(t); o.stop(t + dur + 0.05); }));
-      f.connect(g); g.connect(musique); g.connect(rev); }
-    function impact(t, v) { v = v || 1; const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(30, t + 1.1);
-      env(g, t, 0.003, 0.9 * v, 1.3); o.connect(g).connect(comp); o.start(t); o.stop(t + 1.5);
-      const f = ctx.createBiquadFilter(), gn = ctx.createGain(); f.type = "highpass"; f.frequency.value = 4000; env(gn, t, 0.002, 0.28 * v, 1.6); f.connect(gn); gn.connect(comp); gn.connect(rev); src(t, 1.8, f); }
-    function souffle(t, dur, v) { const f = ctx.createBiquadFilter(), g = ctx.createGain(); f.type = "bandpass"; f.Q.value = 2.5;
-      f.frequency.setValueAtTime(400, t); f.frequency.exponentialRampToValueAtTime(7000, t + dur);
-      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25 * (v || 1), t + dur * 0.92); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.04);
-      f.connect(g).connect(comp); const n = ctx.createBufferSource(); n.buffer = bruit; n.loop = true; n.connect(f); n.start(t); n.stop(t + dur + 0.1); }
-    const swoosh = (t) => souffle(t - 0.18, 0.2, 0.7);
-    function bip(t, f, v) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "square"; o.frequency.value = f; env(g, t, 0.002, 0.09 * (v || 1), 0.12); o.connect(g).connect(comp); o.start(t); o.stop(t + 0.2); }
-    function tic(t) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = "square"; o.frequency.value = 2400; env(g, t, 0.001, 0.07, 0.02); o.connect(g).connect(comp); o.start(t); o.stop(t + 0.05); }
+  /* ---------- le globe ---------- */
+  graine = 23; const GLOBE = Array.from({ length: 1500 }, (_, i) => { const y = 1 - (i + .5) / 750, r = Math.sqrt(1 - y * y), a = i * 2.399963; const x = Math.cos(a) * r, z = Math.sin(a) * r, t = Math.sin(x * 3.1 + 1) + Math.sin(y * 4.3 + z * 2) + Math.sin(z * 3.7 - x * 2.2 + .6); return { x, y, z, terre: t > .25 }; });
+  function globe(cx, cy, R, ang, coul, a) { if (a <= .01) return; const c = Math.cos(ang), s = Math.sin(ang), ti = .42, ct = Math.cos(ti), st = Math.sin(ti); lueur(cx, cy, R * 1.7, coul, a * .3); g.save();
+    g.strokeStyle = coul; g.lineWidth = 2; g.globalAlpha = a * .5; g.beginPath(); g.arc(cx, cy, R, 0, TAU); g.stroke();
+    for (const p of GLOBE) { const x = p.x * c - p.z * s, z0 = p.x * s + p.z * c, y = p.y * ct - z0 * st, z = p.y * st + z0 * ct, k = 1 / (1.9 - z * .55) * 1.35; if (z < -.25 && !p.terre) continue; g.globalAlpha = a * (z > 0 ? .25 + z * .75 : .14) * (p.terre ? 1 : .28); g.fillStyle = p.terre ? coul : "#fff"; const r = (p.terre ? 5.2 : 2.2) * (.6 + z * .5) * R / 430; if (r > .4) g.fillRect(cx + x * R * k * .93 - r / 2, cy - y * R * k * .93 - r / 2, r, r); }
+    g.restore(); }
+  function onde(x, y, b, a, R, coul, e = 10) { const k = s_(b, a, 1.5); if (k <= 0 || k >= 1) return; g.save(); g.strokeStyle = coul; g.globalAlpha *= (1 - k) ** 1.6; g.lineWidth = e * (1 - k) + 1; g.beginPath(); g.arc(x, y, R * expo(k), 0, TAU); g.stroke(); g.restore(); }
+  graine = 41; const RAIS = Array.from({ length: 56 }, () => ({ a: al() * TAU, d: .7 + al() * .6, l: .2 + al() * .5, e: 1.5 + al() * 5 }));
+  function eclats(x, y, b, a, R, coul) { const k = s_(b, a, .95); if (k <= 0 || k >= 1) return; g.save(); g.strokeStyle = coul; g.lineCap = "round"; for (const r of RAIS) { const d1 = R * r.d * expo(k), d0 = d1 * (1 - r.l * (1 - k)); g.globalAlpha = (1 - k) * .85; g.lineWidth = r.e * (1 - k) + .6; g.beginPath(); g.moveTo(x + Math.cos(r.a) * d0, y + Math.sin(r.a) * d0); g.lineTo(x + Math.cos(r.a) * d1, y + Math.sin(r.a) * d1); g.stroke(); } g.restore(); }
+  const eclair = (b, a, f = .7, coul = "#fff", v = 6) => { const k = chute(b, a, v) * f; if (k > .01) { g.save(); g.globalAlpha = k; g.fillStyle = coul; g.fillRect(0, 0, W, H); g.restore(); } };
 
-    // harmonie en fa mineur : Fm - Db - Eb - Cm
-    const RAC = [87.31, 69.3, 77.78, 65.41], ACC = [[174.6, 207.7, 261.6], [138.6, 174.6, 207.7], [155.6, 196, 233.1], [130.8, 155.6, 196]];
-    const F5 = 698.5, Ab5 = 830.6, Bb5 = 932.3, C6 = 1046.5, Db6 = 1108.7, Eb6 = 1244.5, G5 = 784;
-    const RIFF = [[0, F5], [3, Ab5], [6, C6], [8, Db6], [10, C6], [11, Ab5], [14, G5]];
-    const RIFF2 = [[0, F5], [3, Ab5], [6, C6], [8, Eb6], [10, Db6], [11, C6], [13, Bb5], [14, Ab5]];
-    const KICK = [0, 7, 10], KICK2 = [0, 3, 7, 10, 14];
-    function mesure(m, o) {
-      const t = at(m * 4), hm = Math.floor(m) % 4, k = o.kick2 ? KICK2 : KICK;
-      if (o.nappe) nappe(t, ACC[hm], 4 * B, o.nappe, o.coupure);
-      if (o.bass) k.forEach((s, i) => { const fin = (k[i + 1] != null ? k[i + 1] : 16) - s; bass(t + s * S, RAC[hm], fin * S, i === k.length - 1 ? RAC[(hm + 1) % 4] : null); });
-      if (o.kick) k.forEach((s) => kick(t + s * S));
-      if (o.snare) [4, 12].forEach((s) => snare(t + s * S));
-      if (o.hats) for (let s = 0; s < 16; s++) {
-        const roll = o.roll && s >= 12;
-        if (o.doubles || roll) { hat(t + s * S, s % 2 ? 0.5 : 0.9); hat(t + s * S + S / 2, 0.45); if (roll && s >= 14) { hat(t + s * S + S / 4, 0.4); hat(t + s * S + 3 * S / 4, 0.4); } }
-        else if (s % 2 === 0 || o.hats > 1) hat(t + s * S, s % 4 === 0 ? 1 : 0.6, s === 14 && Math.floor(m) % 2);
-      }
-      if (o.riff) (Math.floor(m) % 2 ? RIFF2 : RIFF).forEach(([s, f]) => cloche(t + s * S, f, o.riff));
-    }
+  /* ---------- les images des jeux, floutees une seule fois ---------- */
+  const IM = await Promise.all(o.images.map((u) => new Promise((r) => { const i = new Image(); i.onload = () => { const p = toileDe(16, 9, (q) => q.drawImage(i, 0, 0, 16, 9)).getContext("2d").getImageData(0, 0, 16, 9).data; let m = 0; for (let k = 0; k < p.length; k += 4) m += p[k] * .3 + p[k + 1] * .59 + p[k + 2] * .11; m /= 144; r(toileDe(960, 540, (q) => { q.filter = `blur(8px) saturate(1.4) brightness(${cl(128 / m, .6, 2).toFixed(2)})`; const e = Math.max(1000 / i.width, 580 / i.height); q.drawImage(i, 480 - i.width * e / 2, 270 - i.height * e / 2, i.width * e, i.height * e); })); }; i.onerror = () => r(null); i.src = u; }))).then((l) => l.filter(Boolean));
+  const PH = await Promise.all(J.map((j) => j.photo ? new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = j.photo; }) : null));
+  function avatar(i, x, y, r) { const j = J[i]; g.save(); g.beginPath(); g.arc(x, y, r, 0, TAU); g.fillStyle = j.couleur; g.fill(); g.clip(); if (PH[i]) { const e = Math.max(2 * r / PH[i].width, 2 * r / PH[i].height); g.drawImage(PH[i], x - PH[i].width * e / 2, y - PH[i].height * e / 2, PH[i].width * e, PH[i].height * e); } else { const d = g.createLinearGradient(0, y - r, 0, y + r); d.addColorStop(0, "rgba(255,255,255,.28)"); d.addColorStop(1, "rgba(0,0,0,.22)"); g.fillStyle = d; g.fillRect(x - r, y - r, 2 * r, 2 * r); txt(j.nom[0], x, y + r * .06, r * 1.15, { c: "#0d1116", base: "middle" }); } g.restore(); }
 
-    // ---- la partition ----
-    mesure(0, { nappe: 1, coupure: 700, riff: 0.6 });                          // intro filtree
-    mesure(1, { nappe: 1, coupure: 1400, riff: 0.8, hats: 1 });
-    for (let s = 0; s < 16; s++) snare(at(6) + s * S / 2, 0.25 + s * 0.04);     // roulement de caisse
-    souffle(at(4), 4 * B, 1);
-    cloche(at(2), C6, 1); souffle(at(2) - 0.25, 0.28, 0.8);                    // les lettres eclatent
-    impact(at(8), 1.2);                                                         // DROP
-    mesure(2, { kick: 1, snare: 1, hats: 2, bass: 1, riff: 1, nappe: 0.6 });
-    mesure(3, { kick: 1, snare: 1, hats: 2, bass: 1, riff: 1, nappe: 0.6, roll: 1 });
-    mesure(4, { kick: 1, snare: 1, doubles: 1, hats: 1, bass: 1, kick2: 1, nappe: 0.5 });   // maps en double vitesse
-    for (let i = 0; i < 6; i++) { swoosh(at(16 + i * 0.5)); tic(at(16 + i * 0.5)); }
-    impact(at(19), 0.8);
-    mesure(5, { kick: 1, snare: 1, hats: 2, bass: 1, riff: 0.8, nappe: 0.6 });  // joueurs
-    mesure(6, { kick: 1, snare: 1, hats: 2, bass: 1, riff: 0.8, nappe: 0.6, roll: 1 });
-    for (let m = 7; m < 12; m++) mesure(m, { kick: 1, snare: 1, hats: 2, bass: 1, riff: m % 2 ? 0.9 : 0.7, nappe: 0.5, roll: m === 11, kick2: m === 10 });  // regles
-    [28, 32, 38, 44].forEach((b) => impact(at(b), 0.6));
-    mesure(12, { kick: 1, snare: 1, hats: 1, bass: 1, nappe: 0.6 });            // le temps est compte
-    musique.frequency.setValueAtTime(20000, at(49)); musique.frequency.exponentialRampToValueAtTime(500, at(51));
-    for (let s = 0; s < 12; s++) tic(at(51.25) + s * S * (s > 7 ? 0.5 : 1));
-    souffle(at(51), 3 * B, 1);
-    mesure(13, { snare: 1, hats: 1, doubles: 1, bass: 1 });
-    musique.frequency.setValueAtTime(500, at(53.6)); musique.frequency.exponentialRampToValueAtTime(20000, at(54));
-    impact(at(54), 1);
-    mesure(13.5, { kick: 1, snare: 1, hats: 2, bass: 1, riff: 1, nappe: 0.6 }); // final
-    [56, 57, 58].forEach((b, i) => { impact(at(b), 0.55 + i * 0.15); bip(at(b), 660 + i * 110, 1); });
-    souffle(at(56), 3 * B, 1.1);
-    impact(at(59), 1.5); bip(at(59), 1320, 1.2); nappe(at(59), ACC[0].concat([349.2]), 2.6 * B, 1.6, 2600); cloche(at(59), F5, 1.2); cloche(at(59) + S * 3, C6, 1);
+  /* ---------- le titre ---------- */
+  const TITRE = "GEOGAMERS", TT = 236, LS = .045; let LT = null;
+  function titre(b, x, y, e, plein, a = 1) { LT = LT || lettres(TITRE, TT, LS); avec(() => { g.translate(x, y); g.scale(e, e); LT.forEach((l, i) => { const k = b == null ? 1 : back(s_(b, -1.9 + i * .19, .62), 1.5); if (b != null && b < -1.9 + i * .19) return; g.save(); g.beginPath(); g.rect(l.x - 20, -TT, l.w + 40, TT * 1.62); g.clip(); const dy = (1 - k) * TT * 1.25; if (plein < 1) { txt(l.c, l.x, dy + TT * .36, TT, { al: "left", trait: 4, a: (1 - plein) * a }); txt(l.c, l.x, dy + TT * .36, TT, { al: "left", a: .16 * (1 - plein) * a }); } if (plein > 0) { const d = g.createLinearGradient(0, -TT * .5, 0, TT * .4); d.addColorStop(0, "#fff"); d.addColorStop(1, "#c6e6f7"); txt(l.c, l.x, dy + TT * .36, TT, { al: "left", c: d, a: plein * a }); } g.restore(); }); }); }
+  const oeilO = () => { LT = LT || lettres(TITRE, TT, LS); const l = LT[2]; return { x: l.x + l.w / 2, y: TT * .01, rx: TT * .2, ry: TT * .185 }; };
+  function pastille(s, x, y, t, b, a, p = {}) { const k = expo(s_(b, a, .8)); if (k <= 0) return; const l = large(s, t, .18) + t * 2.2, h = t * 2.3, z = p.fin ? inn(s_(b, p.fin, .3)) : 0; if (z >= 1) return; avec(() => { g.globalAlpha *= 1 - z; g.beginPath(); g.roundRect(x - l / 2 * k, y - h / 2, l * k, h, h / 2); g.save(); g.shadowColor = "rgba(56,189,248,.35)"; g.shadowBlur = 40; g.fillStyle = liquide(x - l / 2, x + l / 2); g.fill(); g.restore(); g.clip(); txt(s, x, y + t * .03, t, { ls: .18, c: "#04212b", base: "middle", w: 700 }); }); }
+
+  function sceneTitre(b) {
+    fond(b, C.b2, b < 0 ? s_(b, -2, 1.5) * .6 : 1.25, b < 0 ? .03 : .09);
+    const O = oeilO(), cx = W / 2, cy = H / 2 - 20, gk = back(s_(b, -.02, .9), 1.4); if (b >= 0) globe(cx, cy, 455 * gk, b * .5 + 1, C.b2, .95 * cl(gk));
+    if (b < .3) { const k = expo(s_(b, -2, .9)); g.save(); g.globalAlpha = (1 - s_(b, 0, .3)) * .9; g.fillStyle = "#fff"; g.fillRect(cx - 830 * k, cy + TT * .62, 1660 * k, 3); g.restore(); }
+    const ant = b < 0 ? mel(.84, .93, s_(b, -2, 1.75)) - .07 * inn(s_(b, -.25, .25)) : 1.03 + .3 * Math.exp(-b * 6.5) + b * .012;
+    if (b >= 0) { lueur(cx, cy, 900, C.b2, .5 * chute(b, 0, 1.4) + .12); eclats(cx, cy, b, 0, 1250, "#fff"); onde(cx, cy, b, 0, 1300, C.b2, 26); onde(cx, cy, b, .16, 1000, "#fff", 8); }
+    titre(b, cx, cy, ant, b < 0 ? 0 : 1); pastille("LE JEU OÙ CHAQUE MÈTRE COMPTE", cx, cy + 262, 40, b, 1, { fin: 2.95 }); eclair(b, 0, .85);
+  }
+  /* on plonge dans le O : la suite est deja dedans */
+  function plongee(b) { const k = s_(b, 2.95, 1.05), z = Math.exp(Math.log(26) * k * k * k), O = oeilO(), e = 1.03 + b * .012, cx = W / 2, cy = H / 2 - 20, ox = cx + O.x * e, oy = cy + O.y * e, tx = mel(ox, W / 2, dou(k)), ty = mel(oy, H / 2, dou(k));
+    avec(() => { g.translate(tx, ty); g.scale(z, z); g.translate(-ox, -oy); sceneTitre(b); });
+    const r = cl(k * 4); g.save(); g.beginPath(); g.ellipse(tx, ty, O.rx * e * z * r, O.ry * e * z * r, 0, 0, TAU); g.clip(); sceneImages(Math.max(b, 3.75)); g.restore(); }
+
+  function sceneImages(b) {
+    const u = cl((b - 4) / .25, 0, 13.999), i = b < 4 ? 0 : Math.floor(u), f = b < 4 ? 0 : u - i, im = (n, q, a) => { const m = IM[n % IM.length]; if (!m) return; const e = 1.42 - .2 * q; avec(() => { g.globalAlpha = a; g.translate(W / 2, H / 2); g.rotate((n % 2 ? 1 : -1) * .03 * (1 - q)); g.scale(e, e); g.drawImage(m, -W / 2, -H / 2, W, H); }); };
+    g.fillStyle = "#000"; g.fillRect(0, 0, W, H); const fige = b > 7.5 ? 1 + (b - 7.5) * .4 : f; if (f < .35 && i > 0 && b < 7.5) im(i - 1, 1, 1); im(i, fige, i > 0 && b < 7.5 ? cl(f / .35) : 1);
+    g.fillStyle = "rgba(9,12,16,.3)"; g.fillRect(0, 0, W, H); const v = g.createRadialGradient(W / 2, H / 2, 300, W / 2, H / 2, 1150); v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.6)"); g.fillStyle = v; g.fillRect(0, 0, W, H);
+  }
+  function viseur(b) { const k = expo(s_(b, 4.05, .7)), z = expo(s_(b, 6.9, .5)); if (k <= 0) return; const n = Math.floor((b - 4) / .5), pos = (q) => { graine = 900 + q * 37; al(); return [260 + al() * 1400, 200 + al() * 680]; }, A = pos(n), B = pos(n + 1), f = expo(cl(((b - 4) / .5 - n) * 1.2)), x = mel(mel(A[0], B[0], f), W / 2, z), y = mel(mel(A[1], B[1], f), H / 2, z), l = mel(90, 860, z), h = mel(90, 190, z), c = mel(34, 80, z);
+    g.save(); g.globalAlpha = k * (1 - s_(b, 7.55, .25)); g.strokeStyle = C.b2; g.lineWidth = 6; g.lineCap = "round"; for (const sx of [-1, 1]) for (const sy of [-1, 1]) { g.beginPath(); g.moveTo(x + sx * l, y + sy * (h - c)); g.lineTo(x + sx * l, y + sy * h); g.lineTo(x + sx * (l - c), y + sy * h); g.stroke(); }
+    if (z < 1) { g.globalAlpha *= 1 - z; g.beginPath(); g.moveTo(x - 24, y); g.lineTo(x + 24, y); g.moveTo(x, y - 24); g.lineTo(x, y + 24); g.stroke(); graine = 1 + Math.floor(b * 14); al(); txt((al() * 90).toFixed(3) + "° N   " + (al() * 180).toFixed(3) + "° E", x + l + 26, y + 12, 34, { al: "left", w: 600, c: C.b2 }); } g.restore(); }
+  function motsImages(b) { claque("OÙ", W / 2, H / 2 + 20, 620, b, 4, { fin: 4.98 }); claque("ÊTES", W / 2, H / 2 + 20, 560, b, 5, { fin: 5.98 }); claque("VOUS", W / 2, H / 2 + 20, 540, b, 6, { fin: 6.92 }); claque("OÙ ÊTES-VOUS ?", W / 2, H / 2 + 14, 208, b, 6.95, { fin: 7.85 }); }
+
+  /* ---------- les joueurs ---------- */
+  const NJ = J.length, PL = W / NJ;
+  function sceneJoueurs(b) {
+    if (b > 10.85) sceneUnSeul(b);
+    for (let i = 0; i < NJ; i++) { const a = 7.72 + i * 3 / NJ, k = io(s_(b, a, .5)), z = io(s_(b, 10.86 + i * .07, .5)), haut = i % 2 ? 1 : -1; if (z >= 1) continue; const x = i * PL;
+      g.save(); g.beginPath(); g.rect(x, 0, PL + 1, H); g.clip(); if (k < 1) { g.save(); g.translate(0, -haut * k * H * 0.35); sceneImages(b); g.restore(); g.fillStyle = `rgba(0,0,0,${.35 * s_(b, 7.6, .4)})`; g.fillRect(x, 0, PL, H); }
+      if (k > 0) { g.translate(0, haut * (1 - k) * H - haut * z * H); const c = J[i].couleur; const d = g.createLinearGradient(x, 0, x, H); d.addColorStop(0, "#14181d"); d.addColorStop(1, "#1f252d"); g.fillStyle = d; g.fillRect(x, 0, PL, H); g.save(); g.globalAlpha = .9; const d2 = g.createLinearGradient(x, H, x, 0); d2.addColorStop(0, hex(c, .85)); d2.addColorStop(.55, hex(c, .16)); d2.addColorStop(1, hex(c, 0)); g.fillStyle = d2; g.fillRect(x, 0, PL, H); g.restore();
+        avec(() => { g.globalAlpha = .16; g.drawImage(relief("#ffffff"), 300 + i * 500, 200, PL, H, x, 0, PL, H); }); txt(J[i].nom[0], x + PL / 2 + (b - a) * 14, H * .98, 1180, { a: .1, c: "#fff" });
+        const p = back(s_(b, a + .3, .55), 2.2), cy = 430; if (p > 0) { lueur(x + PL / 2, cy, 420, c, .5 * cl(p)); g.save(); g.translate(x + PL / 2, cy); g.scale(p, p); g.fillStyle = "rgba(0,0,0,.35)"; g.beginPath(); g.arc(0, 14, 186, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(0, 0, 184, 0, TAU); g.fill(); avatar(i, 0, 0, 172); g.restore(); }
+        const t = tenir(J[i].nom.toUpperCase(), 150, PL - 110); g.translate(0, 0); monte(J[i].nom.toUpperCase(), x + PL / 2, 800, t, b, a + .38); monte("JOUEUR " + (i + 1), x + PL / 2, 880, 40, b, a + .5, { ls: .22, w: 600, c: "rgba(255,255,255,.75)" }); onde(x + PL / 2, cy, b, a + .45, 520, "#fff", 10); }
+      g.restore(); if (i && z <= 0 && b > a) { g.fillStyle = "rgba(0,0,0,.45)"; g.fillRect(x - 3, 0, 6, H); } }
+  }
+  function couronne(x, y, s, a) { avec(() => { g.translate(x, y); g.rotate(a); g.scale(s, s); lueur(0, 0, 240, C.or, .4); const d = g.createLinearGradient(0, -80, 0, 70); d.addColorStop(0, "#ffe9a8"); d.addColorStop(1, "#d99a24"); g.fillStyle = d; g.beginPath(); g.moveTo(-110, 60); g.lineTo(-130, -50); g.lineTo(-62, 4); g.lineTo(0, -88); g.lineTo(62, 4); g.lineTo(130, -50); g.lineTo(110, 60); g.closePath(); g.fill(); g.beginPath(); g.roundRect(-110, 72, 220, 24, 10); g.fill(); for (const [cx, cy] of [[-130, -58], [0, -98], [130, -58]]) { g.beginPath(); g.arc(cx, cy, 15, 0, TAU); g.fill(); } }); }
+  function sceneUnSeul(b) { fond(b, C.or, 1.2, .1); const z = inx(s_(b, 11.72, .28)), e = 1 + z * 6 + (b - 11) * .03; avec(() => { g.translate(W / 2, H / 2 + 75); g.scale(e, e); g.globalAlpha = 1 - z; monte("UN SEUL", 0, 20, 190, b, 11.02, { ls: .02, d: .5 }); const d = g.createLinearGradient(0, 60, 0, 280); d.addColorStop(0, "#ffe9a8"); d.addColorStop(1, "#e0a22c"); monte("GAGNANT", 0, 255, 300, b, 11.14, { c: d, d: .5 }); const k = s_(b, 11.2, .45); if (k > 0) couronne(0, mel(-760, -300, back(k, 1.6)), 1.15, (1 - k) * -.5); }); }
+
+  /* ---------- 3 essais ---------- */
+  function chiffreLiquide(n, x, y, t, niveau, b, coul) { const w = t * .95, h = t * 1.1, c = MEMO.chl || (MEMO.chl = toileDe(1100, 1200, () => { })), q = c.getContext("2d"); q.setTransform(1, 0, 0, 1, 0, 0); q.globalCompositeOperation = "source-over"; q.clearRect(0, 0, 1100, 1200); q.font = `800 ${t}px Outfit`; q.textAlign = "center"; q.textBaseline = "middle"; q.fillStyle = "#fff"; q.fillText(n, 550, 600 + t * .04); q.globalCompositeOperation = "source-in"; q.fillStyle = "#252c35"; q.fillRect(0, 0, 1100, 1200); q.globalCompositeOperation = "source-atop"; const cap = t * .36, y0 = 600 + cap - niveau * cap * 2.12; const d = q.createLinearGradient(200, 200, 900, 1000); d.addColorStop(0, coul[0]); d.addColorStop(1, coul[1]); for (const [dy, a, ph] of [[-16, .45, 0], [0, 1, 1.7]]) { q.globalAlpha = a; q.fillStyle = d; q.beginPath(); q.moveTo(0, 1200); for (let X = 0; X <= 1100; X += 20) q.lineTo(X, y0 + dy + Math.sin(X * .011 + b * 5 + ph) * 16 + Math.sin(X * .023 - b * 3.4) * 7); q.lineTo(1100, 1200); q.fill(); } q.globalAlpha = 1; g.drawImage(c, x - 550, y - 600); }
+  function sceneEssais(b) {
+    const rg = s_(b, 14.9, .25), coul = rg > .5 ? C.mal : C.b2; fond(b, coul, 1.2, .08); const n = b < 13 ? 0 : b < 14 ? 1 : b < 15 ? 2 : 3, k = expo(s_(b, 12, .5)), x = 520, e = mel(2.6, 1, k) * (1 + (b - 12) * .012); lueur(x, H / 2, 640, coul, .35 + .3 * chute(b, 12, 2));
+    avec(() => { g.globalAlpha = cl(k * 2); g.translate(x, H / 2); g.scale(e, e); g.beginPath(); g.rect(-520, -470, 1040, 940); g.clip(); const r = n ? out(s_(b, 12 + n, .32)) : 1, niv = (q) => (3 - q) / 3, pal = [C.b1, C.tq], pal2 = ["#ff6b6b", "#c81e2b"], ch = (q, dy) => chiffreLiquide(String(3 - q), 0, dy, 1080, q === 0 ? .98 : niv(q) + .03, b, q >= 2 ? pal2 : pal); if (n && r < 1) ch(n - 1, -r * 940); ch(n, n ? (1 - r) * 940 : 0); });
+    const z = inn(s_(b, 14.82, .22)); avec(() => { g.globalAlpha = 1 - z; g.translate(z * 300, 0); { const l = large("ESSAI", 262); monte("ESSAI", 960, 470, 262, b, 12.14, { al: "left", d: .6 }); monte("S", 960 + l, 470, 262, b, 12.14, { al: "left", d: .6, fin: 14 }); } monte("POUR TROUVER LE JEU", 972, 572, 76, b, 12.5, { al: "left", pas: .1, c: C.dim, w: 700 });
+      for (let i = 0; i < 3; i++) { const p = back(s_(b, 12.55 + i * .1, .5), 2); if (p <= 0) continue; const X = 1062 + i * 212, Y = 758, on = s_(b, 13 + i, .5); avec(() => { g.translate(X, Y); g.scale(p * (1 + .22 * chute(b, 13 + i, 6)), p * (1 + .22 * chute(b, 13 + i, 6))); if (on > 0) lueur(0, 0, 190, C.mal, .5 * (1 - on * .5)); poserBoite(0, 0, 176, 176, 44, true, on > 0 ? hex(C.mal, .95) : null); croix(0, 0, 40, on); }); } });
+    if (b > 14.95) { const q = expo(s_(b, 15, .34)); avec(() => { g.translate(W / 2, H / 2); g.rotate(-.07); const h = 330; g.fillStyle = C.mal; g.fillRect(mel(-W * 1.7, -W * .7, q), -h / 2, W * 1.4, h); g.globalAlpha = .18; g.fillStyle = "#000"; g.fillRect(mel(-W * 1.7, -W * .7, q), h / 2 - 14, W * 1.4, 14); }); claque("PAS UN DE PLUS.", W / 2, H / 2 + 8, 226, b, 15.06, { rot: -.07, de: 1.9, d: .35, derive: .03 }); }
   }
 
-  /* =====================================================================
-     IMAGE
-     ===================================================================== */
-  const h = (tag, at, ...enf) => { const e = document.createElement(tag); for (const k in at || {}) if (at[k] != null) e.setAttribute(k, at[k]); enf.flat().forEach((c) => c != null && e.append(c)); return e; };
-  const RESSORT = "cubic-bezier(.34,1.56,.64,1)", SORTIE = "cubic-bezier(.2,.9,.25,1)", ENTREE = "cubic-bezier(.6,0,.8,.3)";
-  const anim = (el, im, ms, ease, delai) => el.animate(im, { duration: ms, easing: ease || SORTIE, fill: "both", delay: delai || 0 });
-  const entre = (el, ms) => anim(el, [{ opacity: 0, transform: "scale(1.6)", filter: "blur(14px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], ms || 420, RESSORT);
-  const sort = (el, ms) => { const a = anim(el, [{ opacity: 1, transform: "none", filter: "blur(0px)" }, { opacity: 0, transform: "scale(.8)", filter: "blur(10px)" }], ms || 260, ENTREE); a.onfinish = () => el.remove(); };
+  /* ---------- les raccourcis de nom ---------- */
+  graine = 311; const TOMBE = Array.from({ length: 30 }, () => ({ r: (al() - .5) * 2.4, x: (al() - .5) * 160, d: al() * .16, v: .7 + al() * .7 }));
+  function champ(b, long, court, garde, t0, t1, tm, x, y, e, tl, tc) {
+    const n = Math.round(long.length * s_(b, t0, t1 - t0)), k = s_(b, tm, .62), ok = s_(b, tm + .5, .5), A = lettres(long, tl), Z = lettres(court, tc); avec(() => { g.translate(x, y); g.scale(e, e); if (ok > 0) lueur(0, 0, 900, C.ok, .16 * ok); poserBoite(0, 0, 1560, 224, 74, true, ok > .05 ? hex(C.ok, .9) : null); const c = [241, 244, 247], v = [74, 222, 128], co = `rgb(${c.map((q, i) => Math.round(mel(q, v[i], cl(ok * 2)))).join()})`;
+      const part = A.map((l, i) => { const j = garde.indexOf(i), q = TOMBE[i % 30]; if (i >= n) return; if (j < 0) { const f = cl((k - q.d) / .8); if (f < 1) avec(() => { g.globalAlpha = 1 - f; g.translate(l.x + l.w / 2 + q.x * f, tl * .35 + f * f * 420 * q.v); g.rotate(q.r * f); txt(l.c, 0, 0, tl); }); } else { const f = io(cl(k * 1.15 - .12)), t = mel(tl, tc, f), X = mel(l.x, Z[j].x - 62, f), Y = mel(tl * .35, tc * .35, f) - Math.sin(f * Math.PI) * 46; txt(l.c, X, Y, t, { al: "left", c: co }); } });
+      if (k <= 0 && b >= t0 - .5) { const X = n ? A[n - 1].x + A[n - 1].w + 10 : A[0].x; if (n < long.length || Math.floor(b * 3) % 2 === 0) { g.fillStyle = C.b2; g.fillRect(X, -tl * .48, 7, tl * .96); } }
+      coche(Z.total / 2 + 54, 0, 50, ok); }); onde(x, y, b, tm + .5, 1000, C.ok, 12);
+  }
+  function sceneRaccourcis(b) {
+    fond(b, C.b2, 1.1, .07); const m = io(s_(b, 19.62, .6)), y1 = mel(630, 520, m), e1 = mel(back(s_(b, 16.1, .6), 1.3), .84, m), s = inx(s_(b, 23.62, .4)); avec(() => { g.translate(W / 2, H / 2); const z = 1 - .3 * s; g.scale(z, z); g.translate(-W / 2 - s * 2300, -H / 2);
+      monte("LES RACCOURCIS DE NOM", W / 2, mel(262, 200, m), 124, b, 16.05, { pas: .1 }); monte("SONT ACCEPTÉS", W / 2, mel(396, 322, m), 124, b, 16.45, { pas: .1, c: liquide(W / 2 - 450, W / 2 + 450) });
+      if (e1 > 0) avec(() => { g.globalAlpha = 1 - .25 * m; champ(b, "Black Ops 2", "BO2", [0, 6, 10], 16.7, 17.8, 18, W / 2, y1, e1, 128, 188); }); const k = back(s_(b, 19.72, .6), 1.3); if (k > 0) champ(b, "Assassin's Creed Origins", "AC Origins", [0, 11, 16, 17, 18, 19, 20, 21, 22, 23], 20.2, 21.8, 22, W / 2, mel(1250, 800, k), 1, 112, 158); });
+  }
+  /* « AC Origins » : la place de l'espace est comptee */
 
-  async function jouer(opts) {
-    opts = opts || {};
-    const joueurs = (opts.joueurs || []).slice(0, 8), images = (opts.images || []).slice(0, 6), COUL = (window.GEO && GEO.COULEURS) || ["#fff"];
-    const coul = (j, i) => COUL[((j && j.couleur != null) ? j.couleur : i) % COUL.length];
-    const nbManches = opts.manches || 0;
-
-    /* ----- la scene, toujours remplie ----- */
-    const scene = h("div", { class: "iv" });
-    const grille = h("canvas", { class: "iv-grille" });
-    const bandeau = (t) => h("span", {}, Array(8).fill(t).join(" · ") + " · ");
-    const defile1 = h("div", { class: "iv-defile haut" }, bandeau("GEOGAMERS"));
-    const defile2 = h("div", { class: "iv-defile bas" }, bandeau("OÙ ÊTES-VOUS ?"));
-    const tc = h("b", {}, "00:00:00"), coord = h("b", {}, "X 0.000 · Y 0.000"), eq = h("i", { class: "iv-eq" }, h("u"), h("u"), h("u"), h("u"), h("u"));
-    const section = h("b", {}, "INTRO");
-    scene.append(grille, defile1, defile2,
-      h("div", { class: "iv-coin hg" }, h("span", {}, "GEOGAMERS"), h("span", {}, "// ", section)),
-      h("div", { class: "iv-coin hd" }, h("span", {}, "TC"), tc),
-      h("div", { class: "iv-coin bg" }, h("span", {}, "POS"), coord),
-      h("div", { class: "iv-coin bd" }, eq, h("span", {}, BPM + " BPM")),
-      h("i", { class: "iv-viseur hg" }), h("i", { class: "iv-viseur hd" }), h("i", { class: "iv-viseur bg" }), h("i", { class: "iv-viseur bd" }));
-    const plateau = h("div", { class: "iv-plateau" }), balai = h("div", { class: "iv-balai" }), passer = h("button", { class: "btn petit iv-passer" }, "Passer");
-    scene.append(plateau, balai, passer);
-    document.body.append(scene);
-    anim(scene, [{ opacity: 0 }, { opacity: 1 }], 400);
-
-    /* ----- grille de points : fond vivant qui pulse sur le kick ----- */
-    const g = grille.getContext("2d"); let pulse = 0, pulseCible = 0, vague = 0;
-    function tailler() { const r = Math.min(2, devicePixelRatio || 1); grille.width = innerWidth * r; grille.height = innerHeight * r; g.setTransform(r, 0, 0, r, 0, 0); }
-    tailler(); addEventListener("resize", tailler);
-    function dessinerGrille(t) {
-      const W = innerWidth, H = innerHeight, pas = Math.max(28, Math.min(W, H) / 16); g.clearRect(0, 0, W, H);
-      pulse += (pulseCible - pulse) * 0.3; pulseCible *= 0.86;
-      const R = Math.hypot(W / 2, H / 2);
-      for (let y = pas / 2; y < H; y += pas) for (let x = pas / 2; x < W; x += pas) {
-        const d = Math.hypot(x - W / 2, y - H / 2) / R, onde = Math.sin(d * 12 - t * 3.2 - vague) * 0.5 + 0.5;
-        const a = (0.07 + onde * 0.14 + pulse * (1 - d) * 0.45) * (1 - d * 0.5);
-        g.fillStyle = `rgba(255,255,255,${a.toFixed(3)})`; g.beginPath(); g.arc(x, y, 1 + onde * 1.3 + pulse * 1.6 * (1 - d), 0, 6.283); g.fill();
-      }
-    }
-
-    /* ----- les images sont chargees avant de demarrer (sinon elles arrivent en retard) ----- */
-    await Promise.race([Promise.all(images.map((u) => new Promise((r) => { const im = new Image(); im.onload = im.onerror = r; im.src = u; }))), new Promise((r) => setTimeout(r, 2500))]);
-
-    /* ----- son ----- */
-    const C = window.AudioContext || window.webkitAudioContext; let ctx = null, sortie = null, t0 = 0;
-    try { if (C && !opts.muet) { ctx = new C(); if (ctx.state === "suspended") await ctx.resume(); } } catch { ctx = null; }
-    const vol = (() => { try { const v = localStorage.getItem("geo_volume"); return v == null ? 0.8 : +v / 100; } catch { return 0.8; } })();
-    if (ctx) { sortie = ctx.createGain(); sortie.gain.value = vol; sortie.connect(ctx.destination); t0 = ctx.currentTime + 0.15; compose(ctx, sortie, t0); }
-    const p0 = performance.now() + 150;
-    const horloge = () => (ctx ? ctx.currentTime - t0 : (performance.now() - p0) / 1000) / B;
-    if (opts.surDebut) opts.surDebut(p0);
-
-    /* ----- fin / passer ----- */
-    let fini = false, raf = 0;
-    const terminer = () => {
-      if (fini) return; fini = true; cancelAnimationFrame(raf); removeEventListener("resize", tailler); document.removeEventListener("keydown", touche);
-      if (ctx) { try { sortie.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.2); setTimeout(() => ctx.close(), 900); } catch {} }
-      anim(scene, [{ opacity: 1 }, { opacity: 0 }], 600).onfinish = () => scene.remove();
-      opts.fin && opts.fin();
-    };
-    const touche = (e) => { if (e.key === "Escape") terminer(); };
-    passer.onclick = terminer; document.addEventListener("keydown", touche);
-
-    /* ----- outils de mise en scene ----- */
-    const vider = () => [...plateau.children].forEach((e) => sort(e, 150));
-    const poser = (el) => (plateau.append(el), el);
-    const secouer = (f) => { f = f || 1; anim(plateau, [{ transform: `translate(${-10 * f}px,${6 * f}px)` }, { transform: `translate(${8 * f}px,${-5 * f}px)` }, { transform: "translate(-3px,2px)" }, { transform: "none" }], 320, "linear"); };
-    const flash = (o) => { const f = h("i", { class: "iv-flash" }); scene.append(f); f.animate([{ opacity: o || 0.8 }, { opacity: 0 }], { duration: 700, easing: "ease-out", fill: "forwards" }).onfinish = () => f.remove(); };
-    const balayer = (c) => { balai.style.setProperty("--c", c || "rgba(255,255,255,.2)"); anim(balai, [{ transform: "translateX(-130%) skewX(-18deg)" }, { transform: "translateX(240%) skewX(-18deg)" }], 520, "cubic-bezier(.7,0,.3,1)"); };
-    const pastille = (txt) => h("div", { class: "iv-pastille" }, txt);
-    const mot = (txt, cls) => h("div", { class: "iv-mot " + (cls || "") }, txt);
-    const typer = (el, txt, ms) => new Promise((r) => { let i = 0; el.textContent = ""; const pas = ms / Math.max(1, txt.length); const f = () => { if (fini) return r(); el.textContent = txt.slice(0, ++i); if (i < txt.length) setTimeout(f, pas); else r(); }; f(); });
-    const compteur = (el, de, a2, ms, pre) => { const d0 = performance.now(); const f = (n) => { if (fini) return; const k = Math.min(1, (n - d0) / ms), e = 1 - Math.pow(1 - k, 3); el.textContent = (pre || "") + Math.round(de + (a2 - de) * e); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
-    const chap = (t) => (section.textContent = t);
-    const ms = (beats) => beats * B * 1000;
-
-    /* =====================================================================
-       LE SCENARIO, cale sur les temps de la musique
-       ===================================================================== */
-    const T = []; const a = (beat, fn) => T.push([beat, fn]);
-    const lettres = "GEOGAMERS".split(""); let logo, pin;
-
-    // 0 : un pin tombe et rebondit au centre
-    a(0, () => { chap("INTRO"); pin = poser(h("div", { class: "iv-pin" }, h("span", {}, h("i"))));
-      anim(pin, [{ transform: "translateY(-70vh) scale(.6)", opacity: 0 }, { transform: "translateY(0) scale(1)", opacity: 1, offset: .7 }, { transform: "translateY(-6vh)", offset: .85 }, { transform: "none", opacity: 1 }], ms(1.5), "cubic-bezier(.5,0,.75,0)"); });
-    a(1.1, () => { for (let k = 0; k < 3; k++) { const o = poser(h("i", { class: "iv-onde" })); anim(o, [{ transform: "scale(.2)", opacity: .9 }, { transform: "scale(7)", opacity: 0 }], 1300, SORTIE, k * 170).onfinish = () => o.remove(); } pulseCible = 1.2; });
-    // 2 : le pin eclate en lettres de verre, qui se rassemblent jusqu'au drop
-    a(2, () => { sort(pin, 120); pulseCible = 1.5; logo = poser(h("div", { class: "iv-logo" }));
-      lettres.forEach((l, i) => { const s = h("span", {}, l); logo.append(s);
-        const dx = (Math.random() * 2 - 1) * 70, dy = (Math.random() * 2 - 1) * 60, r = (Math.random() * 2 - 1) * 260;
-        anim(s, [{ transform: "scale(.1)", opacity: 0 }, { transform: `translate(${dx}vw,${dy}vh) rotate(${r}deg) scale(1.3)`, opacity: 1, offset: .22 },
-          { transform: `translate(${dx * .45}vw,${dy * .45}vh) rotate(${r * .4}deg) scale(1)`, opacity: 1, offset: .6 }, { transform: "none", opacity: 1 }], ms(6), "cubic-bezier(.3,.7,.2,1)", i * 25); }); });
-    // 8 : DROP
-    a(8, () => { chap("GEOGAMERS"); logo.classList.add("pose"); flash(.9); secouer(1.8); balayer(); pulseCible = 2.2; vague += 2;
-      anim(logo, [{ transform: "scale(1.3)" }, { transform: "none" }], 500, RESSORT);
-      const tag = poser(h("div", { class: "iv-tag" })); setTimeout(() => typer(tag, "LE JEU OÙ CHAQUE MÈTRE COMPTE", 800), 250); });
-    a(11.6, () => vider());
-    // 12 : les mots claquent sur chaque temps
-    const MOTS = [joueurs.length ? `${joueurs.length} JOUEUR${joueurs.length > 1 ? "S" : ""}` : "DES JOUEURS", nbManches ? `${nbManches} MANCHE${nbManches > 1 ? "S" : ""}` : "DES MANCHES", "1 SEUL", "GAGNANT."];
-    MOTS.forEach((m, i) => a(12 + i, () => { chap("LE DÉFI"); vider(); const e = poser(mot(m, i % 2 ? "contour" : "")); entre(e, 300); secouer(i === 3 ? 1.5 : .6); pulseCible = 1.4; if (i === 3) flash(.5); }));
-    // 16 : les maps defilent (2 s, tres flou, tres vite)
-    a(16, () => { chap("OÙ ÊTES-VOUS ?"); vider(); const q = poser(mot("OÙ ÊTES-VOUS ?", "contour geant devant")); entre(q, 300); setTimeout(() => sort(q), ms(3) - 100); });
-    images.forEach((srcImg, i) => a(16 + i * 0.5, () => {
-      const im = h("div", { class: "iv-map", style: `background-image:url("${srcImg}")` }); plateau.prepend(im);
-      anim(im, [{ transform: `scale(1.4) rotate(${i % 2 ? -4 : 4}deg)`, opacity: 0 }, { transform: "scale(1.1)", opacity: 1, offset: .2 }, { transform: "scale(1)", opacity: 1 }], ms(.5) + 120, "linear");
-      setTimeout(() => im.remove(), ms(.5) + 160);
-      const v = poser(h("div", { class: "iv-cible" }, h("i"), h("b", {}, `${(Math.random() * 90).toFixed(3)}° N  ${(Math.random() * 180).toFixed(3)}° E`)));
-      v.style.left = 18 + Math.random() * 64 + "%"; v.style.top = 22 + Math.random() * 56 + "%"; entre(v, 160); setTimeout(() => v.remove(), ms(.5));
-      pulseCible = 1; flash(.12);
-    }));
-    // 19 : les joueurs entrent en scene
-    a(19, () => { chap("CE SOIR"); vider(); balayer(); flash(.4);
-      poser(h("div", { class: "iv-label" }, "CE SOIR")); const r = poser(h("div", { class: "iv-joueurs", id: "iv-joueurs" })); r.style.setProperty("--n", Math.max(1, joueurs.length)); });
-    const pasJ = joueurs.length ? Math.min(1.5, 6 / joueurs.length) : 0;
-    joueurs.forEach((j, i) => a(20 + i * pasJ, () => {
-      const r = plateau.querySelector("#iv-joueurs"); if (!r) return;
-      const c = h("div", { class: "iv-joueur", style: `--c:${coul(j, i)}` }, h("span", { class: "iv-num" }, "J" + (i + 1)), window.GEO ? GEO.avatar(j, "iv-av") : h("span"), h("b", {}, j.nom || "?"));
-      r.append(c); anim(c, [{ transform: "translateY(-45vh) scale(1.4) rotate(-6deg)", opacity: 0 }, { transform: "translateY(0) scale(1.05) rotate(1deg)", opacity: 1, offset: .7 }, { transform: "none", opacity: 1 }], 380, "cubic-bezier(.5,0,.3,1)");
-      const f = h("div", { class: "iv-fantome", style: `color:${coul(j, i)}` }, (j.nom || "?").toUpperCase()); plateau.prepend(f);
-      anim(f, [{ opacity: 0, transform: "scale(1.3)" }, { opacity: .22, transform: "scale(1)", offset: .15 }, { opacity: 0, transform: "scale(.96)" }], ms(pasJ) + 300, "linear").onfinish = () => f.remove();
-      secouer(1); pulseCible = 1.7; scene.style.setProperty("--accent", coul(j, i));
-    }));
-    if (!joueurs.length) a(20, () => { const r = plateau.querySelector("#iv-joueurs"); if (r) r.append(h("div", { class: "iv-mot petit" }, "Connectez-vous !")); });
-    a(26, () => { vider(); scene.style.removeProperty("--accent"); const e = poser(mot("UN SEUL")); entre(e, 300); secouer(.8); });
-    a(27, () => { vider(); const e = poser(h("div", { class: "iv-mot" }, "SERA SACRÉ ", h("span", { class: "iv-couronne" }, "👑"))); entre(e, 300); flash(.4); secouer(1.2); });
-
-    // 28 : regle 1, les 3 essais
-    a(28, () => { chap("RÈGLE 1"); vider(); balayer();
-      const bloc = poser(h("div", { class: "iv-bloc" }, pastille("RÈGLE 1"), h("div", { class: "iv-mot" }, "3 ESSAIS"), h("div", { class: "iv-sous" }, "pour trouver le jeu"), h("div", { class: "iv-points3" }, h("i"), h("i"), h("i"))));
-      entre(bloc, 400); });
-    [29, 29.5, 30].forEach((b, k) => a(b, () => { const p = plateau.querySelectorAll(".iv-points3 i")[k]; if (p) { p.classList.add("on"); anim(p, [{ transform: "scale(2.2)" }, { transform: "none" }], 300, RESSORT); } pulseCible = 1; }));
-    a(31, () => { const e = plateau.querySelector(".iv-bloc"); if (!e) return; const p = h("div", { class: "iv-mot rouge" }, "PAS UN DE PLUS."); e.append(p); entre(p, 300); secouer(1.2); flash(.3); });
-
-    // 32 : regle 2, les raccourcis
-    a(32, () => { chap("RÈGLE 2"); vider(); balayer();
-      const bloc = poser(h("div", { class: "iv-bloc" }, pastille("RÈGLE 2"), h("div", { class: "iv-titre" }, "Les différents raccourcis de nom sont acceptés"),
-        h("div", { class: "iv-saisie", id: "iv-s1" }, h("span", {}, ""), h("i", { class: "iv-curseur" })), h("div", { class: "iv-saisie", id: "iv-s2" }, h("span", {}, ""), h("i", { class: "iv-curseur" }))));
-      [...bloc.children].forEach((e, i) => anim(e, [{ opacity: 0, transform: "translateY(30px)" }, { opacity: 1, transform: "none" }], 360, RESSORT, i * 80)); });
-    const raccourci = (id, long, court, b) => {
-      a(b, () => { const s = plateau.querySelector(id + " span"); if (s) typer(s, long, ms(.85)); });
-      a(b + 1.25, () => { const box = plateau.querySelector(id); if (!box) return; const s = box.querySelector("span");
-        anim(s, [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(8px)" }], 160, ENTREE).onfinish = () => {
-          s.textContent = ""; s.append(h("s", {}, long), h("em", {}, " ➜ "), h("b", {}, court), " ✅"); anim(s, [{ opacity: 0, transform: "scale(1.25)", filter: "blur(0px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], 300, RESSORT); };
-        box.classList.add("ok"); pulseCible = 1.2; secouer(.5); });
-    };
-    raccourci("#iv-s1", "Black Ops 2", "BO2", 33);
-    raccourci("#iv-s2", "Assassin's Creed Origins", "AC Origins", 35.25);
-
-    // 38 : regle 3, les points
-    a(38, () => { chap("RÈGLE 3"); vider(); balayer(); poser(h("div", { class: "iv-bloc large" }, pastille("RÈGLE 3 · LES POINTS"), h("div", { class: "iv-cartes", id: "iv-cartes" }))); });
-    [["🎮", "Jeu trouvé", "", 100], ["📍", "Point placé sur la map", "jusqu'à ", 100], ["🗺️", "Nom de map deviné", "bonus jusqu'à ", 50]].forEach(([ico, txt, pre, n], i) => a(38.75 + i * 1.5, () => {
-      const box = plateau.querySelector("#iv-cartes"); if (!box) return; const nb = h("b", {}, "+0");
-      const c = h("div", { class: "iv-carte" }, h("span", { class: "iv-ico" }, ico), h("span", { class: "iv-ctxt" }, txt), h("span", { class: "iv-cpts" }, pre ? h("small", {}, pre) : null, nb, h("small", {}, " pts")));
-      box.append(c); anim(c, [{ opacity: 0, transform: "translateX(45vw) rotate(5deg)" }, { opacity: 1, transform: "translateX(-1vw)", offset: .75 }, { opacity: 1, transform: "none" }], 420, "cubic-bezier(.2,.8,.3,1)");
-      compteur(nb, 0, n, 600, "+"); secouer(.5); pulseCible = 1.3;
-    }));
-
-    // 44 : les niveaux
-    a(44, () => { chap("NIVEAUX"); vider(); balayer("rgba(233,207,138,.28)");
-      poser(h("div", { class: "iv-bloc" }, h("div", { class: "iv-titre" }, "Les manches de niveau 2 et 3 rapportent"), h("div", { class: "iv-niveaux", id: "iv-niv" }))); });
-    [["2", "×2", "or", "le double"], ["3", "×3", "rouge", "le triple"]].forEach(([n, x, cls, m2], i) => a(45 + i * 1.5, () => {
-      const box = plateau.querySelector("#iv-niv"); if (!box) return;
-      const c = h("div", { class: "iv-niv " + cls }, h("span", {}, "NIVEAU " + n), h("b", {}, x), h("small", {}, m2 + " des points"));
-      box.append(c); entre(c, 380); secouer(1.1 + i * .4); flash(.25 + i * .15); pulseCible = 1.8;
-    }));
-
-    // 48 : le temps est compte
-    a(48, () => { chap("CHRONO"); vider(); const t = poser(h("div", { class: "iv-titre phrase" }));
-      "La manche se termine quand toutes vos réponses sont validées…".split(" ").forEach((w, i) => { const s = h("span", {}, w + " "); t.append(s); anim(s, [{ opacity: 0, transform: "translateY(24px)", filter: "blur(6px)" }, { opacity: 1, transform: "none", filter: "blur(0px)" }], 280, RESSORT, i * ms(.25)); }); });
-    a(50.5, () => { vider(); const e = poser(mot("MAIS ATTENTION")); entre(e, 260); secouer(1); flash(.3); });
-    a(51.25, () => { vider();
-      const R = 46, circ = 2 * Math.PI * R, nb = h("b", {}, "10"), ch = poser(h("div", { class: "iv-chrono" }));
-      ch.innerHTML = `<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="${R}" class="rail"/><circle cx="50" cy="50" r="${R}" class="arc" stroke-dasharray="${circ}" stroke-dashoffset="0"/></svg>`;
-      ch.append(nb); poser(h("div", { class: "iv-sous bas" }, "LE TEMPS EST COMPTÉ !")); entre(ch, 300);
-      const arc = ch.querySelector(".arc"), d0 = performance.now(), dur = ms(2.35);
-      const f = (n) => { if (fini) return; const k = Math.min(1, (n - d0) / dur); arc.style.strokeDashoffset = circ * k; nb.textContent = Math.max(0, Math.ceil(10 * (1 - k))); ch.classList.toggle("urgent", k > .6); if (k < 1) requestAnimationFrame(f); else { flash(.5); secouer(1.4); } }; requestAnimationFrame(f); });
-
-    // 54 : final
-    a(54, () => { chap("GO"); vider(); balayer(); const e = poser(h("div", { class: "iv-mot" }, "QUE LE MEILLEUR", h("br"), "GAGNE.")); entre(e, 380); pulseCible = 2; });
-    ["3", "2", "1"].forEach((k, i) => a(56 + i, () => { vider(); const e = poser(h("div", { class: "iv-compte" }, k));
-      anim(e, [{ transform: "scale(2.6)", opacity: 0, filter: "blur(16px)" }, { transform: "scale(1)", opacity: 1, filter: "blur(0px)", offset: .35 }, { transform: "scale(.92)", opacity: 1 }], ms(1), "cubic-bezier(.2,.9,.25,1)"); secouer(.8 + i * .4); pulseCible = 1.5 + i * .3; }));
-    a(59, () => { vider(); flash(1); secouer(2); balayer(); pulseCible = 3; vague += 3;
-      const l = poser(h("div", { class: "iv-logo pose final" })); lettres.forEach((c) => l.append(h("span", {}, c))); entre(l, 500);
-      const p = poser(h("div", { class: "iv-tag" }, "PRÊTS ?")); anim(p, [{ opacity: 0, transform: "translateY(20px)" }, { opacity: 1, transform: "none" }], 400, RESSORT, 350); });
-    a(FIN + 1.5, terminer);
-
-    /* ----- boucle ----- */
-    T.sort((x, y) => x[0] - y[0]); let prochain = 0, posX = -1;
-    function boucle() {
-      if (fini) return;
-      const bt = horloge(), sec = bt * B;
-      while (prochain < T.length && T[prochain][0] <= bt) { try { T[prochain][1](); } catch (e) { console.error(e); } prochain++; }
-      if (fini) return;
-      dessinerGrille(Math.max(0, sec));
-      if (bt >= 0) { const s = Math.floor(sec), fr = Math.floor((sec % 1) * 30); tc.textContent = `00:${String(s).padStart(2, "0")}:${String(fr).padStart(2, "0")}`; }
-      if (Math.floor(bt * 2) !== posX) { posX = Math.floor(bt * 2); coord.textContent = `X ${Math.random().toFixed(3)} · Y ${Math.random().toFixed(3)}`; [...eq.children].forEach((u) => (u.style.height = 20 + Math.random() * 80 + "%")); }
-      raf = requestAnimationFrame(boucle);
-    }
-    raf = requestAnimationFrame(boucle);
+  /* ---------- les points ---------- */
+  function manette(x, y, s, k, b) { avec(() => { g.translate(x, y); g.rotate(Math.sin(b * .8) * .05 - .1); g.scale(s, s); lueur(0, 20, 480, C.b2, .4 * k); const f = new Path2D("M-180-110C-90-132 90-132 180-110C252-94 292 92 272 162C256 216 190 206 150 150L112 96H-112L-150 150C-190 206-256 216-272 162C-292 92-252-94-180-110Z"); const d = g.createLinearGradient(0, -130, 0, 200); d.addColorStop(0, "#313a45"); d.addColorStop(1, "#181d23"); g.fillStyle = d; g.fill(f); g.strokeStyle = liquide(-270, 270); g.lineWidth = 9; g.lineJoin = "round"; g.setLineDash([1900]); g.lineDashOffset = 1900 * (1 - k); g.stroke(f); g.setLineDash([]); const p = (i) => back(cl(k * 2.2 - .6 - i * .16), 2.4);
+    g.fillStyle = C.fg; avec(() => { g.translate(-132, -22); g.scale(p(0), p(0)); g.beginPath(); g.roundRect(-16, -48, 32, 96, 8); g.roundRect(-48, -16, 96, 32, 8); g.fill(); }); [[0, -40, C.b2], [40, 0, C.mal], [0, 40, C.tq], [-40, 0, C.or]].forEach(([X, Y, c], i) => avec(() => { g.translate(132 + X, -22 + Y); g.scale(p(1 + i * .5), p(1 + i * .5)); g.fillStyle = c; g.beginPath(); g.arc(0, 0, 18, 0, TAU); g.fill(); })); for (const c of [-1, 1]) { g.fillStyle = "#0c0f12"; g.beginPath(); g.arc(c * 58, 48, 34 * p(2), 0, TAU); g.fill(); g.fillStyle = "#46515e"; g.beginPath(); g.arc(c * 58 + Math.sin(b * 3) * 6, 48 + Math.cos(b * 2.4) * 6, 22 * p(2), 0, TAU); g.fill(); } }); }
+  function epingle(x, y, s, c = C.mal) { avec(() => { g.translate(x, y); g.scale(s, s); g.fillStyle = c; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(-18, -38, -52, -62, -52, -104); g.arc(0, -104, 52, Math.PI, 0); g.bezierCurveTo(52, -62, 18, -38, 0, 0); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(0, -104, 21, 0, TAU); g.fill(); }); }
+  function carte(x, y, w, h, rot, b, f) { avec(() => { g.translate(x, y); g.rotate(rot); poserBoite(0, 0, w, h, 54); g.beginPath(); g.roundRect(-w / 2 + 16, -h / 2 + 16, w - 32, h - 32, 42); g.clip(); g.fillStyle = "#11161b"; g.fillRect(-w / 2, -h / 2, w, h); g.globalAlpha = .55; g.drawImage(relief(C.tq, 2.2), 500 + b * 6, 300, w * 1.25, h * 1.25, -w / 2, -h / 2, w, h); g.globalAlpha = .07; g.strokeStyle = "#fff"; g.lineWidth = 2; for (let i = -w / 2; i < w / 2; i += 96) { g.beginPath(); g.moveTo(i, -h / 2); g.lineTo(i, h / 2); g.moveTo(-w / 2, i); g.lineTo(w / 2, i); g.stroke(); } g.globalAlpha = 1; f && f(); }); }
+  function scenePoints(b) {
+    const X = 1920 * (io(s_(b, 26.72, .46)) + io(s_(b, 29.72, .46))), z = inx(s_(b, 31.5, .5)), v = Math.abs(1920 * (io(s_(b + .02, 26.72, .46)) + io(s_(b + .02, 29.72, .46))) - X); fond(b, X < 960 ? C.b2 : X < 2880 ? C.tq : C.b2, 1.15, .06);
+    const e0 = expo(s_(b, 23.95, .5)), arr = (1 - e0) * 1920;
+    avec(() => { g.translate(W / 2, H / 2 - 40); g.rotate(-z * .5); const e = (1 - z); if (e <= .002) return; g.scale(e, e); g.translate(-W / 2, -H / 2 + 40); avec(() => { g.globalAlpha = .13; g.drawImage(relief("#ffffff"), (X * .35) % 600, 200, W, H, 0, 0, W, H); });
+      const nb = (n, a, x, y, t) => { const k = expo(s_(b, a, 1.1)), V = Math.round(n * k), q = 1 + .16 * chute(b, a + .5, 4); avec(() => { g.translate(x, y); g.scale(q, q); txt("+" + V, 0, 0, t, { al: "left", c: liquide(0, 700), base: "middle", ls: -.02 }); }); };
+      avec(() => { g.translate(arr - X, 0);
+        monte("JEU TROUVÉ", 150, 330, 150, b, 24.05, { al: "left" }); nb(100, 24.15, 130, 560, 420); manette(1410, 500, 1.35, s_(b, 24.1, 1.5), b);
+        g.translate(1920, 0); monte("POINT PLACÉ", 150, 270, 128, b, 26.95, { al: "left" }); monte("SUR LA MAP", 150, 396, 128, b, 27.12, { al: "left" }); monte("JUSQU'À", 158, 466, 48, b, 27.3, { al: "left", w: 600, c: C.dim, ls: .1 }); nb(100, 27.25, 132, 668, 350);
+        carte(1430, 480, 860, 700, .06 - (b - 27) * .008, b, () => { const p = s_(b, 27.6, .45), y = mel(-900, 60, p * p), t = s_(b, 28.05, .5); g.setLineDash([16, 16]); g.strokeStyle = "#fff"; g.lineWidth = 5; g.globalAlpha = t; g.beginPath(); g.moveTo(-190, 190); g.lineTo(mel(-190, 120, expo(t)), mel(190, 60, expo(t))); g.stroke(); g.setLineDash([]); g.globalAlpha = 1; const j = J[0].couleur; const q = back(s_(b, 27.3, .4), 2.4); g.fillStyle = hex(j, .25); g.beginPath(); g.arc(-190, 190, 44 * q, 0, TAU); g.fill(); g.fillStyle = "#fff"; g.beginPath(); g.arc(-190, 190, 25 * q, 0, TAU); g.fill(); g.fillStyle = j; g.beginPath(); g.arc(-190, 190, 18 * q, 0, TAU); g.fill(); onde(120, 60, b, 28.05, 330, C.mal, 14); if (p > 0) epingle(120, y, 1.45 * (1 - .16 * chute(b, 28.05, 7))); if (t > .2) { const r = back(cl((t - .2) * 1.6), 2); avec(() => { g.translate(-60, 212); g.scale(r, r); poserBoite(0, 0, 190, 84, 42); txt("12 m", 0, 4, 48, { base: "middle", w: 700 }); }); } });
+        g.translate(1920, 0); monte("NOM DE MAP", 150, 270, 128, b, 29.95, { al: "left" }); monte("DEVINÉ", 150, 396, 128, b, 30.1, { al: "left" }); monte("BONUS JUSQU'À", 158, 466, 48, b, 30.2, { al: "left", w: 600, c: C.dim, ls: .1 }); nb(50, 30.15, 132, 668, 350);
+        carte(1430, 480, 860, 700, -.05 + (b - 30) * .01, b + 60, () => { const s = "NOM DE LA MAP", k = s_(b, 30.2, .85) * s.length; graine = 7 + Math.floor(b * 16); al(); const v = [...s].map((c, i) => (c === " " ? " " : i < k ? c : "ABCDEFGHKLMNPRSTUXZ"[Math.floor(al() * 19)])).join(""); poserBoite(0, 0, 720, 190, 60, true, k >= s.length ? hex(C.ok, .9) : hex(C.b2, .6)); txt(v, 0, 6, 80, { base: "middle", ls: .04, c: k >= s.length ? "#4ade80" : C.fg }); coche(360, -95, 46, s_(b, 31.05, .4)); }); });
+      const p = [[24.4, 100], [27.5, 200], [30.4, 250]].reduce((q, [a, n], i, T) => mel(q, n, expo(s_(b, a, .9))), 0), k = expo(s_(b, 24.2, .7)); avec(() => { g.globalAlpha = k; const w = 1620, x0 = 150, y0 = 912; g.fillStyle = "#0a0c0f"; g.beginPath(); g.roundRect(x0, y0, w, 40, 20); g.fill(); g.strokeStyle = "rgba(255,255,255,.1)"; g.lineWidth = 2; g.stroke(); if (p > 4) { g.fillStyle = liquide(x0, x0 + w); g.beginPath(); g.roundRect(x0, y0, Math.max(40, w * p / 250), 40, 20); g.fill(); lueur(x0 + w * p / 250 - 16, y0 + 20, 90, C.b2, .6); } txt("JUSQU'À " + Math.round(p) + " POINTS PAR MANCHE", x0 + w, y0 + 100, 46, { al: "right", w: 700, ls: .04, c: "#cfd6dd" }); }); });
+    if (v > 40) { g.save(); g.globalAlpha = cl(v / 400) * .5; g.fillStyle = "#fff"; graine = 3; for (let i = 0; i < 26; i++) { const y = al() * H, l = 300 + al() * 1200; g.fillRect(((al() * 4000 - X * 2.2) % 3000 + 3000) % 3000 - 600, y, l, 2 + al() * 5); } g.restore(); } eclair(b, 24, .25, C.b2);
   }
 
-  /* rendu hors ligne de la musique (pour un apercu video) */
-  async function exporterMusique(sr) {
-    sr = sr || 44100; const O = window.OfflineAudioContext || window.webkitOfflineAudioContext;
-    const ctx = new O(2, Math.ceil(sr * ((FIN + 2) * B + 0.5)), sr); compose(ctx, ctx.destination, 0.15);
-    const buf = await ctx.startRendering(), n = buf.length, L = buf.getChannelData(0), R = buf.getChannelData(1);
-    const out = new DataView(new ArrayBuffer(44 + n * 4)); const w = (o, s) => [...s].forEach((c, i) => out.setUint8(o + i, c.charCodeAt(0)));
-    w(0, "RIFF"); out.setUint32(4, 36 + n * 4, true); w(8, "WAVEfmt "); out.setUint32(16, 16, true); out.setUint16(20, 1, true); out.setUint16(22, 2, true); out.setUint32(24, sr, true); out.setUint32(28, sr * 4, true); out.setUint16(32, 4, true); out.setUint16(34, 16, true); w(36, "data"); out.setUint32(40, n * 4, true);
-    for (let i = 0; i < n; i++) { out.setInt16(44 + i * 4, Math.max(-1, Math.min(1, L[i])) * 32767, true); out.setInt16(46 + i * 4, Math.max(-1, Math.min(1, R[i])) * 32767, true); }
-    return new Blob([out], { type: "audio/wav" });
+  /* ---------- Géo ---------- */
+  const NIV = [{ a: 32, c: "bleu", h: "#38bdf8", s: "#07293d", n: "1" }, { a: 38, c: "jaune", h: "#f6b83c", s: "#3a2705", n: "2" }, { a: 44, c: "rouge", h: "#f43f46", s: "#3f0a10", n: "3" }];
+  const dansVoix = (t) => { const v = VOIX[Math.max(0, Math.round(t * 60))] || 0; return cl(v); };
+  function fondNiveau(b, i) { const N = NIV[i]; g.fillStyle = N.s; g.fillRect(0, 0, W, H); const d = g.createRadialGradient(W * [.7, .32, .5][i], H * .5, 60, W * [.7, .32, .5][i], H * .5, 1300); d.addColorStop(0, hex(N.h, .5 + pouls(b) * .08)); d.addColorStop(.45, hex(N.h, .14)); d.addColorStop(1, "rgba(8,9,12,.86)"); g.fillStyle = d; g.fillRect(0, 0, W, H); avec(() => { g.globalAlpha = .28; const e = 1.05 + (b - N.a) * .02; g.translate(W / 2, H / 2); g.scale(e, e); g.rotate(i * 1.2); g.drawImage(relief(N.h), -RL / 2, -RT / 2); }); }
+  function sceneNiveaux(b, t) {
+    const i = b < 38 ? 0 : b < 44 ? 1 : 2, N = NIV[i], k = io(s_(b, N.a - .02, .5)); if (i) fondNiveau(b, i - 1); else fond(b, C.b2, .6); const [ox, oy] = [[W / 2, H / 2], [GP[0], GP[1]], [GP[0], GP[1]]][i]; g.save(); g.beginPath(); g.arc(ox, oy, Math.max(0, 2300 * k), 0, TAU); g.clip(); fondNiveau(b, i); g.restore(); if (k > 0 && k < 1) { g.save(); g.strokeStyle = "#fff"; g.globalAlpha = .8 * (1 - k); g.lineWidth = 40 * (1 - k) + 4; g.beginPath(); g.arc(ox, oy, 2300 * k, 0, TAU); g.stroke(); g.restore(); }
+    const f = b - N.a, ph = (s, x, y, t2, a, p = {}) => monte(s, x, y, t2, b, a, { d: .6, pas: .09, ...p });
+    if (i === 0) { txt("1", 300 + f * 12, H * .5 + 40, 1350, { a: .1 * cl(f * 3), base: "middle", c: "#fff" }); const F = 37.35; ph("NIVEAU 1", 130, 420, 200, 32.6, { al: "left", fin: F }); ph("JE SUIS SYMPA,", 136, 590, 98, 34.66, { al: "left", fin: F + .05 }); ph("C'EST", 136, 706, 98, 35.55, { al: "left", fin: F + .1 }); ph("L'ÉCHAUFFEMENT.", 136, 822, 98, 35.75, { al: "left", c: N.h, fin: F + .15 }); }
+    if (i === 1) { txt("2", 1560 - f * 12, H * .5 + 40, 1350, { a: .1 * cl(f * 3), base: "middle", c: "#fff" }); const F = 43.35, q = s_(b, 41.02, .3); ph("NIVEAU 2", 965, 330, 188, 38.08, { al: "left", c: "#fff", fin: F }); if (q < 1) ph("ÇA SE COMPLIQUE…", 970, 500, 86, 39.6, { al: "left", fin: 41 }); ph("VOS POINTS", 970, 500, 108, 41.2, { al: "left", fin: F + .05 }); if (b > 41.85 && b < 43.8) { const z = inn(s_(b, F + .1, .35)); claque("×2", 1370, 745, 520, b, 41.9, { c: N.h, de: 2.4, a: 1 - z }); onde(1370, 745, b, 41.92, 900, N.h, 18); } }
+    if (i === 2) { const F = 51.4; const z = s_(b, 48.95, .4); ph("NIVEAU 3", W / 2, 196, 200, 44.1, { fin: F }); if (b < 49.3) ph("BONNE CHANCE…", W / 2, 1036, 122, 46.45, { fin: 48.95, pas: .3 }); ph("VOS POINTS TRIPLENT !", W / 2, 1036, 118, 49.25, { fin: F + .05, c: (n, m) => (m === "TRIPLENT" || m === "!" ? "#ff8a8d" : "#fff") }); if (b > 49.85) { claque("×", 300, 600, 640, b, 49.9, { c: N.h, de: 2.6, fin: 51.9, sort: .3 }); claque("3", 1620, 600, 760, b, 49.9, { c: N.h, de: 2.6, fin: 51.9, sort: .3 }); } }
+    geoDessine(1);
   }
-  return { jouer, exporterMusique, duree: (FIN + 1.5) * B };
+
+  /* ---------- la fin de manche et le chrono ---------- */
+  function sceneFin(b, t) {
+    if (b < 56) { fond(b, C.ok, .7 + .3 * s_(b, 54, 1), .06); const n = NJ, e = Math.min(1, 3 / n) * 1; for (let i = 0; i < n; i++) { const x = W / 2 + (i - (n - 1) / 2) * 430 * e, y = 330, a = 52.75 + i * 1.5 / Math.max(1, n - 1 || 1) * (n > 1 ? 1 : 0), p = back(s_(b, 52.02 + i * .1, .55), 1.8), v = s_(b, a, .5); if (p <= 0) continue; avec(() => { g.translate(x, y); const q = p * e * (1 + .1 * chute(b, a, 6)); g.scale(q, q); g.fillStyle = "#0a0c0f"; g.beginPath(); g.arc(0, 0, 160, 0, TAU); g.fill(); g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 14; g.beginPath(); g.arc(0, 0, 150, 0, TAU); g.stroke(); if (v > 0) { g.strokeStyle = C.ok; g.lineCap = "round"; g.beginPath(); g.arc(0, 0, 150, -Math.PI / 2, -Math.PI / 2 + TAU * expo(v)); g.stroke(); } avatar(i, 0, 0, 128); coche(108, 108, 46, v); }); onde(x, y, b, a, 420, C.ok, 12); }
+      const F = 55.6; monte("LA MANCHE SE TERMINE", W / 2, 690, 128, b, 52.1, { fin: F }); monte("QUAND TOUTES VOS RÉPONSES", W / 2, 822, 104, b, 53.1, { fin: F + .04, c: "#cfd6dd" }); monte("SONT VALIDÉES", W / 2, 966, 138, b, 54.2, { fin: F + .08, c: "#4ade80" }); }
+    else if (b < 56.98) { g.fillStyle = "#e11d2a"; g.fillRect(0, 0, W, H); lueur(W / 2, H / 2, 1200, "#ff6b6b", .5); avec(() => { g.globalAlpha = .2; g.drawImage(relief("#ffffff"), 300, 250, W, H, 0, 0, W, H); }); claque("MAIS", W / 2, 390, 270, b, 56, { de: 1.8 }); claque("ATTENTION", W / 2, 690, 286, b, 56.3, { de: 1.8 }); }
+    else { const k = s_(b, 57, 3); g.fillStyle = "#12090b"; g.fillRect(0, 0, W, H); lueur(W / 2, H / 2 - 60, 1150, C.rouge, .42 + .3 * Math.exp(-(((b - 57) / .27) % 1) * 3)); avec(() => { g.globalAlpha = .22; g.translate(W / 2, H / 2); g.scale(1 + k * .12, 1 + k * .12); g.drawImage(relief(C.rouge), -RL / 2, -RT / 2); }); avec(() => { g.translate(W / 2, H / 2 - 60); g.fillStyle = "rgba(244,63,70,.13)"; g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, 1400, -Math.PI / 2, -Math.PI / 2 + TAU * k); g.closePath(); g.fill(); g.strokeStyle = "rgba(255,255,255,.16)"; g.lineWidth = 5; for (let i = 0; i < 60; i++) { const a = i / 60 * TAU, r = i % 5 ? 700 : 650; g.beginPath(); g.moveTo(Math.cos(a) * r, Math.sin(a) * r); g.lineTo(Math.cos(a) * 730, Math.sin(a) * 730); g.stroke(); } g.strokeStyle = "#ff8a8d"; g.lineWidth = 7; const a = -Math.PI / 2 + TAU * k; g.beginPath(); g.moveTo(0, 0); g.lineTo(Math.cos(a) * 1300, Math.sin(a) * 1300); g.stroke(); });
+      geoDessine(1); claque("LE TEMPS EST COMPTÉ", W / 2, 985, tenir("LE TEMPS EST COMPTÉ", 170, 1580), b, 57.05, { de: 1.4, derive: .025 }); }
+    eclair(b, 56, .3); eclair(b, 57, .4, "#ff8a8d");
+  }
+
+  /* ---------- le final ---------- */
+  graine = 99; const CONF = Array.from({ length: 170 }, (_, i) => ({ a: -Math.PI / 2 + (al() - .5) * 2.7, v: 500 + al() * 1500, r: 8 + al() * 22, w: (al() - .5) * 9, c: i % 4 === 3 ? "#ffffff" : i % 4 === 2 ? C.tq : J[i % NJ].couleur, p: al() * 6, cr: al() < .3 }));
+  function sceneFinale(b, t) {
+    if (b < 61) { g.fillStyle = "#f1f4f7"; g.fillRect(0, 0, W, H); avec(() => { g.globalAlpha = .16; g.drawImage(relief("#0ea5e9"), 200, 200, W, H, 0, 0, W, H); }); claque("QUE", W / 2, H / 2 + 24, 760, b, 60, { c: "#0f1115", de: 1.7 }); }
+    else if (b < 62) { fond(b, C.b2, 1.3, .2); claque("LE", W / 2, 360, 300, b, 61, { de: 1.7 }); claque("MEILLEUR", W / 2, 690, 340, b, 61.16, { de: 1.7 }); }
+    else if (b < 64) { const k = inx(s_(b, 63.3, .7)); g.fillStyle = "#0b0d10"; g.fillRect(0, 0, W, H); g.fillStyle = liquide(0, W, 0, H); g.fillRect(0, H / 2 * k, W, H * (1 - k)); avec(() => { g.beginPath(); g.rect(0, H / 2 * k, W, H * (1 - k)); g.clip(); g.globalAlpha = .25; g.drawImage(relief("#ffffff"), 260, 300, W, H, 0, 0, W, H); }); avec(() => { g.beginPath(); g.rect(0, H / 2 * k, W, H * (1 - k)); g.clip(); claque("GAGNE !", W / 2, H / 2 + 20, tenir("GAGNE !", 520, 1560), b, 62, { c: "#04212b", de: 1.9, derive: .035 }); }); }
+    else { fond(b, C.b2, 1.3, .1); const cx = W / 2, cy = 720, f = b - 64; globe(cx, 520, 520 * back(s_(b, 64, .8), 1.3), b * .4, C.b2, .8); eclats(cx, cy - 80, b, 64, 1500, "#fff"); onde(cx, cy - 100, b, 64, 1500, C.b2, 30); onde(cx, cy - 100, b, 64.2, 1200, "#fff", 10);
+      const T = f * BT; g.save(); for (const q of CONF) { const dr = 1 - Math.exp(-T * 2.4), x = cx + Math.cos(q.a) * q.v * dr * .75, y = 620 + Math.sin(q.a) * q.v * dr * .62 + 170 * T * T; if (y > H + 40) continue; g.save(); g.translate(x, y); g.rotate(q.p + q.w * T); g.globalAlpha = cl(1.9 - T * .62); const r = q.r * (.4 + .6 * Math.abs(Math.cos(q.p + T * 5))); if (q.cr) { g.strokeStyle = q.c; g.lineWidth = 4; g.strokeRect(-q.r / 2, -r / 2, q.r, r); } else { g.fillStyle = q.c; g.fillRect(-q.r / 2, -r / 2, q.r, r); } g.restore(); } g.restore();
+      geoDessine(1); titre(null, cx, cy, 1.03 + .34 * Math.exp(-f * 6.5) + f * .008, 1); pastille("À VOUS DE JOUER", cx, cy + 210, 44, b, 65); eclair(b, 64, .9); }
+  }
+
+  /* ---------- la mise en scene de Géo (appelee a chaque image, dans l'ordre) ---------- */
+  const hote = document.createElement("div"); hote.style.cssText = "position:fixed;inset:0;opacity:0;pointer-events:none;overflow:hidden"; document.body.append(hote); let geo = null, GP = [W / 2, H / 2], fait = 0, bnow = -9, tnow = 0;
+  const POINTS = [[30.6, () => { geo = Geo(hote, { manuel: true, ecran: [W, H], taille: 600, couleur: "bleu", x: 1430, y: 1700 }); geo.dire("…", { bouche: () => dansVoix(tnow), duree: 1e9 }); }], [31.55, () => geo.humeur("joie").aller(1440, 560, { raideur: 90, amorti: 13 })], [34.6, () => geo.humeur("joie").forme("bras")], [35.6, () => geo.sauter(.5)], [36.9, () => geo.humeur("neutre")], [37.45, () => geo.aller(450, 570, { raideur: 42, amorti: 11 }).forme("losange")], [38, () => geo.couleur("jaune")], [39.6, () => geo.humeur("pense")], [41, () => geo.humeur("etonne")], [41.9, () => geo.humeur("surprise").sauter(.6)], [42.9, () => geo.humeur("neutre")], [43.5, () => geo.aller(960, 595, { raideur: 60, amorti: 12 }).taille(560)], [44, () => geo.couleur("rouge").humeur("neutre")], [46.45, () => geo.forme("socle")], [47.3, () => geo.clin()], [49, () => geo.humeur("neutre")], [49.9, () => geo.humeur("fete")], [51.55, () => geo.aller(960, -760, { raideur: 60, amorti: 9 })], [55.2, () => { geo.taire(); geo.humeur("neutre").taille(640).aller(960, 470, { direct: true }).minuteur(1, 10, true); }], [60.2, () => { geo.minuteur(null, 0, true); geo.couleur("bleu").humeur("fete").taille(400).aller(960, 330, { direct: true }); }], [63.95, () => geo.sauter(1)], [65, () => geo.forme("etoile")], [66, () => geo.clin()]];
+  function geoAvance(dt) { while (fait < POINTS.length && bnow >= POINTS[fait][0]) POINTS[fait++][1](); if (!geo) return; if (bnow >= 57 && bnow < 60.1) { const k = s_(bnow, 57, 2.97); geo.minuteur(Math.max(0, 1 - k * 1.12), Math.max(0, 10 - Math.floor(k * 11))); } for (let d = Math.min(dt, .5); d > 0; d -= .034) geo.maj(Math.min(d, .034)); GP = geo.position(); }
+  function geoDessine(a) { if (!geo) return; const cv = geo.el.querySelector("canvas"), s = hote.querySelector(".geo-sillage"), m = /translate3d\(([-\d.]+)px, ?([-\d.]+)px/.exec(geo.el.style.transform) || [0, GP[0], GP[1]], l = parseFloat(cv.style.width); g.save(); g.globalAlpha = a; if (s && s.style.display !== "none") g.drawImage(s, 0, 0, W, H); let e = 1, y = 0; if (bnow >= 57 && bnow < 60) e = mel(1.7, 1, expo(s_(bnow, 57, .4))) * (1 + .05 * Math.exp(-(((bnow - 57) / .27) % 1) * 4)); if (bnow >= 64) { e = back(s_(bnow, 64, .6), 2); } if (e > 0) g.drawImage(cv, +m[1] - l / 2 * e, +m[2] - l / 2 * e, l * e, l * e); g.restore(); }
+
+  /* ---------- une image ---------- */
+  function dessiner(t, dt = 1 / 60) {
+    tnow = t; const b = (bnow = (t - PRE) / BT); geoAvance(dt); g.setTransform(R, 0, 0, R, 0, 0); g.globalAlpha = 1; g.fillStyle = "#0b0d10"; g.fillRect(0, 0, W, H); const s = secousse(b); g.save(); g.translate(W / 2 + Math.sin(t * 91) * s, H / 2 + Math.cos(t * 77) * s * .8); const z = 1 + s * .0011 + .004; g.scale(z, z); g.translate(-W / 2, -H / 2);
+    if (b < 2.95) sceneTitre(b); else if (b < 4) plongee(b); else if (b < 7.6) { sceneImages(b); viseur(b); motsImages(b); } else if (b < 12) { sceneJoueurs(b); if (b < 7.9) { viseur(b); motsImages(b); } } else if (b < 16) sceneEssais(b); else if (b < 24) sceneRaccourcis(b); else if (b < 32) scenePoints(b); else if (b < 52) sceneNiveaux(b, t); else if (b < 60) sceneFin(b, t); else sceneFinale(b, t);
+    /* passages d'une scene a l'autre */
+    if (b > 15.7 && b < 16.35) { const k = io(s_(b, 15.7, .3)), q = io(s_(b, 16.02, .33)); g.fillStyle = C.mal; g.fillRect(-20, -20 + H * 1.04 * q, W + 40, H * 1.04 * (k - q)); }
+    if (b > 51.6 && b < 52.4) { const n = 6; g.fillStyle = "#0f1115"; for (let i = 0; i < n; i++) { const k = io(s_(b, 51.6 + i * .025, .28)), q = io(s_(b, 52 + i * .025, .28)); g.fillRect(-20 + (W + 40) * q, i * H / n - 1, (W + 40) * (k - q), H / n + 2); } }
+    eclair(b, 12, .5); eclair(b, 32, .7); eclair(b, 60, .3); g.restore();
+    const f = s_(b, 67.1, .85); if (f > 0) { g.fillStyle = `rgba(11,13,16,${dou(f)})`; g.fillRect(0, 0, W, H); } const d = 1 - s_(b, -2, .4); if (d > 0) { g.fillStyle = `rgba(6,7,9,${d})`; g.fillRect(0, 0, W, H); }
+  }
+  relief(C.b2); relief("#ffffff"); relief(C.tq, 2.2); relief(C.or); relief(C.mal); relief(C.rouge); relief(C.ok); for (const n of NIV) relief(n.h);
+  return { dessiner, definition, duree: DUR, beat: (b) => PRE + b * BT, fermer() { if (geo) geo.detruire(); hote.remove(); } };
+  }
+
+  /* ---------- la seance ---------- */
+  let fichiers = null, enCours = false;
+  const preparer = () => (fichiers = fichiers || Promise.all([fetch(vers("medias/intro.json")).then((r) => r.json()), fetch(vers("medias/intro.mp3")).then((r) => { if (!r.ok) throw 0; return r.arrayBuffer(); })]).catch((e) => { fichiers = null; throw e; }));
+  /* o : joueurs [{ nom, couleur, photo }], images [adresses], volume (0 a 1), muet, fin() */
+  async function jouer(o) {
+    if (enCours) return; enCours = true; o = o || {}; let ctx = null, film = null, scene = null, raf = 0, fini = false, veille = 0;
+    const touche = (e) => { if (e.key === "Escape") terminer(); }, bouge = () => { scene.classList.add("bouge"); clearTimeout(veille); veille = setTimeout(() => scene && scene.classList.remove("bouge"), 1800); };
+    function terminer(vite) {
+      if (fini) return; fini = true; cancelAnimationFrame(raf); clearTimeout(veille); document.removeEventListener("keydown", touche); if (ctx) { const c = ctx; try { gain.gain.setTargetAtTime(0.0001, c.currentTime, .12); } catch { } setTimeout(() => c.close().catch(() => { }), 700); }
+      const s = scene; scene = null; if (s) { const a = s.animate([{ opacity: 1 }, { opacity: 0 }], { duration: vite === 1 ? 500 : 350, fill: "forwards" }); a.onfinish = () => { s.remove(); if (film) film.fermer(); }; } enCours = false; o.fin && o.fin();
+    }
+    let gain = null;
+    try {
+      const C = window.AudioContext || window.webkitAudioContext; if (C) { ctx = new C(); gain = ctx.createGain(); gain.gain.value = o.muet ? 0 : Math.min(1, o.volume == null ? 1 : o.volume); gain.connect(ctx.destination); if (ctx.state === "suspended") ctx.resume(); }      // cree tout de suite, dans le clic : sinon le navigateur bloque le son
+      scene = document.createElement("div"); scene.className = "iv"; const toile = document.createElement("canvas"), passer = document.createElement("button"); passer.className = "btn petit iv-passer"; passer.type = "button"; passer.textContent = "Passer"; passer.onclick = () => terminer(); scene.append(toile, passer); document.body.append(scene); scene.addEventListener("pointermove", bouge); document.addEventListener("keydown", touche);
+      scene.animate([{ opacity: 0 }, { opacity: 1 }], 300); await new Promise((r) => setTimeout(r, 320));
+      const COUL = GEO.COULEURS, js = o.joueurs && o.joueurs.length ? o.joueurs : [{ nom: "Yann", couleur: 1 }, { nom: "Théo", couleur: 2 }, { nom: "Jayson", couleur: 0 }];
+      const [[son, mp3]] = await Promise.all([preparer(), ...["800", "700", "600"].map((w) => document.fonts.load(w + " 100px Outfit", "AÉÙ×").catch(() => { }))]);
+      const piste = ctx ? await ctx.decodeAudioData(mp3.slice(0)).catch(() => null) : null; if (fini) return;
+      film = await Motion(toile, { son, images: (o.images || []).slice(0, 14), joueurs: js.map((j) => ({ nom: j.nom || "?", photo: j.photo || null, couleur: COUL[(j.couleur || 0) % COUL.length] })) }); if (fini) return film.fermer();
+      let t0 = 0, p0 = 0; if (ctx && piste) { const s = ctx.createBufferSource(); s.buffer = piste; s.connect(gain); t0 = ctx.currentTime + .12; s.start(t0); } p0 = performance.now() + 120;
+      const heure = () => (ctx && piste && ctx.state === "running" ? ctx.currentTime - t0 - (ctx.outputLatency || 0) : (performance.now() - p0) / 1000);
+      let av = 0, n = 0, somme = 0, k = 1; const boucle = (h) => {
+        if (fini) return; const t = heure(), dt = Math.max(0, t - av); av = Math.max(av, t); if (t >= film.duree - .08) return terminer(1); if (t >= 0) film.dessiner(t, dt);
+        if (dt > 0 && dt < .5) { somme += dt; if (++n === 45) { if (somme / n > .024 && k > .5) { k = k > .8 ? .75 : .5; film.definition(k); } n = somme = 0; } }      // l'image saccade : on dessine moins fin
+        raf = requestAnimationFrame(boucle); };
+      raf = requestAnimationFrame(boucle); o.debut && o.debut();
+    } catch (e) { console.error(e); terminer(); throw e; }
+  }
+  return { jouer, preparer, Motion, enCours: () => enCours };
 })();

@@ -192,13 +192,13 @@
     try { await navigator.clipboard.writeText(lienJoueurs()); toast("Lien copié"); } catch { toast(lienJoueurs()); }
   });
   /* ---------- intro animee (bouton a part, avant de lancer la partie) ---------- */
-  $("#btn-intro").addEventListener("click", () => {
-    if (!window.GEO_Intro) return toast("Intro indisponible");
-    const melanger = (a) => a.map((x) => [Math.random(), x]).sort((u, v) => u[0] - v[0]).map((x) => x[1]);
-    const images = melanger(manches.filter((m) => m.image || m.pano)).map((m) => m.image || m.pano).slice(0, 6);
-    const js = valeurs(partie.joueurs || {}).sort((a, b) => (a.couleur || 0) - (b.couleur || 0));
-    GEO.Musique.arreter(); apercu = false;
-    GEO_Intro.jouer({ joueurs: js, images, manches: selection.size });
+  $("#btn-intro").addEventListener("click", async () => {
+    if (!window.GEO_Intro || GEO_Intro.enCours()) return; const bt = $("#btn-intro");
+    const melanger = (a) => a.map((x) => [Math.random(), x]).sort((u, v) => u[0] - v[0]).map((x) => x[1]), vue = (m) => m.image || ((GEO.niveauDe(jeux.find((j) => j.id === m.jeu), m) || {}).image) || null;
+    const choix = manches.filter((m) => vue(m)), prises = melanger(choix.filter((m) => selection.has(m.id))), images = [...new Set(prises.concat(melanger(choix.filter((m) => !selection.has(m.id)))).map(vue))].slice(0, 14);      // d'abord les manches choisies
+    const js = valeurs(partie.joueurs || {}).sort((a, b) => GEO.PRENOMS.findIndex((p) => p.nom === a.nom) - GEO.PRENOMS.findIndex((p) => p.nom === b.nom));
+    GEO.Musique.arreter(); apercu = false; geoTele.pause(true); bt.disabled = true;
+    try { await GEO_Intro.jouer({ joueurs: js, images, muet: !GEO.Son.actif(), volume: Math.min(1, GEO.Musique.volume() / .6), fin: () => { geoTele.pause(false); bt.disabled = false; } }); } catch { toast("L'intro n'a pas pu démarrer. Vérifie la connexion et réessaie."); }
   });
 
   $("#btn-lancer").addEventListener("click", async () => {

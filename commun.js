@@ -229,11 +229,32 @@ window.GEO = (function () {
     function caler() {
       const vw = vp.clientWidth, vh = vp.clientHeight; if (!vw || !W) return; const g = Math.max(0, tx), dr = Math.min(vw, tx + W * s);      // bords visibles de la carte : a cote, c'est la place de Géo
       for (const p of pins.children) {
-        const e = p.querySelector("span"); if (!e) continue; const x = tx + parseFloat(p.style.left) / 100 * W * s, y = ty + parseFloat(p.style.top) / 100 * H * s, d = e.offsetWidth / 2 + 6, ht = e.offsetHeight + 16, dedans = x >= 0 && x <= vw;
+        const e = p.querySelector(":scope > span"); if (!e) continue; const x = tx + parseFloat(p.style.left) / 100 * W * s, y = ty + parseFloat(p.style.top) / 100 * H * s, d = e.offsetWidth / 2 + 6, ht = e.offsetHeight + 16, dedans = x >= 0 && x <= vw;
         e.style.setProperty("--dx", (dedans ? Math.max(0, d - (x - g)) - Math.max(0, x + d - dr) : 0) + "px");
         p.classList.toggle("retourne", p.classList.contains("cible") ? y + ht > vh && y > ht : y < ht && y + ht < vh);
       }
+      ranger(vw, vh, g, dr);
     }
+    /* les photos des joueurs : chacune flotte pres de son point, reliee par une tige. Points colles : elles s'ecartent, sans se toucher ni couvrir un autre point, la bonne reponse ou le bord */
+    function ranger(vw, vh, g, dr) {
+      const L = [], murs = [], pts = [], xy = (p) => [tx + parseFloat(p.style.left) / 100 * W * s, ty + parseFloat(p.style.top) / 100 * H * s];
+      for (const p of pins.children) {
+        const [x, y] = xy(p), t = p.querySelector(":scope > .tete"); pts.push([x, y, p]); if (t) { L.push({ p, t, x, y, w: t.offsetWidth / 2 + 4, h: t.offsetHeight / 2 + 4, r: t.offsetWidth / 2 + 15 }); continue; }
+        const e = p.querySelector(":scope > span"); if (e) { const hh = e.offsetHeight / 2, haut = p.classList.contains("cible") === p.classList.contains("retourne"); murs.push([x + (parseFloat(e.style.getPropertyValue("--dx")) || 0), y + (haut ? -1 : 1) * (hh + 13), e.offsetWidth / 2 + 3, hh + 3]); }
+      }
+      if (!L.length) return; const visible = (o) => o.x >= g && o.x <= dr && o.y >= 0 && o.y <= vh, chev = (ax, ay, aw, ah, bx, by, bw, bh) => Math.max(0, Math.min(ax + aw, bx + bw) - Math.max(ax - aw, bx - bw)) * Math.max(0, Math.min(ay + ah, by + bh) - Math.max(ay - ah, by - bh));
+      const cout = (o, a, k) => {
+        const d = o.r * k, X = o.x + Math.cos(a) * d, Y = o.y + Math.sin(a) * d; let c = (k - 1) * 260 + (1 + Math.sin(a)) * 60 + (o.a != null ? Math.min(60, (Math.abs(Math.cos(a) - Math.cos(o.a)) + Math.abs(Math.sin(a) - Math.sin(o.a))) * 40 + Math.abs(k - o.k) * 40) : 0);      // au plus pres, plutot au-dessus, et sans changer de place pour rien
+        for (const q of L) if (q !== o && q.X != null) { c += chev(X, Y, o.w, o.h, q.X, q.Y, q.w, q.h) * 6; if (surTige(q.x, q.y, q.X, q.Y, X, Y, o.w - 4)) c += 500; if (surTige(o.x, o.y, X, Y, q.X, q.Y, q.w - 4)) c += 500; }
+        for (const m of murs) c += chev(X, Y, o.w, o.h, ...m) * 6; for (const [x, y, p] of pts) if (p !== o.p) { const e = Math.hypot(X - x, Y - y) - o.w - 7; if (e < 0) c += 300 - e * 20; }
+        if (visible(o)) c += (Math.max(0, g + o.w - X) + Math.max(0, X + o.w - dr) + Math.max(0, o.h - Y) + Math.max(0, Y + o.h - vh)) * 60; return [c, X, Y];
+      };
+      for (const o of L) { const d = o.p.dataset; if (d.a) { o.a = +d.a; o.k = +d.k; } }
+      for (let tour = 0; tour < 6; tour++) for (const o of L) { let m = null; for (let i = 0; i < 24; i++) for (const k of [1, 1.35, 1.8, 2.4, 3.1]) { const a = i * Math.PI / 12, [c, X, Y] = cout(o, a, k); if (!m || c < m[0] - 1e-6) m = [c, X, Y, a, k]; } o.n = m; o.X = m[1]; o.Y = m[2]; }
+      for (const o of L) { const [, X, Y, a, k] = o.n, d = o.p.dataset; let deg = a * 180 / Math.PI; if (d.deg != null) deg += Math.round((+d.deg - deg) / 360) * 360; d.a = a; d.k = k; d.deg = deg;
+        o.p.style.setProperty("--ax", (X - o.x).toFixed(1) + "px"); o.p.style.setProperty("--ay", (Y - o.y).toFixed(1) + "px"); o.p.style.setProperty("--long", (o.r * k).toFixed(1) + "px"); o.p.style.setProperty("--deg", deg.toFixed(1) + "deg"); }
+    }
+    const surTige = (x1, y1, x2, y2, cx, cy, r) => { const dx = x2 - x1, dy = y2 - y1, l = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((cx - x1) * dx + (cy - y1) * dy) / l)); return Math.hypot(x1 + dx * u - cx, y1 + dy * u - cy) < r; };
     function borner() {
       const vw = vp.clientWidth, vh = vp.clientHeight, sw = W * s, sh = H * s;
       tx = sw <= vw ? (vw - sw) / 2 : Math.min(0, Math.max(vw - sw, tx));
@@ -286,6 +307,11 @@ window.GEO = (function () {
     host.querySelectorAll(".zoomb button").forEach((b) => b.addEventListener("click", () => zoomer(b.dataset.z === "+" ? 1.5 : 1 / 1.5, vp.clientWidth / 2, vp.clientHeight / 2)));
 
     let minuteurs = [];
+    /* un point sur la carte. Un joueur : son point exact, et sa photo cerclee de sa couleur (jamais son nom : trop large quand les points se touchent) ; m.gain : ses points, sous la photo */
+    function pinDe(m, rv, t) {
+      const tete = m.joueur ? h("div", { class: "tete", title: m.joueur.nom || "?" }, avatar(m.joueur, "pin-av"), m.gain ? h("em", {}, m.gain) : null) : null;
+      return h("div", { class: "pin " + (m.type || "point") + (rv ? " rv" : ""), style: "left:" + m.x * 100 + "%;top:" + m.y * 100 + "%;--c:" + (m.couleur || "#ff4fa3") + (rv ? ";--d:" + (t || 0) + "ms" : "") }, tete ? h("b") : null, h("i"), tete || (m.etiquette ? h("span", {}, m.etiquette) : null));
+    }
     /* opts.revelation : les points des joueurs tombent un par un (du plus loin au plus proche),
        puis la bonne reponse apparait et les traits se dessinent. Renvoie la duree totale (ms). */
     function marques(liste, liens, opts) {
@@ -296,11 +322,7 @@ window.GEO = (function () {
       const joueurs = (liste || []).filter((m) => m.type !== "cible"), cible = (liste || []).find((m) => m.type === "cible");
       const tCible = DEBUT + joueurs.length * PAS + (joueurs.length ? 250 : 0), tTraits = tCible + 450;
       const plus = (f, t) => minuteurs.push(setTimeout(f, t));
-      const poser = (m, t) => {
-        const lab = m.etiquette ? h("span", {}, m.joueur ? avatar(m.joueur, "pin-av") : null, m.etiquette) : null;
-        const pin = h("div", { class: "pin " + (m.type || "point") + (rv ? " rv" : ""), style: "left:" + m.x * 100 + "%;top:" + m.y * 100 + "%;--c:" + (m.couleur || "#ff4fa3") + (rv ? ";--d:" + t + "ms" : "") }, h("i"), lab);
-        pins.append(pin);
-      };
+      const poser = (m, t) => pins.append(pinDe(m, rv, t));
       joueurs.forEach((m, i) => { const t = DEBUT + i * PAS; poser(m, t); if (rv && opts.son) plus(() => Son.jouer("pop"), t); });
       if (cible) { poser(cible, rv ? tCible : 0); requestAnimationFrame(caler); if (rv && opts.son) plus(() => Son.jouer("cible"), tCible); }
       for (const l of liens || []) {
@@ -325,9 +347,7 @@ window.GEO = (function () {
     }
     /* revelation au rythme du maitre : on ajoute un point (avec sa chute) puis son trait vers la bonne reponse */
     function ajouterPin(m, anim) {
-      const lab = m.etiquette ? h("span", {}, m.joueur ? avatar(m.joueur, "pin-av") : null, m.etiquette) : null;
-      const pin = h("div", { class: "pin " + (m.type || "point") + (anim ? " rv" : ""), style: "left:" + m.x * 100 + "%;top:" + m.y * 100 + "%;--c:" + (m.couleur || "#ff4fa3") + (anim ? ";--d:0ms" : "") }, h("i"), lab);
-      pins.append(pin); caler(); return pin;
+      const pin = pinDe(m, anim, 0); pins.append(pin); caler(); return pin;
     }
     function ajouterTrait(l, delai) {
       const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
@@ -347,7 +367,7 @@ window.GEO = (function () {
     return {
       image(url) { return new Promise((ok) => { img.onload = () => { s = 1; tx = ty = 0; ajuster(); ok(); }; img.src = url || ""; if (!url) ok(); }); },
       surTouche(f) { onTap = f; },
-      marques, ajouterPin, ajouterTrait, vider,
+      marques, ajouterPin, ajouterTrait, vider, caler,
       ratio: () => ratio,
       ajuster
     };
@@ -387,13 +407,13 @@ window.GEO = (function () {
         }
         const e = etat; await e.pret; if (etat !== e) return;
         const det = (id) => (res.details || {})[id] || {};
-        const etiquette = (id) => { const j = (joueurs || {})[id] || {}; return (j.nom || "?") + (e.cible ? " · +" + (det(id).pts || 0) : ""); };
+        const gain = (id) => (e.cible ? "+" + (det(id).pts || 0) : null);
         // 1. les joueurs nouvellement reveles : leur point tombe (sans score tant que la bonne reponse est cachee)
         const nouveaux = Object.entries(vus).sort((a, b) => a[1] - b[1]).map((x) => x[0]).filter((id) => !e.montres.has(id));
         nouveaux.forEach((id) => {
           const d = det(id), j = (joueurs || {})[id] || {};
           let pin = null;
-          if (e.carte && d.place) pin = e.carte.ajouterPin({ x: d.x, y: d.y, couleur: couleurDe(j), type: id === opts.moi ? "moi" : "point", etiquette: etiquette(id), joueur: Object.assign({ id }, j) }, true);
+          if (e.carte && d.place) pin = e.carte.ajouterPin({ x: d.x, y: d.y, couleur: couleurDe(j), type: id === opts.moi ? "moi" : "point", gain: gain(id), joueur: Object.assign({ id }, j) }, true);
           if (pin) pin.dataset.j = id;
           e.montres.set(id, pin);
           if (opts.son) Son.jouer(d.place ? "pop" : "faux");
@@ -404,10 +424,8 @@ window.GEO = (function () {
           e.cible = cibleNeuve = true;
           if (e.carte && res.x != null) e.carte.ajouterPin({ x: res.x, y: res.y, couleur: "#3be37a", type: "cible", etiquette: "Bonne réponse" }, true);
           if (opts.son) Son.jouer("cible");
-          for (const [id, pin] of e.montres) {   // les etiquettes deja posees affichent maintenant les points
-            const lab = pin && pin.querySelector(":scope > span"); if (!lab) continue;
-            lab.lastChild.textContent = etiquette(id);
-          }
+          for (const [id, pin] of e.montres) { const t = pin && pin.querySelector(":scope > .tete"); if (t && !t.querySelector("em")) t.append(h("em", {}, gain(id))); }   // sous les photos deja posees, les points gagnes
+          if (e.carte) e.carte.caler();
         }
         // 3. un trait de chaque joueur revele vers la bonne reponse
         if (e.cible && e.carte && res.x != null) {
@@ -759,7 +777,7 @@ window.GEO = (function () {
   }
 
   /* ---------- vue resultat (carte avec reponses) ---------- */
-  function marquesResultat(res, joueurs, moi, avecNoms) {
+  function marquesResultat(res, joueurs, moi) {
     const m = [], liens = [];
     if (!res) return { m, liens };
     const cible = res.x != null ? { x: res.x, y: res.y } : null;
@@ -767,7 +785,7 @@ window.GEO = (function () {
     const places = valeurs(res.details).filter((d) => d.place).sort((a, b) => (b.d ?? 9) - (a.d ?? 9));   // le plus proche arrive en dernier
     for (const d of places) {
       const j = (joueurs || {})[d.id] || {};
-      m.push({ x: d.x, y: d.y, couleur: COULEURS[(j.couleur || 0) % COULEURS.length], etiquette: avecNoms || d.id === moi ? (j.nom || "?") : null, joueur: Object.assign({ id: d.id }, j), type: d.id === moi ? "moi" : "point" });
+      m.push({ x: d.x, y: d.y, couleur: COULEURS[(j.couleur || 0) % COULEURS.length], joueur: Object.assign({ id: d.id }, j), type: d.id === moi ? "moi" : "point" });
       if (cible) liens.push({ a: { x: d.x, y: d.y }, b: cible, couleur: COULEURS[(j.couleur || 0) % COULEURS.length] });
     }
     return { m, liens };
@@ -775,7 +793,7 @@ window.GEO = (function () {
 
   /* une page gardee en memoire (telephone, TV restee ouverte) sur une ancienne version se met a jour toute seule.
      A chaque publication : meme numero ici, dans version.json et dans les ?v= des pages. peut() : est-ce le bon moment ? */
-  const VERSION = "20261229c";
+  const VERSION = "20261229d";
   async function aJour(peut) {
     try {
       const { v } = await lireJSON("version.json"); if (!v || v === VERSION || (peut && !peut()) || sessionStorage.getItem("geo_maj") === v) return true;
