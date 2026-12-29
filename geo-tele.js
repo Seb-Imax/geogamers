@@ -260,7 +260,8 @@ window.GeoTele = function () {
   /* remplit les {mots} ; rend [] si une partie obligatoire n'a pas de sens maintenant */
   const remplir = (t, mots) => { const l = t.split("|").map((x) => x.trim()), ok = (x) => (x.match(/\{\??\w+\}/g) || []).every((k) => mots[k.replace(/\W/g, "")] != null); return ok(l[0]) ? l.filter(ok).map((x) => x.replace(/\{(\??)(\w+)\}/g, (_, q, k) => (q ? "" : mots[k]))) : []; };
   const possible = (cle, mots) => reste(cle).some((t) => remplir(t, mots).length);
-  const voix = (l) => (l.length ? Voix.trouver(l.join(" | ")) : null);      // l'enregistrement qui va avec ces bulles, s'il y en a un ; ces phrases-la passent en premier
+  const voix = (l) => (l.length ? Voix.trouver(l.join(" | ")) : null);      // l'enregistrement qui va avec ces bulles, s'il y en a un
+  const rang = (l) => { const v = voix(l); return v ? Voix.rang(v) : 9; };               // la vraie voix de Seb d'abord, puis les copies, puis les bulles sans voix
   /* une ou deux bulles, avec la voix : chacune a sa duree. Rend la duree totale */
   function prononcer(qui, l, o) {
     const v = voix(l), t = (v && v.t) || l, c = v ? [0, ...(v.c || []), v.d + .35] : null, durees = t.map((x, i) => c && c.length === t.length + 1 ? (c[i + 1] - c[i]) * 1000 - (i < t.length - 1 ? 60 : 0) : lecture(x)), ecart = v ? 60 : 350, total = durees.reduce((a, b) => a + b, 0) + ecart * (t.length - 1);
@@ -269,7 +270,7 @@ window.GeoTele = function () {
     if (v) son = Voix.jouer(v); finBulle = performance.now() + total; return total;
   }
   function tirer(cle, mots, tient, couper) {
-    const bonnes = (l, va) => melanger(l).map((t) => [t, remplir(t, mots || {})]).sort((a, b) => !!voix(b[1]) - !!voix(a[1])).find(([, b]) => b.length && b.every(va || (() => true))), l = reste(cle), neuves = l.filter((t) => !memoire.avant.includes(t));
+    const bonnes = (l, va) => melanger(l).map((t) => [t, remplir(t, mots || {})]).sort((a, b) => rang(a[1]) - rang(b[1])).find(([, b]) => b.length && b.every(va || (() => true))), l = reste(cle), neuves = l.filter((t) => !memoire.avant.includes(t));
     const choix = bonnes(neuves, tient) || (couper && bonnes(neuves, couper)) || bonnes(l, tient) || (couper && bonnes(l, couper)); if (!choix) return null;      // d'abord celles qui tiennent en entier, sinon une phrase qui finira par « … » dans la bulle
     memoire.dites.push(choix[0]); retenir(); return choix[1];
   }
