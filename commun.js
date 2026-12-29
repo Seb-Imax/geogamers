@@ -217,21 +217,30 @@ window.GEO = (function () {
   }
 
   /* ---------- carte interactive ---------- */
-  function Carte(host) {
+  /* o.fenetre (tele) : la marge de droite reste a Géo, meme quand la carte est agrandie ; elle s'etend alors vers la gauche */
+  function Carte(host, o) {
+    const fenetre = !!(o || {}).fenetre;
     host.classList.add("carte");
-    host.innerHTML = '<div class="vp"><div class="mono"><img draggable="false" alt=""><svg class="liens" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div class="pins"></div></div></div>' +
+    host.innerHTML = '<div class="repere"></div><div class="vp"><div class="mono"><img draggable="false" alt=""><svg class="liens" viewBox="0 0 100 100" preserveAspectRatio="none"></svg><div class="pins"></div></div></div>' +
       '<div class="zoomb"><button type="button" data-z="+" aria-label="Zoom avant">+</button><button type="button" data-z="-" aria-label="Zoom arriere">−</button></div>';
-    const vp = $(".vp", host), mono = $(".mono", host), img = $("img", host), svg = $(".liens", host), pins = $(".pins", host);
-    let W = 0, H = 0, s = 1, tx = 0, ty = 0, onTap = null, ratio = 1;
+    const vp = $(".vp", host), mono = $(".mono", host), img = $("img", host), svg = $(".liens", host), pins = $(".pins", host), repere = $(".repere", host);
+    let W = 0, H = 0, s = 1, tx = 0, ty = 0, onTap = null, ratio = 1, film = 0;
+    const large = () => fenetre ? (vp.clientWidth + W) / 2 : vp.clientWidth;      // jusqu'ou la carte peut aller a droite
 
     function appliquer() { mono.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + s + ")"; mono.style.setProperty("--inv", 1 / s); caler(); }
     /* les etiquettes restent entieres : poussees vers l'interieur pres d'un bord, retournees si elles depassent en haut ou en bas */
     function caler() {
-      const vw = vp.clientWidth, vh = vp.clientHeight; if (!vw || !W) return; const g = Math.max(0, tx), dr = Math.min(vw, tx + W * s);      // bords visibles de la carte : a cote, c'est la place de Géo
+      const vw = vp.clientWidth, vh = vp.clientHeight; if (!vw || !W) return; const g = Math.max(0, tx), dr = Math.min(large(), tx + W * s);      // bords visibles de la carte : a cote, c'est la place de Géo
       for (const p of pins.children) {
-        const e = p.querySelector(":scope > span"); if (!e) continue; const x = tx + parseFloat(p.style.left) / 100 * W * s, y = ty + parseFloat(p.style.top) / 100 * H * s, d = e.offsetWidth / 2 + 6, ht = e.offsetHeight + 16, dedans = x >= 0 && x <= vw;
-        e.style.setProperty("--dx", (dedans ? Math.max(0, d - (x - g)) - Math.max(0, x + d - dr) : 0) + "px");
-        p.classList.toggle("retourne", p.classList.contains("cible") ? y + ht > vh && y > ht : y < ht && y + ht < vh);
+        const e = p.querySelector(":scope > span"); if (!e) continue; const x = tx + parseFloat(p.style.left) / 100 * W * s, y = ty + parseFloat(p.style.top) / 100 * H * s, d = e.offsetWidth / 2 + 6, ht = e.offsetHeight + 16, dedans = x >= 0 && x <= dr;
+        p._dx = dedans ? Math.max(0, d - (x - g)) - Math.max(0, x + d - dr) : 0; e.style.setProperty("--dx", p._dx + "px");
+        if (!p.classList.contains("cible")) { p.classList.toggle("retourne", y < ht && y + ht < vh); continue; }
+        /* « Bonne réponse » : dessous, dessus, ou un peu plus loin, la ou elle ne cache aucun point */
+        const autres = [...pins.children].filter((q) => q !== p).map((q) => [tx + parseFloat(q.style.left) / 100 * W * s, ty + parseFloat(q.style.top) / 100 * H * s]); let m = null;
+        for (const [sens, plus] of [[1, 0], [-1, 0], [1, 24], [-1, 24]]) {
+          const milieu = y + sens * (ht / 2 + 5 + plus), n = autres.filter(([a, b]) => Math.abs(a - x - p._dx) < d + 4 && Math.abs(b - milieu) < ht / 2 + 1).length + (sens > 0 ? y + ht + plus > vh : y < ht + plus ? 1 : 0) * 9; if (!m || n < m[0]) m = [n, sens, plus];
+        }
+        p.classList.toggle("retourne", m[1] < 0); p._dy = m[1] * m[2]; e.style.setProperty("--dy", p._dy + "px");
       }
       ranger(vw, vh, g, dr);
     }
@@ -239,25 +248,31 @@ window.GEO = (function () {
     function ranger(vw, vh, g, dr) {
       const L = [], murs = [], pts = [], xy = (p) => [tx + parseFloat(p.style.left) / 100 * W * s, ty + parseFloat(p.style.top) / 100 * H * s];
       for (const p of pins.children) {
-        const [x, y] = xy(p), t = p.querySelector(":scope > .tete"); pts.push([x, y, p]); if (t) { L.push({ p, t, x, y, w: t.offsetWidth / 2 + 4, h: t.offsetHeight / 2 + 4, r: t.offsetWidth / 2 + 15 }); continue; }
-        const e = p.querySelector(":scope > span"); if (e) { const hh = e.offsetHeight / 2, haut = p.classList.contains("cible") === p.classList.contains("retourne"); murs.push([x + (parseFloat(e.style.getPropertyValue("--dx")) || 0), y + (haut ? -1 : 1) * (hh + 13), e.offsetWidth / 2 + 3, hh + 3]); }
+        const [x, y] = xy(p), t = p.querySelector(":scope > .tete"); pts.push([x, y, p]); if (t) { L.push({ p, t, x, y, w: t.offsetWidth / 2 + 4, h: t.offsetHeight / 2 + 4, r: t.offsetWidth / 2 + 15, c: p.dataset.roi ? t.offsetWidth * .4 : 0 }); continue; }
+        const e = p.querySelector(":scope > span"); if (e) { const hh = e.offsetHeight / 2, haut = p.classList.contains("cible") === p.classList.contains("retourne"); murs.push([x + (parseFloat(e.style.getPropertyValue("--dx")) || 0), y + (haut ? -1 : 1) * (hh + 13) + (p._dy || 0), e.offsetWidth / 2 + 3, hh + 3]); }
       }
+      const zb = $(".zoomb", host); if (zb.offsetWidth) murs.push([zb.offsetLeft + zb.offsetWidth / 2, zb.offsetTop + zb.offsetHeight / 2, zb.offsetWidth / 2 + 4, zb.offsetHeight / 2 + 4]);
       if (!L.length) return; const visible = (o) => o.x >= g && o.x <= dr && o.y >= 0 && o.y <= vh, chev = (ax, ay, aw, ah, bx, by, bw, bh) => Math.max(0, Math.min(ax + aw, bx + bw) - Math.max(ax - aw, bx - bw)) * Math.max(0, Math.min(ay + ah, by + bh) - Math.max(ay - ah, by - bh));
       const cout = (o, a, k) => {
         const d = o.r * k, X = o.x + Math.cos(a) * d, Y = o.y + Math.sin(a) * d; let c = (k - 1) * 260 + (1 + Math.sin(a)) * 60 + (o.a != null ? Math.min(60, (Math.abs(Math.cos(a) - Math.cos(o.a)) + Math.abs(Math.sin(a) - Math.sin(o.a))) * 40 + Math.abs(k - o.k) * 40) : 0);      // au plus pres, plutot au-dessus, et sans changer de place pour rien
-        for (const q of L) if (q !== o && q.X != null) { c += chev(X, Y, o.w, o.h, q.X, q.Y, q.w, q.h) * 6; if (surTige(q.x, q.y, q.X, q.Y, X, Y, o.w - 4)) c += 500; if (surTige(o.x, o.y, X, Y, q.X, q.Y, q.w - 4)) c += 500; }
-        for (const m of murs) c += chev(X, Y, o.w, o.h, ...m) * 6; for (const [x, y, p] of pts) if (p !== o.p) { const e = Math.hypot(X - x, Y - y) - o.w - 7; if (e < 0) c += 300 - e * 20; }
-        if (visible(o)) c += (Math.max(0, g + o.w - X) + Math.max(0, X + o.w - dr) + Math.max(0, o.h - Y) + Math.max(0, Y + o.h - vh)) * 60; return [c, X, Y];
+        c += chev(X, Y, o.w - 4, o.h - 4, o.x, o.y, 9, 9) * 6;      // son propre point reste visible sous l'etiquette de ses points
+        for (const q of L) if (q !== o && q.X != null) { c += chev(X, Y - o.c / 2, o.w, o.h + o.c / 2, q.X, q.Y - q.c / 2, q.w, q.h + q.c / 2) * 6; if (surTige(q.x, q.y, q.X, q.Y, X, Y, o.w - 4)) c += 500; if (surTige(o.x, o.y, X, Y, q.X, q.Y, q.w - 4)) c += 500; }
+        for (const m of murs) c += chev(X, Y - o.c / 2, o.w, o.h + o.c / 2, ...m) * 6; for (const [x, y, p] of pts) if (p !== o.p) { const e = Math.hypot(X - x, Y - y) - o.w - 7; if (e < 0) c += 300 - e * 20; }
+        if (visible(o)) c += (Math.max(0, g + o.w - X) + Math.max(0, X + o.w - dr) + Math.max(0, o.h + o.c - Y) + Math.max(0, Y + o.h - vh)) * 220; return [c, X, Y];
       };
       for (const o of L) { const d = o.p.dataset; if (d.a) { o.a = +d.a; o.k = +d.k; } }
       for (let tour = 0; tour < 6; tour++) for (const o of L) { let m = null; for (let i = 0; i < 24; i++) for (const k of [1, 1.35, 1.8, 2.4, 3.1]) { const a = i * Math.PI / 12, [c, X, Y] = cout(o, a, k); if (!m || c < m[0] - 1e-6) m = [c, X, Y, a, k]; } o.n = m; o.X = m[1]; o.Y = m[2]; }
-      for (const o of L) { const [, X, Y, a, k] = o.n, d = o.p.dataset; let deg = a * 180 / Math.PI; if (d.deg != null) deg += Math.round((+d.deg - deg) / 360) * 360; d.a = a; d.k = k; d.deg = deg;
-        o.p.style.setProperty("--ax", (X - o.x).toFixed(1) + "px"); o.p.style.setProperty("--ay", (Y - o.y).toFixed(1) + "px"); o.p.style.setProperty("--long", (o.r * k).toFixed(1) + "px"); o.p.style.setProperty("--deg", deg.toFixed(1) + "deg"); }
+      for (const o of L) { const [, X, Y, a, k] = o.n; o.p.dataset.a = a; o.p.dataset.k = k; tenir(o.p, X - o.x, Y - o.y); }
+    }
+    /* la photo a (ax, ay) de son point, et la tige qui les relie */
+    function tenir(p, ax, ay) {
+      let deg = Math.atan2(ay, ax) * 180 / Math.PI; if (p._o) deg += Math.round((p._o[2] - deg) / 360) * 360; p._o = [ax, ay, deg];
+      p.style.setProperty("--ax", ax.toFixed(1) + "px"); p.style.setProperty("--ay", ay.toFixed(1) + "px"); p.style.setProperty("--long", Math.hypot(ax, ay).toFixed(1) + "px"); p.style.setProperty("--deg", deg.toFixed(1) + "deg");
     }
     const surTige = (x1, y1, x2, y2, cx, cy, r) => { const dx = x2 - x1, dy = y2 - y1, l = dx * dx + dy * dy || 1, u = Math.max(0, Math.min(1, ((cx - x1) * dx + (cy - y1) * dy) / l)); return Math.hypot(x1 + dx * u - cx, y1 + dy * u - cy) < r; };
     function borner() {
-      const vw = vp.clientWidth, vh = vp.clientHeight, sw = W * s, sh = H * s;
-      tx = sw <= vw ? (vw - sw) / 2 : Math.min(0, Math.max(vw - sw, tx));
+      const vw = large(), vh = vp.clientHeight, sw = W * s, sh = H * s;
+      tx = fenetre ? (sw <= vw ? vw - sw : Math.min(0, Math.max(vw - sw, tx))) : sw <= vw ? (vw - sw) / 2 : Math.min(0, Math.max(vw - sw, tx));
       ty = sh <= vh ? (vh - sh) / 2 : Math.min(0, Math.max(vh - sh, ty));
     }
     function ajuster() {
@@ -266,7 +281,30 @@ window.GEO = (function () {
       const b = Math.min(vw / img.naturalWidth, vh / img.naturalHeight);
       W = img.naturalWidth * b; H = img.naturalHeight * b; ratio = img.naturalHeight / img.naturalWidth;
       mono.style.width = W + "px"; mono.style.height = H + "px"; borner(); appliquer();
+      repere.style.cssText = "left:" + (vw - W) / 2 + "px;top:" + (vh - H) / 2 + "px;width:" + W + "px;height:" + H + "px"; vp.style.clipPath = fenetre ? "inset(0 " + (vw - large()) + "px 0 0)" : "";
     }
+    /* ---------- la camera : elle avance doucement vers des points, puis s'y arrete ---------- */
+    /* le cadre qui montre ces points avec leurs photos : { s, tx, ty }, s = 1 pour la carte entiere */
+    function cadre(L) {
+      const vw = large(), vh = vp.clientHeight, tete = (pins.querySelector(".pin-av") || {}).offsetWidth || 40;
+      const xs = L.map((p) => p.x * W), ys = L.map((p) => p.y * H), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), mx = tete * 1.7, mh = tete * 2.5, mb = tete * 1.1;
+      const fin = Math.max(2.2, Math.min(3, 1.8 * img.naturalWidth / W)), tient = Math.min((vw - 2 * mx) / Math.max(1, x1 - x0), (vh - mh - mb) / Math.max(1, y1 - y0)), k = Math.max(1, Math.min(fin, tient));      // au-dela de fin, l'image serait floue
+      return { s: k, serre: tient / fin, tx: vw / 2 - (x0 + x1) / 2 * k, ty: mh + (vh - mh - mb) / 2 - (y0 + y1) / 2 * k };
+    }
+    /* v = null : retour a la carte entiere. Les photos glissent en meme temps, en ligne droite : elles ne se croisent jamais */
+    function viser(v, duree) {
+      const n = ++film, P0 = [...pins.children], haut = (p) => { const l = p.querySelector(":scope > span"); return l ? (p.classList.contains("retourne") === p.classList.contains("cible") ? -6 - l.offsetHeight : p.offsetHeight + 7) : 0; }, lire = () => P0.map((p) => [p._o && p._o.slice(), p._dx || 0, haut(p) + (p._dy || 0)]), d = [s, tx, ty], avant = lire();
+      host.classList.add("vise"); s = v ? v.s : 1; tx = v ? v.tx : 0; ty = v ? v.ty : 0; borner(); const a = [s, tx, ty]; appliquer(); const apres = lire(), bases = P0.map(haut), t0 = performance.now(), mel = (x, y, e) => x + (y - x) * e;
+      const pas = (t) => {
+        if (n !== film) return; const k = Math.min(1, Math.max(0, (t - t0) / duree)), e = k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+        s = mel(d[0], a[0], e); tx = mel(d[1], a[1], e); ty = mel(d[2], a[2], e); mono.style.transform = "translate(" + tx + "px," + ty + "px) scale(" + s + ")"; mono.style.setProperty("--inv", 1 / s);
+        P0.forEach((p, i) => { const [o1, x1, y1] = avant[i], [o2, x2, y2] = apres[i]; if (o1 && o2) tenir(p, mel(o1[0], o2[0], e), mel(o1[1], o2[1], e)); const l = p.querySelector(":scope > span"); if (l) { l.style.setProperty("--dx", (p._dx = mel(x1, x2, e)) + "px"); l.style.setProperty("--dy", (p._dy = mel(y1, y2, e) - bases[i]) + "px"); } });
+        if (k < 1) requestAnimationFrame(pas); else host.classList.remove("vise");
+      };
+      pas(t0);
+    }
+    let surGeste = null;
+    function aLaMain() { film++; if (host.classList.contains("vise")) { host.classList.remove("vise"); borner(); appliquer(); } if (surGeste) surGeste(); }      // des qu'on touche la carte, la camera la laisse
     function zoomer(f, cx, cy) {
       const ns = Math.min(8, Math.max(1, s * f)), k = ns / s;
       tx = cx - (cx - tx) * k; ty = cy - (cy - ty) * k; s = ns; borner(); appliquer();
@@ -276,7 +314,7 @@ window.GEO = (function () {
 
     const P = new Map(); let dep = null, bouge = false, d0 = 0;
     vp.addEventListener("pointerdown", (e) => {
-      vp.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      aLaMain(); vp.setPointerCapture(e.pointerId); P.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (P.size === 1) { bouge = false; dep = { x: e.clientX, y: e.clientY, tx, ty }; }
       else { bouge = true; const [a, b] = [...P.values()]; d0 = Math.hypot(a.x - b.x, a.y - b.y); }
     });
@@ -303,8 +341,8 @@ window.GEO = (function () {
       if (P.size === 1) { const q = [...P.values()][0]; dep = { x: q.x, y: q.y, tx, ty }; bouge = true; }
     }
     vp.addEventListener("pointerup", leve); vp.addEventListener("pointercancel", leve);
-    vp.addEventListener("wheel", (e) => { e.preventDefault(); const r = vp.getBoundingClientRect(); zoomer(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
-    host.querySelectorAll(".zoomb button").forEach((b) => b.addEventListener("click", () => zoomer(b.dataset.z === "+" ? 1.5 : 1 / 1.5, vp.clientWidth / 2, vp.clientHeight / 2)));
+    vp.addEventListener("wheel", (e) => { e.preventDefault(); aLaMain(); const r = vp.getBoundingClientRect(); zoomer(e.deltaY < 0 ? 1.25 : 0.8, e.clientX - r.left, e.clientY - r.top); }, { passive: false });
+    host.querySelectorAll(".zoomb button").forEach((b) => b.addEventListener("click", () => { aLaMain(); zoomer(b.dataset.z === "+" ? 1.5 : 1 / 1.5, large() / 2, vp.clientHeight / 2); }));
 
     let minuteurs = [];
     /* un point sur la carte. Un joueur : son point exact, et sa photo cerclee de sa couleur (jamais son nom : trop large quand les points se touchent) ; m.gain : ses points, sous la photo */
@@ -328,8 +366,7 @@ window.GEO = (function () {
       for (const l of liens || []) {
         const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
         ln.setAttribute("x1", l.a.x * 100); ln.setAttribute("y1", l.a.y * 100);
-        ln.setAttribute("stroke", l.couleur || "#fff"); ln.setAttribute("stroke-width", "2");
-        ln.setAttribute("stroke-dasharray", "6 5"); ln.setAttribute("vector-effect", "non-scaling-stroke");
+        ln.setAttribute("stroke", l.couleur || "#fff");
         const fin = () => { ln.setAttribute("x2", l.b.x * 100); ln.setAttribute("y2", l.b.y * 100); };
         if (rv) {   // le trait part du joueur et file vers la bonne reponse
           ln.setAttribute("x2", l.a.x * 100); ln.setAttribute("y2", l.a.y * 100);
@@ -346,14 +383,13 @@ window.GEO = (function () {
       return rv ? tTraits + 700 : 0;
     }
     /* revelation au rythme du maitre : on ajoute un point (avec sa chute) puis son trait vers la bonne reponse */
-    function ajouterPin(m, anim) {
-      const pin = pinDe(m, anim, 0); pins.append(pin); caler(); return pin;
+    function ajouterPin(m, anim, delai) {
+      const pin = pinDe(m, anim, delai || 0); pins.append(pin); caler(); return pin;
     }
     function ajouterTrait(l, delai) {
       const ln = document.createElementNS("http://www.w3.org/2000/svg", "line");
       ln.setAttribute("x1", l.a.x * 100); ln.setAttribute("y1", l.a.y * 100); ln.setAttribute("x2", l.a.x * 100); ln.setAttribute("y2", l.a.y * 100);
-      ln.setAttribute("stroke", l.couleur || "#fff"); ln.setAttribute("stroke-width", "2");
-      ln.setAttribute("stroke-dasharray", "6 5"); ln.setAttribute("vector-effect", "non-scaling-stroke");
+      ln.setAttribute("stroke", l.couleur || "#fff");
       svg.append(ln);
       minuteurs.push(setTimeout(() => {
         const t0 = performance.now(), D = 650;
@@ -363,11 +399,16 @@ window.GEO = (function () {
         requestAnimationFrame(pas);
       }, delai || 0));
     }
+    /* la couronne du plus proche : elle tombe sur sa photo */
+    function couronner(pin) {
+      const t = pin && pin.querySelector(":scope > .tete"); if (!t || t.querySelector(".couronne")) return;
+      const c = h("div", { class: "couronne" }); c.innerHTML = '<svg viewBox="0 0 44 32" aria-label="Le plus proche"><path d="M4 9.5 13 17 22 4l9 13 9-7.5-3.6 17.2a2 2 0 0 1-2 1.6H9.6a2 2 0 0 1-2-1.6Z"/></svg>'; t.append(c);
+    }
     function vider() { minuteurs.forEach(clearTimeout); minuteurs = []; pins.textContent = ""; svg.textContent = ""; }
     return {
       image(url) { return new Promise((ok) => { img.onload = () => { s = 1; tx = ty = 0; ajuster(); ok(); }; img.src = url || ""; if (!url) ok(); }); },
       surTouche(f) { onTap = f; },
-      marques, ajouterPin, ajouterTrait, vider, caler,
+      marques, ajouterPin, ajouterTrait, vider, caler, cadre, viser, couronner, echelle: () => s, surGeste(f) { surGeste = f; },
       ratio: () => ratio,
       ajuster
     };
@@ -392,6 +433,21 @@ window.GEO = (function () {
     let etat = { idx: -1 };
     const couleurDe = (j) => COULEURS[((j || {}).couleur || 0) % COULEURS.length];
     const avecTotal = (joueurs, tot) => Object.fromEntries(valeurs(joueurs).map((j) => [j.id, Object.assign({}, j, { total: tot[j.id] })]));
+    /* tout le monde est groupe : la carte reste agrandie sur le groupe. Sinon, un coup d'oeil sur les deux plus proches (ou le meilleur, s'il est presque dessus), et retour a la carte entiere.
+       La couronne attend que tous les joueurs soient reveles : elle ne change jamais de tete */
+    const DUREE = 1500, REGARD = 3200;
+    function approcher(e, res, joueurs, delai) {
+      const L = [...e.montres].filter(([, pin]) => pin).map(([id, pin]) => Object.assign({ pin }, res.details[id])).sort((a, b) => (a.d ?? 9) - (b.d ?? 9)), but = { x: res.x, y: res.y };
+      clearTimeout(e.zoom); clearTimeout(e.retour); clearTimeout(e.sacre); if (!L.length) return;
+      const rois = valeurs(joueurs).every((j) => e.montres.has(j.id)) && L[0].d != null ? L.filter((p) => p.d - L[0].d < 1e-9) : []; rois.forEach((p) => (p.pin.dataset.roi = 1));
+      e.zoom = setTimeout(() => {
+        if (etat !== e) return; const c = e.carte; let v = c.cadre([but, ...L]), revient = false;
+        if (v.s < 1.5) { v = L.length > 2 ? c.cadre([but, L[0], L[1]]) : null; revient = true; if (!v || v.serre < .85) { v = c.cadre([but, L[0]]); if (v.serre < 1.7) v = null; } if (L.length < 2) v = null; }
+        const bouge = v || c.echelle() > 1; if (bouge) c.viser(v, DUREE); else c.caler();
+        e.sacre = setTimeout(() => { if (etat !== e || !rois.length) return; rois.forEach((p) => c.couronner(p.pin)); if (opts.son) Son.jouer("couronne"); }, bouge ? DUREE + 150 : 300);
+        if (v && revient) e.retour = setTimeout(() => { if (etat === e) c.viser(null, DUREE); }, DUREE + REGARD);
+      }, delai);
+    }
     return {
       async maj(idx, res, joueurs, carteJ) {
         if (!res) return;
@@ -402,7 +458,7 @@ window.GEO = (function () {
           classement.rendre(avecTotal(joueurs, t.avant), opts.moi);
           e.pret = (async () => {
             if (!carteJ) { zone.append(h("div", { class: "sans-carte" }, "Pas de carte pour ce jeu.")); return; }
-            e.carte = Carte(zone); await e.carte.image(carteJ);
+            e.carte = Carte(zone, { fenetre: opts.son }); e.carte.surGeste(() => clearTimeout(e.retour)); await e.carte.image(carteJ);
           })();
         }
         const e = etat; await e.pret; if (etat !== e) return;
@@ -413,7 +469,7 @@ window.GEO = (function () {
         nouveaux.forEach((id) => {
           const d = det(id), j = (joueurs || {})[id] || {};
           let pin = null;
-          if (e.carte && d.place) pin = e.carte.ajouterPin({ x: d.x, y: d.y, couleur: couleurDe(j), type: id === opts.moi ? "moi" : "point", gain: gain(id), joueur: Object.assign({ id }, j) }, true);
+          if (e.carte && d.place) pin = e.carte.ajouterPin({ x: d.x, y: d.y, couleur: couleurDe(j), type: id === opts.moi ? "moi" : "point", gain: gain(id), joueur: Object.assign({ id }, j) }, true, e.carte.echelle() > 1 ? 450 : 0);      // carte agrandie : le temps que la camera recule jusqu'a son point
           if (pin) pin.dataset.j = id;
           e.montres.set(id, pin);
           if (opts.son) Son.jouer(d.place ? "pop" : "faux");
@@ -436,6 +492,8 @@ window.GEO = (function () {
             e.carte.ajouterTrait({ a: { x: d.x, y: d.y }, b: { x: res.x, y: res.y }, couleur: couleurDe(j) }, (cibleNeuve ? 700 : 380) + 220 * k++);
           }
         }
+        // 3 bis. la camera s'approche de la bonne reponse et des points, puis la couronne tombe sur le plus proche
+        if (e.cible && e.carte && res.x != null && (cibleNeuve || nouveaux.length)) approcher(e, res, joueurs, cibleNeuve ? 1500 : 0);
         // 4. le classement : seuls comptent les joueurs reveles, une fois la bonne reponse montree
         const change = valeurs(joueurs).some((j) => t.aff[j.id] !== e.affiche[j.id]);
         if (change) { classement.rendre(t.liste, opts.moi, e.affiche, { delai: cibleNeuve ? 1100 : 600, son: opts.son }); e.affiche = t.aff; }
@@ -516,6 +574,7 @@ window.GEO = (function () {
       faux: () => { note(196, 0, 0.22, "sawtooth", 0.07, 140); note(147, 0.02, 0.25, "square", 0.04); },
       pop: () => note(520, 0, 0.12, "sine", 0.22, 980),
       cible: () => { [659, 831, 988, 1319].forEach((f, i) => note(f, i * 0.07, 0.4, "triangle", 0.16)); },
+      couronne: () => { note(1047, 0, 0.14, "triangle", 0.12); note(1568, 0.09, 0.42, "triangle", 0.13); },
       monte: () => note(880, 0, 0.09, "sine", 0.1, 1320),
       fin: () => { note(392, 0, 0.5, "triangle", 0.14); note(523, 0.02, 0.5, "triangle", 0.14); note(659, 0.04, 0.6, "triangle", 0.12); }
     };
@@ -793,7 +852,7 @@ window.GEO = (function () {
 
   /* une page gardee en memoire (telephone, TV restee ouverte) sur une ancienne version se met a jour toute seule.
      A chaque publication : meme numero ici, dans version.json et dans les ?v= des pages. peut() : est-ce le bon moment ? */
-  const VERSION = "20261229d";
+  const VERSION = "20261229e";
   async function aJour(peut) {
     try {
       const { v } = await lireJSON("version.json"); if (!v || v === VERSION || (peut && !peut()) || sessionStorage.getItem("geo_maj") === v) return true;

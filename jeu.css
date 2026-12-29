@@ -221,6 +221,7 @@ input[type=range]:focus-visible{outline:2px solid var(--bleu-2);outline-offset:4
 .carte .mono{position:absolute;left:0;top:0;transform-origin:0 0;--inv:1}
 .carte img{width:100%;height:100%;display:block;user-select:none;-webkit-user-drag:none}
 .carte .liens{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.carte .liens line{stroke-width:calc(2.5px*var(--inv,1));stroke-dasharray:calc(6px*var(--inv,1)) calc(5px*var(--inv,1));vector-effect:non-scaling-stroke}      /* la carte agrandie n'epaissit pas les traits */
 .carte .pins{position:absolute;inset:0;pointer-events:none}
 .pin{position:absolute;transform:translate(-50%,-50%) scale(var(--inv))}
 .pin i{display:block;width:15px;height:15px;border-radius:50%;background:var(--c);border:2.5px solid #fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.55),0 0 8px var(--c)}
@@ -233,9 +234,14 @@ input[type=range]:focus-visible{outline:2px solid var(--bleu-2);outline-offset:4
 .pin .pin-av{width:var(--tete);height:var(--tete);font-size:calc(var(--tete)*.46);background:var(--c);color:#14171b;box-shadow:0 0 0 3px var(--c),0 0 0 4.5px rgba(8,10,13,.75),0 6px 16px rgba(0,0,0,.5)}
 .pin > b{position:absolute;left:50%;top:50%;height:3px;margin-top:-1.5px;width:var(--long,34px);border-radius:3px;background:var(--c);box-shadow:0 0 0 1.2px rgba(8,10,13,.6);transform-origin:0 50%;transform:rotate(var(--deg,-90deg));transition:transform .5s var(--coule),width .5s var(--coule)}
 .pin > i{position:relative}
+.carte .repere{position:absolute;visibility:hidden;pointer-events:none}
+.carte.vise .pin > .tete,.carte.vise .pin > b{transition:none}      /* la camera avance : les photos la suivent image par image */
+.pin .couronne{position:absolute;left:50%;top:0;width:calc(var(--tete)*.66);translate:-50% -64%;animation:couronne .7s var(--ressort) both}
+.couronne svg{display:block;width:100%;overflow:visible}.couronne path{fill:var(--or);stroke:#14171b;stroke-width:3;stroke-linejoin:round;paint-order:stroke}
+@keyframes couronne{from{opacity:0;transform:translateY(-34px) rotate(-24deg) scale(1.5)}}
 .pin > .tete em{font-style:normal;font-weight:700;font-size:calc(var(--tete)*.34);line-height:1.35;margin-top:calc(var(--tete)*-.12);padding:0 .55em;border-radius:99px;background:#14171b;color:var(--fg);border:1.5px solid var(--c);white-space:nowrap;position:relative;animation:gain .45s var(--ressort) both}
 @keyframes gain{from{opacity:0;scale:.4}}
-.pin.cible > span{bottom:auto;top:calc(100% + 7px);border-color:var(--ok)}
+.pin.cible > span{translate:0 var(--dy,0px);bottom:auto;top:calc(100% + 7px);border-color:var(--ok)}
 .pin.retourne > span{bottom:auto;top:calc(100% + 6px)}.pin.cible.retourne > span{top:auto;bottom:calc(100% + 6px)}
 .zoomb{position:absolute;right:12px;bottom:12px;display:flex;flex-direction:column;gap:9px;z-index:2}
 .zoomb button{width:46px;height:46px;border:0;border-radius:50%;background:var(--surf-2);box-shadow:var(--flottant);font-size:23px;font-weight:500;cursor:pointer;transition:transform .5s var(--ressort)}

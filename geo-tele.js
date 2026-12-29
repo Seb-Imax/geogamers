@@ -289,7 +289,7 @@ window.GeoTele = function () {
       return { x: c.left + c.width / 2, y: c.top + c.height / 2, t: c.width * .63, cote: "sous", police: grand ? Math.max(20, Math.min(32, innerHeight * .026)) : 16, max: Math.min(grand ? innerHeight * .4 : 270, innerWidth - 24), haut: innerHeight * .4 };
     },
     resultat() {                                       // dans la marge vide a cote de la carte, sinon sous les boutons
-      const z = rect($("#r-carte")), c = rect($("#r-carte .mono")); if (!z) return null; let marge = null;
+      const z = rect($("#r-carte")), c = rect($("#r-carte .repere")); if (!z) return null; let marge = null;
       if (c && c.width > 10) {
         const dr = z.right - Math.max(c.right, z.left), ga = Math.min(c.left, z.right) - z.left, droite = dr >= ga - 4, l = droite ? dr : ga, t = Math.min(210, l * .56, z.height * .36);
         const y = z.top + Math.max(t * .74, z.height * .27), zb = rect($("#r-carte .zoomb")), zo = zb && zb.left > z.left + z.width / 2 ? zb : null, serre = droite && l > 260 && zo && y + t * .51 + 170 > zo.top ? z.right - zo.left : 0;      // carte basse : on laisse les boutons du zoom
