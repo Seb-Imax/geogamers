@@ -167,6 +167,165 @@
 "Du premier coup, Yann. Va maintenant falloir arrêter de frimer."
 ]
 },
+"Théo, c'était moins une !": {
+"f": "14-theo.mp3?h=09c1384c",
+"d": 2.28
+},
+"Yann, c'était moins une !": {
+"f": "14-yann.mp3?h=aa5a37b4",
+"d": 2.22,
+"t": [
+"Yann, c'était moins une, là !"
+]
+},
+"Vous jouez ou vous faites la sieste ?": {
+"f": "29.mp3?h=0b792003",
+"d": 2.92,
+"t": [
+"Est-ce que vous jouez ou vous faites la sieste ?"
+]
+},
+"C'est quand vous voulez, hein.": {
+"f": "30.mp3?h=ca60dfea",
+"d": 2.27
+},
+"Vous voulez un indice ?… | Jamais de la vie !": {
+"f": "31.mp3?h=f4d50f59",
+"d": 4.83,
+"t": [
+"Vous voulez un indice, peut-être ? Non, jamais de la vie !"
+]
+},
+"Jayson demande de l'aide. On juge pas… enfin si.": {
+"f": "33-jayson.mp3?h=5c871f9e",
+"d": 5.22,
+"t": [
+"Jayson demande de l'aide. On ne juge pas… enfin si."
+]
+},
+"Théo demande de l'aide. On juge pas… enfin si.": {
+"f": "33-theo.mp3?h=8c8b9ba6",
+"d": 4.83,
+"t": [
+"Théo demande de l'aide. On ne juge pas… enfin si."
+]
+},
+"Yann demande de l'aide. On juge pas… enfin si.": {
+"f": "33-yann.mp3?h=77851f1c",
+"d": 4.64,
+"t": [
+"Yann demande de l'aide. On ne juge pas… enfin si."
+]
+},
+"Stop ! On pose les mains.": {
+"f": "46c.mp3?h=1bb4e592",
+"d": 2.11
+},
+"Alors là, je suis déçu.": {
+"f": "54.mp3?h=3ece36e6",
+"d": 1.98,
+"t": [
+"Alors là, je suis vraiment déçu."
+]
+},
+"Il n'y en a vraiment pas un pour relever le niveau, là ?": {
+"f": "55.mp3?h=1a328fb5",
+"d": 2.88,
+"t": [
+"Y'en a vraiment pas un pour relever le niveau, là ?"
+]
+},
+"Vous n'êtes vraiment pas des flèches.": {
+"f": "56.mp3?h=bf15f847",
+"d": 1.52
+},
+"N'hésitez pas à huer les perdants !": {
+"f": "57.mp3?h=dcaaa1b1",
+"d": 2.1
+},
+"Théo en tête ?! Quelqu'un a vérifié s'il triche ?": {
+"f": "64-theo.mp3?h=49d4c4be",
+"d": 3.68
+},
+"Pousse-toi Théo, Jayson prend ta place.": {
+"f": "66-jayson-theo.mp3?h=c81b3820",
+"d": 2.38
+},
+"Pousse-toi Yann, Jayson prend ta place.": {
+"f": "66-jayson-yann.mp3?h=43769734",
+"d": 2.52
+},
+"Pousse-toi Jayson, Théo prend ta place.": {
+"f": "66-theo-jayson.mp3?h=77fccb17",
+"d": 2.56
+},
+"Pousse-toi Yann, Théo prend ta place.": {
+"f": "66-theo-yann.mp3?h=96a2388d",
+"d": 2.41
+},
+"Pousse-toi Jayson, Yann prend ta place.": {
+"f": "66-yann-jayson.mp3?h=10d50760",
+"d": 2.19
+},
+"Pousse-toi Théo, Yann prend ta place.": {
+"f": "66-yann-theo.mp3?h=0d669bb5",
+"d": 2.35
+},
+"Yann passe de 3e à 1er… Personne ne s'attendait à celle-là !": {
+"f": "68-yann.mp3?h=8b1b9c55",
+"d": 4.23
+},
+"Quelqu'un peut vérifier que Jayson a allumé son téléphone ?": {
+"f": "72-jayson.mp3?h=712f6f04",
+"d": 3.41
+},
+"Quelqu'un peut vérifier que Théo a allumé son téléphone ?": {
+"f": "72-theo.mp3?h=6767a85c",
+"d": 4.07,
+"t": [
+"Est-ce que quelqu'un peut vérifier que Théo a bien allumé son téléphone ?"
+]
+},
+"Quelqu'un peut vérifier que Yann a allumé son téléphone ?": {
+"f": "72-yann.mp3?h=a9119170",
+"d": 3.47,
+"t": [
+"Quelqu'un peut vérifier si Yann a bien allumé son téléphone ?"
+]
+},
+"Jayson gagne la partie. Les autres, vous pouvez aller faire la vaisselle.": {
+"f": "74-jayson.mp3?h=9070230c",
+"d": 5.76,
+"t": [
+"Et c'est donc bien Jayson qui remporte la partie. Les autres, vous pouvez aller faire la vaisselle."
+]
+},
+"Théo gagne la partie. Les autres, vous pouvez aller faire la vaisselle.": {
+"f": "74-theo.mp3?h=f501e723",
+"d": 4.36,
+"t": [
+"Théo qui gagne la partie. Les autres, vous pouvez aller faire la vaisselle."
+]
+},
+"Yann gagne la partie. Les autres, vous pouvez aller faire la vaisselle.": {
+"f": "74-yann.mp3?h=452a78da",
+"d": 4.29,
+"t": [
+"Yann qui gagne la partie. Les autres, vous pouvez aller faire la vaisselle."
+]
+},
+"Jayson, l'important c'est de participer. C'est ce qu'on dit aux perdants.": {
+"f": "76-jayson.mp3?h=5fff005f",
+"d": 4.26
+},
+"Théo, l'important c'est de participer. C'est ce qu'on dit aux perdants.": {
+"f": "76-theo.mp3?h=70305d81",
+"d": 4.08
+},
+"Yann, l'important c'est de participer. C'est ce qu'on dit aux perdants.": {
+"f": "76-yann.mp3?h=dbebf1de",
+"d": 4.95
+},
 "Jayson est là. Le niveau vient de baisser d'un coup.": {
 "f": "p1-jayson.mp3?h=f9012338",
 "d": 3.77,
@@ -181,6 +340,22 @@
 "Yann est là. Le niveau vient de baisser d'un coup.": {
 "f": "p1-yann.mp3?h=809e9ea6",
 "d": 3.44
+},
+"Roulement de tambour…": {
+"f": "p11.mp3?h=cffe473f",
+"d": 1.6
+},
+"Accrochez-vous, y'en a qui vont pleurer.": {
+"f": "p12.mp3?h=befaf403",
+"d": 2.54
+},
+"Moment de vérité. Préparez vos meilleures excuses.": {
+"f": "p12b.mp3?h=27507be0",
+"d": 3.85
+},
+"Merci d'avoir joué. Enfin, merci à ceux qui savaient jouer.": {
+"f": "p19.mp3?h=770bf6b3",
+"d": 3.88
 },
 "Ah, Jayson. J'avais demandé des bons joueurs, pourtant.": {
 "f": "p2-jayson.mp3?h=9798428c",
@@ -197,9 +372,24 @@
 "Yann. J'avais demandé des bons joueurs, pourtant."
 ]
 },
+"Et maintenant, tout le monde va dire « je le savais ».": {
+"f": "p21.mp3?h=84913f34",
+"d": 3.07
+},
+"Yann a visé la map d'à côté.": {
+"f": "p27-yann.mp3?h=ef2e5c6e",
+"d": 2.69
+},
 "Tout le monde est là ? Bon… on fera avec ce qu'on a.": {
 "f": "p3.mp3?h=9be10773",
 "d": 4.61
+},
+"Yann prend le joker de la honte.": {
+"f": "p30-yann.mp3?h=fae5288d",
+"d": 2.92,
+"t": [
+"Et Yann prend le joker de la honte."
+]
 },
 "Jayson a trouvé. Comme quoi, tout arrive.": {
 "f": "p5-jayson.mp3?h=0e1b5e92",
@@ -216,6 +406,10 @@
 "f": "p5-yann.mp3?h=658191e1",
 "d": 3.5
 },
+"Bravo les génies, vous avez réussi le niveau facile.": {
+"f": "p6b.mp3?h=2dcec2de",
+"d": 3.5
+},
 "Jayson a déjà trouvé. Même moi, j'avais pas fini de regarder l'image.": {
 "f": "q2-jayson.mp3?h=6e1d78e2",
 "d": 5.13,
@@ -230,6 +424,53 @@
 "Yann a déjà trouvé. Même moi, j'avais pas fini de regarder l'image.": {
 "f": "q2-yann.mp3?h=8340a88d",
 "d": 4.77
+},
+"Voilà tes six propositions, Jayson. Tu veux que je te les lise aussi ?": {
+"f": "q25-jayson.mp3?h=e1cbabe1",
+"d": 4.21,
+"t": [
+"Et voilà tes six propositions, Jayson. Tu veux peut-être que je te les lise aussi ?"
+]
+},
+"Voilà tes six propositions, Théo. Tu veux que je te les lise aussi ?": {
+"f": "q25-theo.mp3?h=735cf45e",
+"d": 3.92,
+"t": [
+"Et voilà tes six propositions, Théo. Tu veux peut-être que je te les lise aussi ?"
+]
+},
+"Voilà tes six propositions, Yann. Tu veux que je te les lise aussi ?": {
+"f": "q25-yann.mp3?h=404c224a",
+"d": 4.1,
+"t": [
+"Et voilà tes six propositions, Yann. Tu veux peut-être que je te les lise aussi ?"
+]
+},
+"Jayson triche… Ah non, c'est autorisé. Tant pis pour sa dignité.": {
+"f": "q26-jayson.mp3?h=8150442e",
+"d": 6.34,
+"t": [
+"Alors, Jayson triche… Ah non, c'est autorisé. Tant pis pour sa dignité."
+]
+},
+"Théo triche… Ah non, c'est autorisé. Tant pis pour sa dignité.": {
+"f": "q26-theo.mp3?h=49d10e92",
+"d": 5.32
+},
+"Yann triche… Ah non, c'est autorisé. Tant pis pour sa dignité.": {
+"f": "q26-yann.mp3?h=1258eb7e",
+"d": 6.02
+},
+"Temps écoulé ! Respirez, le pire est passé… ou pas.": {
+"f": "q37.mp3?h=393cb5d4",
+"d": 5.36,
+"t": [
+"Le temps est écoulé ! Respirez, le pire est passé… ou pas."
+]
+},
+"Driiing ! La récré est finie.": {
+"f": "q39.mp3?h=9acdabb6",
+"d": 2.97
 },
 "Un seul essai pour Jayson. Qui lui a donné les réponses ?": {
 "f": "q4-jayson.mp3?h=e6c0e914",
@@ -252,6 +493,14 @@
 "Un seul essai pour Yann ? Non vraiment, qui lui a donné la réponse ?"
 ]
 },
+"C'est terminé. J'ai vu des escargots plus rapides.": {
+"f": "q40.mp3?h=f6b99c59",
+"d": 3.9
+},
+"Maintenant que vous le savez, ça a l'air facile, hein ?": {
+"f": "q45.mp3?h=b3fbac2a",
+"d": 3.6
+},
 "Jayson a trouvé avant que j'aie le temps de me moquer. C'est vexant.": {
 "f": "q5-jayson.mp3?h=70eeee5b",
 "d": 4.06
@@ -267,6 +516,32 @@
 "f": "q5-yann.mp3?h=7db0dc97",
 "d": 3.75
 },
+"Quelqu'un peut aller chercher Yann ? Il est vraiment loin, là.": {
+"f": "q56-yann.mp3?h=87e9cc84",
+"d": 3.67,
+"t": [
+"Est-ce que quelqu'un peut aller chercher Yann ? Il est vraiment loin, là."
+]
+},
+"Chut… Théo réfléchit. C'est rare, profitez.": {
+"f": "q63-theo.mp3?h=0076666b",
+"d": 4.39,
+"t": [
+"Chut… Théo réfléchit. C'est quelque chose de rare, profitez."
+]
+},
+"Le nom exact, Jayson ! Ça te servira jamais dans la vie, mais bravo.": {
+"f": "q65-jayson.mp3?h=94ace96a",
+"d": 5.18
+},
+"Le nom exact, Théo ! Ça te servira jamais dans la vie, mais bravo.": {
+"f": "q65-theo.mp3?h=704da394",
+"d": 4.98
+},
+"Le nom exact, Yann ! Ça te servira jamais dans la vie, mais bravo.": {
+"f": "q65-yann.mp3?h=a50b210c",
+"d": 4.71
+},
 "Yann, c'est pas trop tôt.": {
 "f": "13-yann.mp3?h=f8d72140",
 "d": 1.92,
@@ -280,16 +555,6 @@
 "Jayson, c'est pas trop tôt.": {
 "f": "13-jayson.mp3?h=b686b504",
 "d": 2.04,
-"p": 1
-},
-"Yann, c'était moins une !": {
-"f": "14-yann.mp3?h=b154e976",
-"d": 1.93,
-"p": 1
-},
-"Théo, c'était moins une !": {
-"f": "14-theo.mp3?h=70335a1b",
-"d": 2.11,
 "p": 1
 },
 "Jayson, c'était moins une !": {
@@ -677,39 +942,6 @@
 "d": 4.53,
 "p": 1
 },
-"Vous jouez ou vous faites la sieste ?": {
-"f": "29.mp3?h=be723fc0",
-"d": 2.08,
-"p": 1
-},
-"C'est quand vous voulez, hein.": {
-"f": "30.mp3?h=93b64c64",
-"d": 1.61,
-"p": 1
-},
-"Vous voulez un indice ?… | Jamais de la vie !": {
-"f": "31.mp3?h=66f5c70f",
-"d": 3.04,
-"p": 1,
-"c": [
-1.84
-]
-},
-"Yann demande de l'aide. On juge pas… enfin si.": {
-"f": "33-yann.mp3?h=3b55c179",
-"d": 3.02,
-"p": 1
-},
-"Théo demande de l'aide. On juge pas… enfin si.": {
-"f": "33-theo.mp3?h=018a5e82",
-"d": 3.19,
-"p": 1
-},
-"Jayson demande de l'aide. On juge pas… enfin si.": {
-"f": "33-jayson.mp3?h=b14e7e8c",
-"d": 3.27,
-"p": 1
-},
 "Yann a besoin des 6 propositions. C'est mignon.": {
 "f": "33b-yann.mp3?h=84dcf3b7",
 "d": 2.98,
@@ -740,11 +972,6 @@
 "d": 3.71,
 "p": 1
 },
-"Yann prend le joker de la honte.": {
-"f": "p30-yann.mp3?h=bfb40db5",
-"d": 1.75,
-"p": 1
-},
 "Théo prend le joker de la honte.": {
 "f": "p30-theo.mp3?h=40bffbb2",
 "d": 2.19,
@@ -768,36 +995,6 @@
 "Jayson appelle un ami. L'ami, c'est moi.": {
 "f": "q22-jayson.mp3?h=1cd20140",
 "d": 3.68,
-"p": 1
-},
-"Voilà tes six propositions, Yann. Tu veux que je te les lise aussi ?": {
-"f": "q25-yann.mp3?h=97c6e890",
-"d": 4.33,
-"p": 1
-},
-"Voilà tes six propositions, Théo. Tu veux que je te les lise aussi ?": {
-"f": "q25-theo.mp3?h=095b5859",
-"d": 4.49,
-"p": 1
-},
-"Voilà tes six propositions, Jayson. Tu veux que je te les lise aussi ?": {
-"f": "q25-jayson.mp3?h=89649cc2",
-"d": 4.43,
-"p": 1
-},
-"Yann triche… Ah non, c'est autorisé. Tant pis pour sa dignité.": {
-"f": "q26-yann.mp3?h=002f0871",
-"d": 4.12,
-"p": 1
-},
-"Théo triche… Ah non, c'est autorisé. Tant pis pour sa dignité.": {
-"f": "q26-theo.mp3?h=5d13091b",
-"d": 4.21,
-"p": 1
-},
-"Jayson triche… Ah non, c'est autorisé. Tant pis pour sa dignité.": {
-"f": "q26-jayson.mp3?h=109f3ca1",
-"d": 4.31,
 "p": 1
 },
 "15 secondes de plus. Dites pas merci, surtout !": {
@@ -960,11 +1157,6 @@
 "d": 3.88,
 "p": 1
 },
-"Stop ! On pose les mains.": {
-"f": "46c.mp3?h=ae83ed17",
-"d": 2.0,
-"p": 2
-},
 "À ce rythme-là, on sera arrivés en 2028 avant la fin du jeu.": {
 "f": "46d.mp3?h=bacf0042",
 "d": 4.58,
@@ -978,21 +1170,6 @@
 "Trop tard. C'est bête, hein ?": {
 "f": "p24.mp3?h=8586b0b7",
 "d": 2.41,
-"p": 1
-},
-"Temps écoulé ! Respirez, le pire est passé… ou pas.": {
-"f": "q37.mp3?h=2a3aa60f",
-"d": 4.46,
-"p": 1
-},
-"Driiing ! La récré est finie.": {
-"f": "q39.mp3?h=ffe302ec",
-"d": 2.68,
-"p": 2
-},
-"C'est terminé. J'ai vu des escargots plus rapides.": {
-"f": "q40.mp3?h=544d1a1f",
-"d": 3.58,
 "p": 1
 },
 "Ta daaam !": {
@@ -1025,11 +1202,6 @@
 "d": 3.14,
 "p": 1
 },
-"Et maintenant, tout le monde va dire « je le savais ».": {
-"f": "p21.mp3?h=1aee116c",
-"d": 2.51,
-"p": 1
-},
 "Regardez bien, ça vous servira… ou pas.": {
 "f": "p22.mp3?h=a1229ab9",
 "d": 2.66,
@@ -1043,11 +1215,6 @@
 "Eh oui, c'était là. Gardez vos excuses pour plus tard.": {
 "f": "q44.mp3?h=0543d96f",
 "d": 3.37,
-"p": 1
-},
-"Maintenant que vous le savez, ça a l'air facile, hein ?": {
-"f": "q45.mp3?h=a8ea276f",
-"d": 3.39,
 "p": 1
 },
 "Yann, pile dessus. Avoue, t'as habité là-bas.": {
@@ -1230,11 +1397,6 @@
 "d": 3.0,
 "p": 1
 },
-"Yann a visé la map d'à côté.": {
-"f": "p27-yann.mp3?h=284346ff",
-"d": 1.74,
-"p": 1
-},
 "Théo a visé la map d'à côté.": {
 "f": "p27-theo.mp3?h=eb6c584f",
 "d": 1.9,
@@ -1305,11 +1467,6 @@
 "d": 3.88,
 "p": 1
 },
-"Quelqu'un peut aller chercher Yann ? Il est vraiment loin, là.": {
-"f": "q56-yann.mp3?h=4d290648",
-"d": 3.86,
-"p": 2
-},
 "Quelqu'un peut aller chercher Théo ? Il est vraiment loin, là.": {
 "f": "q56-theo.mp3?h=57a826ec",
 "d": 4.11,
@@ -1318,26 +1475,6 @@
 "Quelqu'un peut aller chercher Jayson ? Il est vraiment loin, là.": {
 "f": "q56-jayson.mp3?h=8a931027",
 "d": 4.34,
-"p": 1
-},
-"Alors là, je suis déçu.": {
-"f": "54.mp3?h=1d9afe77",
-"d": 2.09,
-"p": 1
-},
-"Il n'y en a vraiment pas un pour relever le niveau, là ?": {
-"f": "55.mp3?h=c08afad4",
-"d": 3.0,
-"p": 1
-},
-"Vous n'êtes vraiment pas des flèches.": {
-"f": "56.mp3?h=a6ecd64d",
-"d": 1.76,
-"p": 1
-},
-"N'hésitez pas à huer les perdants !": {
-"f": "57.mp3?h=01352bce",
-"d": 1.69,
 "p": 1
 },
 "Yann passe devant. Même moi j'y croyais pas.": {
@@ -1450,11 +1587,6 @@
 "d": 2.94,
 "p": 1
 },
-"Théo en tête ?! Quelqu'un a vérifié s'il triche ?": {
-"f": "64-theo.mp3?h=7bd148ca",
-"d": 3.04,
-"p": 2
-},
 "Jayson en tête ?! Quelqu'un a vérifié s'il triche ?": {
 "f": "64-jayson.mp3?h=835cfef1",
 "d": 3.7,
@@ -1475,36 +1607,6 @@
 "d": 3.55,
 "p": 1
 },
-"Pousse-toi Théo, Yann prend ta place.": {
-"f": "66-yann-theo.mp3?h=ccbdeaa6",
-"d": 2.62,
-"p": 1
-},
-"Pousse-toi Jayson, Yann prend ta place.": {
-"f": "66-yann-jayson.mp3?h=0108ebf7",
-"d": 2.65,
-"p": 1
-},
-"Pousse-toi Yann, Théo prend ta place.": {
-"f": "66-theo-yann.mp3?h=59889071",
-"d": 2.55,
-"p": 1
-},
-"Pousse-toi Jayson, Théo prend ta place.": {
-"f": "66-theo-jayson.mp3?h=a62e99a7",
-"d": 2.62,
-"p": 1
-},
-"Pousse-toi Yann, Jayson prend ta place.": {
-"f": "66-jayson-yann.mp3?h=37b88ab2",
-"d": 2.76,
-"p": 1
-},
-"Pousse-toi Théo, Jayson prend ta place.": {
-"f": "66-jayson-theo.mp3?h=f260094c",
-"d": 2.79,
-"p": 1
-},
 "Yann était premier. C'était bien, hein ? Bah c'est fini.": {
 "f": "67-yann.mp3?h=c837c51f",
 "d": 4.58,
@@ -1519,11 +1621,6 @@
 "f": "67-jayson.mp3?h=8c7f8246",
 "d": 5.02,
 "p": 1
-},
-"Yann passe de 3e à 1er… Personne ne s'attendait à celle-là !": {
-"f": "68-yann.mp3?h=ccb12eab",
-"d": 3.43,
-"p": 2
 },
 "Théo passe de 3e à 1er… Personne ne s'attendait à celle-là !": {
 "f": "68-theo.mp3?h=20ee1de8",
@@ -1685,21 +1782,6 @@
 "d": 4.22,
 "p": 1
 },
-"Quelqu'un peut vérifier que Yann a allumé son téléphone ?": {
-"f": "72-yann.mp3?h=1d627285",
-"d": 2.71,
-"p": 1
-},
-"Quelqu'un peut vérifier que Théo a allumé son téléphone ?": {
-"f": "72-theo.mp3?h=4806d2c8",
-"d": 3.01,
-"p": 1
-},
-"Quelqu'un peut vérifier que Jayson a allumé son téléphone ?": {
-"f": "72-jayson.mp3?h=7b08533f",
-"d": 2.74,
-"p": 1
-},
 "Yann est abonné à la dernière place. Fidèle au poste.": {
 "f": "72b-yann.mp3?h=b220c6cd",
 "d": 3.34,
@@ -1760,21 +1842,6 @@
 "d": 1.68,
 "p": 1
 },
-"Yann gagne la partie. Les autres, vous pouvez aller faire la vaisselle.": {
-"f": "74-yann.mp3?h=5905fd12",
-"d": 4.44,
-"p": 1
-},
-"Théo gagne la partie. Les autres, vous pouvez aller faire la vaisselle.": {
-"f": "74-theo.mp3?h=90a5b966",
-"d": 3.89,
-"p": 1
-},
-"Jayson gagne la partie. Les autres, vous pouvez aller faire la vaisselle.": {
-"f": "74-jayson.mp3?h=765c78cb",
-"d": 4.61,
-"p": 1
-},
 "Yann vous a mis une raclée. Fallait que quelqu'un le dise.": {
 "f": "75-yann.mp3?h=cdcaf7d8",
 "d": 3.64,
@@ -1788,21 +1855,6 @@
 "Jayson vous a mis une raclée. Fallait que quelqu'un le dise.": {
 "f": "75-jayson.mp3?h=a43371a6",
 "d": 4.05,
-"p": 1
-},
-"Yann, l'important c'est de participer. C'est ce qu'on dit aux perdants.": {
-"f": "76-yann.mp3?h=dc535141",
-"d": 3.97,
-"p": 1
-},
-"Théo, l'important c'est de participer. C'est ce qu'on dit aux perdants.": {
-"f": "76-theo.mp3?h=b4fb5887",
-"d": 4.23,
-"p": 1
-},
-"Jayson, l'important c'est de participer. C'est ce qu'on dit aux perdants.": {
-"f": "76-jayson.mp3?h=40f80229",
-"d": 4.37,
 "p": 1
 },
 "Une pensée pour Yann, qui a fait de son mieux. C'est ça le pire.": {
@@ -1880,16 +1932,6 @@
 "Par contre, Yann, je m'attendais à mieux."
 ]
 },
-"Merci d'avoir joué. Enfin, merci à ceux qui savaient jouer.": {
-"f": "p19.mp3?h=f498f8ee",
-"d": 4.21,
-"p": 1
-},
-"Bravo les génies, vous avez réussi le niveau facile.": {
-"f": "p6b.mp3?h=9d35c5f3",
-"d": 3.3,
-"p": 1
-},
 "Yann fait durer le suspense… ou alors il a juste aucune idée.": {
 "f": "p8b-yann.mp3?h=4e3c0e8f",
 "d": 3.6,
@@ -1955,11 +1997,6 @@
 "d": 3.51,
 "p": 1
 },
-"Chut… Théo réfléchit. C'est rare, profitez.": {
-"f": "q63-theo.mp3?h=6d229b29",
-"d": 3.22,
-"p": 2
-},
 "Chut… Jayson réfléchit. C'est rare, profitez.": {
 "f": "q63-jayson.mp3?h=f232754a",
 "d": 3.48,
@@ -2010,21 +2047,6 @@
 "d": 4.82,
 "p": 1
 },
-"Le nom exact, Yann ! Ça te servira jamais dans la vie, mais bravo.": {
-"f": "q65-yann.mp3?h=ee1609ba",
-"d": 5.08,
-"p": 1
-},
-"Le nom exact, Théo ! Ça te servira jamais dans la vie, mais bravo.": {
-"f": "q65-theo.mp3?h=4cd298da",
-"d": 4.29,
-"p": 1
-},
-"Le nom exact, Jayson ! Ça te servira jamais dans la vie, mais bravo.": {
-"f": "q65-jayson.mp3?h=460c184c",
-"d": 4.86,
-"p": 1
-},
 "Yann a même la map. Les autres, prenez des notes.": {
 "f": "q66-yann.mp3?h=cf20f46d",
 "d": 4.1,
@@ -2053,21 +2075,6 @@
 "Le nom de la map, Jayson… Presque. Enfin non, même pas.": {
 "f": "p10-jayson.mp3?h=f088e4b1",
 "d": 5.71,
-"p": 1
-},
-"Moment de vérité. Préparez vos meilleures excuses.": {
-"f": "p12b.mp3?h=c66be301",
-"d": 3.12,
-"p": 1
-},
-"Roulement de tambour…": {
-"f": "p11.mp3?h=a6c83cbc",
-"d": 1.54,
-"p": 1
-},
-"Accrochez-vous, y'en a qui vont pleurer.": {
-"f": "p12.mp3?h=c50ce3ec",
-"d": 2.42,
 "p": 1
 },
 "Mi-temps ! Pour certains, il est encore temps de sauver l'honneur.": {
