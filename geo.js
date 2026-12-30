@@ -12,6 +12,7 @@
    g.minuteur(null)         il se rouvre : son visage et ses reacteurs reviennent
    g.forme("losange")       un geste : oreilles, bras, brasG, etoile, pic, socle (antennes), losange (il fait un looping)
    g.flaque(s)              il encaisse un choc ; au-dela de 0,8 s il s'eteint, puis se rallume
+   g.toucher(x, y)          un doigt le touche a l'ecran : il recule, plisse les yeux, un reflet le traverse et il prend la couleur du niveau suivant
    g.cligner(), g.clin(), g.sauter(force), g.taille(px), g.cacher(), g.montrer()
    En vol, il seme une trainee de petits carres de lumiere. */
 (function () {
@@ -57,7 +58,7 @@
   }
   const RA = 1.333, LA = .2, H = -Math.PI / 2;       // rayon et epaisseur de l'anneau du chrono
 
-  const REPOS = { sx: 1, sy: 1, rot: 0, y: 0, aG: 0, aD: 0, flam: 1, halo: .3, tremble: 0, goutte: 0, rebond: 0, orbite: 0, eclat: 0, excl: 0, eteint: 0 };
+  const REPOS = { sx: 1, sy: 1, rot: 0, y: 0, aG: 0, aD: 0, flam: 1, halo: .3, tremble: 0, goutte: 0, rebond: 0, orbite: 0, eclat: 0, excl: 0, eteint: 0, z: 0 };
   const HUMEURS = {                                  // aG, aD : antennes (positif : vers l'exterieur)
     neutre: {}, etonne: { aG: -.16, aD: -.16, y: -.03 },
     surprise: { aG: -.24, aD: -.24, excl: 1, flam: 1.25, halo: .46, y: -.05 },
@@ -68,8 +69,10 @@
     dort: { rot: .13, aG: .8, aD: .8, flam: .34, halo: .16, y: .05 }, loupe: { aG: .12, aD: -.12 }, pense: { rot: -.07, aG: .3, aD: -.1 }
   };
   const VISAGE = { panique: "stress", fete: "joie" };
-  const RAIDE = { sx: 260, sy: 260, y: 150, rot: 120, aG: 210, aD: 210, flam: 90, halo: 40, tremble: 60, goutte: 60, rebond: 60, orbite: 50, eclat: 70, excl: 260, eteint: 120 };
-  const AMORTI = { sx: 17, sy: 17, y: 12, rot: 13, aG: 9, aD: 9, flam: 14, halo: 13, tremble: 16, goutte: 16, rebond: 16, orbite: 15, eclat: 17, excl: 17, eteint: 22 };
+  /* quand on le touche : la couleur suivante, et la tete qu'il fait en l'enfilant (niveau 1 : facile ; 2 : ah ; 3 : aie) */
+  const SUITE = { bleu: "jaune", jaune: "rouge", rouge: "bleu" }, MINE = { bleu: "joie", jaune: "etonne", rouge: "stress" }, PENTE = -.72;      // pente du reflet, en radians
+  const RAIDE = { sx: 260, sy: 260, y: 150, rot: 120, aG: 210, aD: 210, flam: 90, halo: 40, tremble: 60, goutte: 60, rebond: 60, orbite: 50, eclat: 70, excl: 260, eteint: 120, z: 250 };
+  const AMORTI = { sx: 17, sy: 17, y: 12, rot: 13, aG: 9, aD: 9, flam: 14, halo: 13, tremble: 16, goutte: 16, rebond: 16, orbite: 15, eclat: 17, excl: 17, eteint: 22, z: 14 };
   const SEG = ["abcdef", "bc", "abged", "abgcd", "fgbc", "afgcd", "afgedc", "abc", "abcdefg", "abcdfg"];      // chiffres a sept barres
 
 window.Geo = function (hote, opts) {
@@ -138,7 +141,7 @@ window.Geo = function (hote, opts) {
   const hC = document.createElement("div"); hC.className = opts.dedans ? "geo dedans" : "geo"; let largeur = 0, vie = 1.2; const cv = document.createElement("canvas"); hC.append(cv); hote.append(hC);
   const g = cv.getContext("2d"), toiles = [0, 1].map(() => { const c = document.createElement("canvas"); return { c, q: c.getContext("2d"), etat: "" }; }); let T = opts.taille || 160, Tv = T, px = opts.x || 0, py = opts.y || 0, vx = 0, vy = 0, cx = px, cy = py, raideur = 60, amort = 13;
   let t = Math.random() * 9, nom = "neutre", gx = 0, gy = 0, gvx = 0, gvy = 0, gcx = 0, gcy = 0, regardEcran = null, penche = 0, tourne = 0;
-  let cligne = -1, prochain = 1.6, clinT = -1, parle = 0, goutteT = 0, visage = "neutre", ouvert = 1, bouche = null, tour = 0, B = looping(0), psi = 0, psi0 = 0, feu = 0, veille = 0, geste = 1 + Math.random() * 2, comA = 0;
+  let touche = null, mine = null, reflet = false, doigt = null, droit = 0; let cligne = -1, prochain = 1.6, clinT = -1, parle = 0, goutteT = 0, visage = "neutre", ouvert = 1, bouche = null, tour = 0, B = looping(0), psi = 0, psi0 = 0, feu = 0, veille = 0, geste = 1 + Math.random() * 2, comA = 0;
   let pixels = [], opa = opts.cache ? 0 : 1, opaV = opa, bulle = null, detruit = false;
   const M = opts.dedans ? 3.2 : 3.8;                 // la toile deborde : antennes, flammes, halo
   function toile() { const r = Math.min(2, window.devicePixelRatio || 1), c = Math.round(Math.max(T, Tv) * M); if (cv.dataset.c === String(c)) return; cv.dataset.c = String(c); cv.width = c * r; cv.height = c * r; cv.style.width = cv.style.height = c + "px"; cv.style.margin = -c / 2 + "px 0 0 " + -c / 2 + "px"; }
@@ -168,16 +171,23 @@ window.Geo = function (hote, opts) {
     if (Math.abs(Tv - T) < .4) { T = Tv; } toile();
     const calme = mV || opts.dedans ? 0 : 1, kp = 1 - Math.exp(-dt * 9); penche += (bor(vx / T * .062, -.36, .36) * calme - penche) * kp; tourne += (bor(vx / T * .3, -1, 1) * calme - tourne) * kp;      // il se penche et tourne la tete vers la ou il va
     v.aG += (penche > 0 ? 1 : -.4) * Math.min(6, vit()) * dt * 6 * calme; v.aD += (penche < 0 ? 1 : -.4) * Math.min(6, vit()) * dt * 6 * calme;
-    remp = Math.min(1, remp + dt / .7); const kc = 1 - Math.exp(-dt * 6); for (const k in lum) for (let j = 0; j < 3; j++) lum[k][j] += (PAL[cle][k][j] - lum[k][j]) * kc;
+    remp = Math.min(1, remp + dt / (reflet ? .85 : .7)); const kc = 1 - Math.exp(-dt * (reflet ? 9 : 6)), vers = PAL[reflet && remp < .34 ? ancienne : cle]; for (const k in lum) for (let j = 0; j < 3; j++) lum[k][j] += (vers[k][j] - lum[k][j]) * kc;      // touche : visage et flammes attendent le reflet
     feu *= Math.exp(-dt * 3.4); eclair *= Math.exp(-dt * 4.5); if (tour > 0) { tour += dt / DUREE * (mV ? 2.6 : 1); if (tour >= 1) { tour = 0; antenne(4); } } B = looping(tour); psi0 = psi; psi = (155 + B[1] * .9) * Math.PI / 180;
     if (arrivee && Math.hypot(cx - px, cy - py) < T * .45) { const f = arrivee; arrivee = null; f(); }
     if (regardEcran) { const dx = regardEcran[0] - px, dy = regardEcran[1] - py, L = Math.hypot(dx, dy) || 1, f = Math.min(1, L / (T * .9)); gcx = dx / L * f; gcy = dy / L * f; }
+    if (touche) {                                     // on vient de le toucher : il reste bien de face jusqu'a la fin
+      const a = (touche.t += dt); gcx = gcy = 0; vie = Math.max(vie, .7); geste = Math.max(geste, .7); if (cligne >= 0) cligne = -1;
+      if (!touche.parti && a > .13 && remp >= 1) { touche.parti = a; ancienne = cle; cle = SUITE[cle]; remp = 0; reflet = true; antenne(-5); elan(1.1); gerbe(); }
+      if (touche.parti && !touche.vu && a > touche.parti + .46) { touche.vu = true; mine = MINE[cle]; cible.goutte = cle === "rouge" ? 1 : 0; cible.aG = cible.aD = cle === "rouge" ? .5 : cle === "jaune" ? -.16 : 0; cible.eclat = cle === "bleu" ? 1 : 0; }
+      if (touche.vu && a > touche.parti + 2.1) { touche = mine = null; Object.assign(cible, REPOS, HUMEURS[nom]); }
+    }
+    droit += ((touche ? 1 : 0) - droit) * (1 - Math.exp(-dt * (touche ? 16 : 4))); if (doigt && (doigt.t += dt / .55) >= 1) doigt = null;
     // clignements : naturels, jamais reguliers
     if (cligne >= 0) { cligne += dt / .2; if (cligne >= 1) cligne = -1; }
     if (clinT >= 0) { clinT += dt / .7; if (clinT >= 1) clinT = -1; }
     if ((prochain -= dt) <= 0) { if (cligne < 0 && clinT < 0 && visage !== "joie" && visage !== "stress") cligne = 0; prochain = 1.8 + Math.random() * 3.2; }
     // il change de visage comme un ecran : les yeux se ferment en trait, puis se rouvrent
-    const veut = tour ? "joie" : VISAGE[nom] || nom; if (visage !== veut || m > .43) { ouvert = Math.max(0, ouvert - dt / .1); if (ouvert <= 0) visage = veut; } else ouvert = Math.min(1, ouvert + dt / .16);
+    const veut = mine || (tour ? "joie" : VISAGE[nom] || nom); if (visage !== veut || m > .43) { ouvert = Math.max(0, ouvert - dt / .1); if (ouvert <= 0) visage = veut; } else ouvert = Math.min(1, ouvert + dt / .16);
     goutteT += dt; comA += dt * 4.4; semer(x0, y0, dt); poussieres(dt); dessiner();
   }
   /* de temps en temps il bouge une antenne, jette un oeil, donne un coup de reacteur ou fait un looping */
@@ -195,6 +205,8 @@ window.Geo = function (hote, opts) {
     if (p.orbite > .3) { const n = Math.random() < dt * 70 ? 2 : 1; for (let i = 0; i < n; i++) { const [x, y] = orbite(comA - Math.random() * .1); if (pixels.length < 90) pixels.push({ x: x + (Math.random() - .5) * .1, y: y + (Math.random() - .5) * .1, vx: 0, vy: .05, r: .012 + Math.random() * .03, a: 1, d: .5 + Math.random() * .5, creux: Math.random() < .25 }); } }
     pixels = pixels.filter((o) => (o.a -= dt / o.d) > 0 && ((o.x += o.vx * dt), (o.y += o.vy * dt), true));
   }
+  /* le reflet secoue ses flammes : quelques gouttes de lumiere s'en detachent */
+  function gerbe() { const s = echelle(0); for (const r of REACT) for (let i = 0; i < 5; i++) { const q = 70 + Math.random() * 110, k = .3 + Math.random() * .45; pixels.push({ x: (r.x + r.dx * q) * s, y: (r.y + r.dy * q) * s + decal(0), vx: r.dx * k + (Math.random() - .5) * .3, vy: r.dy * k, r: .012 + Math.random() * .02, a: 1, d: .4 + Math.random() * .5, creux: Math.random() < .25 }); } }
   /* se changer en chrono, et en revenir */
   const versee = () => dou((m - .54) / .44), echelle = (C) => mel(opts.dedans ? .93 : .86, 1.12, C) / RC, decal = (C) => mel(opts.dedans ? -.15 : -.17, .015, C);
   function muer(dt) {
@@ -216,14 +228,31 @@ window.Geo = function (hote, opts) {
   /* boule : 0 le robot, 1 la boule ; rend la toile */
   function corps(a, ech, boule) {
     const w = toiles[boule], co = w.c, cg = w.q;
-    const lg = Math.max(8, Math.ceil(LARG * ech)), ht = Math.max(8, Math.ceil(HT * ech)), k = [cle, remp < 1 ? ancienne + remp.toFixed(2) : "", a.toFixed(3), lg].join(); if (k === w.etat) return co; w.etat = k;
+    const lg = Math.max(8, Math.ceil(LARG * ech)), ht = Math.max(8, Math.ceil(HT * ech)), k = [cle, remp < 1 ? ancienne + remp.toFixed(3) : "", a.toFixed(3), lg].join(); if (k === w.etat) return co; w.etat = k;
     if (co.width !== lg || co.height !== ht) { co.width = lg; co.height = ht; } else cg.clearRect(0, 0, lg, ht); cg.imageSmoothingQuality = "high";
     let niv = 0, e = E; while (niv < 4 && e * .5 >= ech * .98) { e *= .5; niv++; } const im = reduite(niv), z = Math.pow(.5, niv), bandes = Math.abs(a) < .004 ? 1 : 24;
     const poser = (c, y0, y1) => { cg.save(); cg.beginPath(); cg.rect(0, y0, lg, y1 - y0); cg.clip();
       for (let i = 0; i < bandes; i++) { const s0 = i / bandes * LARG, s1 = (i + 1) / bandes * LARG, d0 = (courbe(s0 - DEMI, a) + DEMI) * ech, d1 = (courbe(s1 - DEMI, a) + DEMI) * ech, plus = i < bandes - 1 ? 1 : 0;      // chaque bande deborde d'un pixel : aucune couture
         cg.drawImage(im, (s0 * E + boule * 404) * z, LIGNE[c] * 428 * z, Math.min(LARG - s0, s1 - s0 + plus / ech) * E * z, HT * E * z, d0, 0, d1 - d0 + plus, HT * ech); } cg.restore(); };
-    if (remp >= 1) { poser(cle, 0, ht); return co; } const Y = ht * (1 - dou(remp)); poser(ancienne, 0, Y); poser(cle, Y, ht);      // changement de niveau : la couleur monte
+    if (remp >= 1) { poser(cle, 0, ht); return co; }
+    if (reflet) { poser(ancienne, 0, ht); cg.save(); biais(cg, lg, ht); cg.beginPath(); cg.rect(-ht * 2, -ht * 3, ht * 4, ht * 3 + passage(ht)); cg.setTransform(1, 0, 0, 1, 0, 0); cg.clip(); poser(cle, 0, ht); cg.restore(); return co; }      // touche : la couleur suit le reflet
+    const Y = ht * (1 - dou(remp)); poser(ancienne, 0, Y); poser(cle, Y, ht);      // changement de niveau : la couleur monte
     cg.globalCompositeOperation = "source-atop"; const d = cg.createLinearGradient(0, Y - ht * .07, 0, Y + ht * .03); d.addColorStop(0, "rgba(255,255,255,0)"); d.addColorStop(.7, "rgba(255,255,255,.75)"); d.addColorStop(1, "rgba(255,255,255,0)"); cg.fillStyle = d; cg.fillRect(0, Y - ht * .07, lg, ht * .1); cg.globalCompositeOperation = "source-over"; return co;
+  }
+  /* le reflet : une barre de lumiere en biais, nette devant, avec un voile qui s'etire derriere ; elle passe sur tout son corps, visage compris, jamais a cote */
+  const biais = (q, l, h) => { q.translate(l / 2, h * .47); q.rotate(PENTE); }, passage = (h) => mel(-.66, .72, dou(remp)) * h; let verre = null;
+  function vernis(ech) {
+    const passe = reflet && remp < 1; if (!passe && !doigt) return; const im = toiles[0].c, l = im.width, h = im.height; if (!verre) verre = document.createElement("canvas"); const q = verre.getContext("2d"); if (verre.width !== l || verre.height !== h) { verre.width = l; verre.height = h; } else q.clearRect(0, 0, l, h);
+    if (passe) {
+      const y = passage(h), e = h * .085, v = h * .34, clair = lum.ecran.map((c) => mel(c, 255, .75)); q.save(); biais(q, l, h);
+      const d = q.createLinearGradient(0, y - v, 0, y); d.addColorStop(0, rgb(lum.ecran, 0)); d.addColorStop(1, rgb(lum.ecran, .5)); q.fillStyle = d; q.fillRect(-h * 2, y - v, h * 4, v);
+      const b = q.createLinearGradient(0, y - e, 0, y + h * .012); b.addColorStop(0, rgb(clair, 0)); b.addColorStop(.45, rgb(clair, .8)); b.addColorStop(.88, rgb(clair, .97)); b.addColorStop(1, rgb(clair, 0)); q.fillStyle = b; q.fillRect(-h * 2, y - e, h * 4, e * 1.2); q.restore();
+    }
+    if (doigt) {                                      // la ou le doigt s'est pose : une petite onde sur la vitre
+      const x = (doigt.x + DEMI) * ech, y = (doigt.y - HAUT) * ech, k = doigt.t, r = mel(24, 150, 1 - (1 - k) * (1 - k)) * ech, a = (1 - k) * (1 - k), d = q.createRadialGradient(x, y, 0, x, y, r); d.addColorStop(0, rgb(lum.ecran, .34 * a)); d.addColorStop(.8, rgb(lum.ecran, .1 * a)); d.addColorStop(1, rgb(lum.ecran, 0)); q.fillStyle = d; q.fillRect(x - r, y - r, r * 2, r * 2);
+      q.strokeStyle = rgb(lum.ecran, .8 * a); q.lineWidth = Math.max(1, 11 * ech * (1 - k * .6)); q.beginPath(); q.arc(x, y, r * .82, 0, TAU); q.stroke();
+    }
+    q.globalCompositeOperation = "destination-in"; q.drawImage(im, 0, 0); q.globalCompositeOperation = "source-over"; g.drawImage(verre, -DEMI, HAUT, l / ech, h / ech);
   }
   /* un trait (w) ou une forme pleine (w = 0) de neon : la lumiere deborde autour */
   function neon(w, tracer, force) {
@@ -235,10 +264,11 @@ window.Geo = function (hote, opts) {
   function dessinerVisage(f, clin) {
     const n = visage, bouge = bouche ? bouche() : parle > .04 ? parle * (.45 + .55 * Math.abs(Math.sin(t * 17))) : 0, o = Math.min(dou(ouvert), 1 - f);
     const place = (x, y, f2) => { const a = tourneFace; g.save(); g.translate(courbe(x + gx * 20, a), y + gy * 15); g.scale(1 - 2 * a * x / DEMI, 1); f2(); g.restore(); };
-    const oeil = (c) => place(c * (n === "stress" ? 90 : 97), n === "stress" ? -24 : n === "joie" ? -34 : n === "pense" ? -36 : -28, () => {
+    const oeil = (c) => place(c * (n === "stress" ? 90 : 97), n === "stress" || n === "touche" ? -24 : n === "joie" ? -34 : n === "pense" ? -36 : -28, () => {
       if (n === "dort") return neon(14, () => { g.moveTo(-34, -4); g.quadraticCurveTo(0, 24, 34, -4); });          // les paupieres closes
       if (o < .16) return neon(9, () => { g.moveTo(-34, 0); g.lineTo(34, 0); });                                  // ferme : un simple trait
       g.scale(1, o); if (clin && c > 0) return neon(14, () => { g.moveTo(-34, 6); g.quadraticCurveTo(0, -20, 34, 6); });
+      if (n === "touche") return neon(15, () => { g.moveTo(c * 25, -23); g.lineTo(-c * 24, 0); g.lineTo(c * 25, 23); });      // il plisse les yeux
       if (n === "joie") neon(15, () => { g.moveTo(-37, 16); g.bezierCurveTo(-34, -32, 34, -32, 37, 16); });
       else if (n === "stress") neon(15, () => { g.moveTo(c * 30, -28); g.lineTo(-c * 30, 0); g.lineTo(c * 30, 29); });
       else if (n === "surprise") { const ox = -c * 8 + gx * 9, oy = -3 + gy * 9; neon(0, () => { g.ellipse(0, 3, 51, 57, 0, 0, TAU); g.moveTo(ox + 26, oy); g.ellipse(ox, oy, 26, 31, 0, 0, TAU); g.moveTo(ox - 2, oy - 11); g.ellipse(ox - 10, oy - 11, 8, 9, 0, 0, TAU); }); }
@@ -254,6 +284,7 @@ window.Geo = function (hote, opts) {
       if (n === "joie") { const h = 45 + bouge * 16; g.translate(0, -24); neon(0, () => { g.moveTo(-46, 0); g.quadraticCurveTo(0, 8, 46, 0); g.quadraticCurveTo(53, 0, 50, 10); g.bezierCurveTo(44, h, 20, h + 5, 0, h + 5); g.bezierCurveTo(-20, h + 5, -44, h, -50, 10); g.quadraticCurveTo(-53, 0, -46, 0); }); }
       else if (n === "stress") neon(12, () => { for (let i = 0; i <= 40; i++) { const u = i / 40, x = mel(-70, 70, u), y = Math.sin(u * TAU * 3.25 + t * 9) * 7.5; i ? g.lineTo(x, y) : g.moveTo(x, y); } });
       else if (n === "surprise") neon(0, () => g.ellipse(0, 0, 22 - bouge * 3, 27 + bouge * 9, 0, 0, TAU));
+      else if (n === "touche") neon(12, () => { g.moveTo(-22, 0); g.quadraticCurveTo(0, 17, 22, 0); });
       else if (bouge > .07) neon(0, () => g.ellipse(0, 4, 32 - bouge * 6, 6 + bouge * 22, 0, 0, TAU));
       else if (n === "pense") for (let i = -1; i <= 1; i++) { const k = .5 + .5 * Math.sin(t * 5 - i * 1.1); g.save(); g.globalAlpha *= .35 + .65 * k; neon(0, () => g.arc(i * 30, 4, 7 + 3 * k, 0, TAU)); g.restore(); }
       else if (n === "dort") { const r = .5 + .5 * Math.sin(t * 1.9); neon(0, () => g.ellipse(0, 8, 9 + 6 * r, 7 + 9 * r, 0, 0, TAU)); }      // il respire
@@ -284,8 +315,8 @@ window.Geo = function (hote, opts) {
       g.globalAlpha = A;
     });
   }
-  function antennes(C) {
-    let niv = 0; const ech = echelle(C) * T / 2 * (cv.width / +cv.dataset.c); let e = E; while (niv < 3 && e * .5 >= ech) { e *= .5; niv++; } const im = reduite(niv), z = Math.pow(.5, niv), lig = LIGNE[remp > .92 ? cle : ancienne] * 428;
+  function antennes(C) {      // touche : elles changent quand le reflet passe en haut
+    let niv = 0; const ech = echelle(C) * T / 2 * (cv.width / +cv.dataset.c); let e = E; while (niv < 3 && e * .5 >= ech) { e *= .5; niv++; } const im = reduite(niv), z = Math.pow(.5, niv), lig = LIGNE[remp > (reflet ? .3 : .92) ? cle : ancienne] * 428;
     for (const a of ANT) { const X = courbe(a.px, tourneFace) - a.px; g.save(); g.translate(a.px + X, a.py); g.rotate(a.c * (bor(a.c < 0 ? p.aG : p.aD, -.6, mel(1.6, .8, C)) + (tour ? B[5] : 0))); const s = mel(1, .84, C); g.scale(s, s); g.drawImage(im, a.sx * z, (lig + a.sy) * z, 70 * z, 91 * z, a.x - a.px, a.y - a.py, 100, 130); g.restore(); }
   }
   /* ---------- la transformation : les tubes pivotent et rentrent, la coque pousse par-dessous et se referme (d'apres la video de Seb) ---------- */
@@ -330,8 +361,8 @@ window.Geo = function (hote, opts) {
     const C = mue(), s = echelle(C), et = bor(p.eteint, 0, 1), ok = prete(), hal = bor(p.halo, 0, 1) * (1 - et) * mel(1, .5, C) * .8;
     { const y = decal(C) - .12, d = g.createRadialGradient(0, y, .5, 0, y, 1.45); for (const [q, a] of [[0, 1], [.2, .72], [.45, .34], [.7, .11], [.88, .025], [1, 0]]) d.addColorStop(q, rgb(lum.halo, hal * a)); g.fillStyle = d; g.beginPath(); g.arc(0, y, 1.45, 0, TAU); g.fill(); }
     const tr = bor(p.tremble, 0, 1.2) * .02, bo = bor(p.rebond, 0, 1), flotte = Math.sin(t * 2.1) * mel(.032, .008, C) * (1 - et), saute = bo * Math.sin(t * 5.6) * .07;
-    tourneFace = bor(gx * .85 + tourne, -1, 1) * .2 * mel(1, .6, C); const rot = p.rot * mel(1, .2, C) + penche + Math.sin(t * 1.3) * .018 * (1 - C) + bo * Math.sin(t * 2.8) * .13 + (tour ? B[1] * Math.PI / 180 : 0) + et * .12;
-    const pose = () => { g.translate(Math.sin(t * 61) * tr, p.y + decal(C) + flotte + saute + et * .16 + Math.cos(t * 53) * tr * .5); g.rotate(rot); g.scale(p.sx * s * (1 + (tour ? B[4] * .7 : 0)), p.sy * s * (1 - (tour ? B[4] : 0))); };
+    tourneFace = bor(gx * .85 + tourne, -1, 1) * .2 * mel(1, .6, C); const rot = (p.rot * mel(1, .2, C) + Math.sin(t * 1.3) * .018 * (1 - C)) * (1 - droit) + penche + bo * Math.sin(t * 2.8) * .13 + (tour ? B[1] * Math.PI / 180 : 0) + et * .12;
+    const pose = () => { g.translate(Math.sin(t * 61) * tr, p.y + decal(C) + flotte + saute + et * .16 + Math.cos(t * 53) * tr * .5); g.rotate(rot); const rec = 1 - bor(p.z, -.12, .3); g.scale(rec * p.sx * s * (1 + (tour ? B[4] * .7 : 0)), rec * p.sy * s * (1 - (tour ? B[4] : 0))); };
     carres(); g.save(); pose(); flammes(C); g.restore(); anneau();
     g.save(); pose(); if (ok) antennes(C);
     if (ok) {
@@ -344,6 +375,7 @@ window.Geo = function (hote, opts) {
     if (chr <= 0) { g.save(); g.translate(0, 22); dessinerVisage(f, clinT > .08 && clinT < .92); g.restore(); }
     else { const z = mel(.12, 1, chr) * (1 + .1 * bat); g.save(); g.globalAlpha *= Math.min(1, chr * 3); g.translate(courbe(gx * 14, tourneFace), gy * 8); g.scale(z * (1 - Math.abs(tourneFace) * .3), z); chiffres(num, (String(num).length > 2 ? 150 : 188) * (opts.dedans ? 1.09 : 1)); g.restore(); }
     g.restore();
+    if (ok && m < .1) vernis(s * u * r);
     if (et > .03 && et < .97) { g.globalAlpha = opa * Math.sin(et * Math.PI); neon(7, () => { const w = 150 * (1 - et); g.moveTo(-w, -22); g.lineTo(w, -22); }); g.globalAlpha = opa; }      // il s'eteint et se rallume comme une vieille tele
     if (p.goutte > .05 && C < .6) { const q = (goutteT % 1.7) / 1.7, a = bor(p.goutte, 0, 1) * Math.min(1, q * 6, (1 - q) * 5) * (1 - C); g.save(); g.globalAlpha = opa * a * (1 - et); g.translate(153, mel(-86, -20, dou(q))); neon(7, () => { g.moveTo(0, -30); g.bezierCurveTo(6, -14, 15, -4, 15, 10); g.arc(0, 10, 15, 0, Math.PI); g.bezierCurveTo(-15, -4, -6, -14, 0, -30); }); g.restore(); }
     if (p.excl > .03 && C < .4 && !tour) { const q = bor(p.excl, 0, 1.2); g.save(); g.globalAlpha = opa * Math.min(1, q); g.translate(96, -292); g.rotate(.22); g.scale(q, q); neon(0, () => { g.moveTo(-10, -72); g.lineTo(11, -72); g.lineTo(6, -16); g.lineTo(-5, -16); g.closePath(); g.moveTo(9, 7); g.arc(0, 7, 9, 0, TAU); }); g.restore(); }
@@ -393,9 +425,13 @@ window.Geo = function (hote, opts) {
   const api = {
     el: hC, maj,
     humeur(h) { if (h === nom || !HUMEURS[h]) return api; const fort = h === "surprise" || h === "fete" || h === "panique", k = mV ? .4 : 1; Object.assign(cible, REPOS, HUMEURS[nom = h]); if (fort) { v.y -= 1.6 * k; antenne(-7); elan(.8 * k); } else antenne(3); return api; },
-    couleur(c) { if (c === cle || !PAL[c]) return api; ancienne = cle; cle = c; if (opa < .2) { remp = 1; for (const k in lum) lum[k] = PAL[c][k].slice(); } else { remp = 0; antenne(-8); elan(1); v.y -= .9; } return api; },
+    couleur(c) { if (c === cle || !PAL[c]) return api; ancienne = cle; cle = c; reflet = false; if (opa < .2) { remp = 1; for (const k in lum) lum[k] = PAL[c][k].slice(); } else { remp = 0; antenne(-8); elan(1); v.y -= .9; } return api; },
     aller(x, y, o) { o = o || {}; cx = x; cy = y; raideur = o.raideur || 60; amort = o.amorti || 13; if (o.arrivee !== undefined) arrivee = o.arrivee; if (o.elan) { vx += o.elan[0]; vy += o.elan[1]; elan(1); } if (o.direct) { px = x; py = y; vx = vy = 0; } return api; },
     regarder(x, y) { regardEcran = x == null ? null : [x, y]; if (!regardEcran) gcx = gcy = 0; return api; },
+    toucher(x, y) {
+      if (mV || m > 0) return api; const s = echelle(0) * T / 2, z = cv.getBoundingClientRect(), dx = x == null ? 0 : (x - z.left - z.width / 2) / s, dy = x == null ? -20 : (y - z.top - z.height / 2) / s - decal(0) / echelle(0), l = Math.hypot(dx, dy), k = l > 190 ? 190 / l : 1;
+      doigt = { x: dx * k, y: dy * k, t: 0 }; v.z += 3.6; v.sy -= .5; v.sx += .35; antenne(8); visage = "touche"; ouvert = 1; mine = "touche"; clinT = cligne = -1; touche = { t: 0 }; return api;
+    },
     cligner() { cligne = 0; return api; }, clin() { clinT = 0; return api; },
     forme(n) { if (n === "losange") boucler(); else if (n === "bras") v.aD += 12; else if (n === "brasG") v.aG += 12; else { antenne(n === "socle" ? 10 : -10); if (n === "etoile" || n === "pic") elan(1); } geste = Math.max(geste, 1.2); return api; },
     flaque(d) { if (d >= .8) veille = d; else { v.y += 2.4; antenne(11); elan(1.2); } geste = Math.max(geste, (d || .5) + 1); return api; }, onde(f) { antenne((f || 2) * 2); return api; },
@@ -420,6 +456,11 @@ window.Geo = function (hote, opts) {
 /* Géo dans son creux : accueil, salle d'attente, tuiles de la tele. <div class="logis" data-geo="neutre"></div> suffit dans une page. */
 window.GeoLogis = function (humeur, couleur, el) {
   const d = el || document.createElement("div"); d.className = "logis"; d.setAttribute("aria-hidden", "true");
-  d.geo = Geo(d, { dedans: true, couleur: couleur || "bleu", vie: humeur === "neutre" }).humeur(humeur || "neutre"); return d;
+  d.geo = Geo(d, { dedans: true, couleur: couleur || "bleu", vie: humeur === "neutre" }).humeur(humeur || "neutre");
+  if (d.dataset.touche != null) {                     // salon et salle d'attente : on peut le toucher
+    d.removeAttribute("aria-hidden"); d.setAttribute("role", "button"); d.setAttribute("aria-label", "Toucher Géo"); d.tabIndex = 0;
+    d.addEventListener("pointerdown", (e) => { if (e.isPrimary && !e.button) d.geo.toucher(e.clientX, e.clientY); }); d.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && !e.repeat) { e.preventDefault(); d.geo.toucher(); } });
+  }
+  return d;
 };
 document.querySelectorAll(".logis[data-geo]").forEach((e) => GeoLogis(e.dataset.geo, "bleu", e));

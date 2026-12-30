@@ -429,6 +429,8 @@ table.det tr.neuf{animation:monte .5s var(--coule) both}
 .geo-sillage{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:59}
 .geo.dedans{position:absolute;left:50%;top:50%;z-index:auto}
 .logis{position:relative;flex:none;overflow:hidden;width:104px;height:104px;border-radius:30px;background:var(--creux);box-shadow:var(--enfonce)}
+.logis[data-touche]{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.logis[data-touche]:focus-visible{outline:2px solid var(--bleu-2);outline-offset:3px}
 .logis::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:var(--enfonce);pointer-events:none}
 .geo-bulle > div{--fb:#262c34;position:absolute;width:max-content;max-width:min(15em,80vw);padding:.6em 1.05em;border-radius:1.25em;background:var(--fb);box-shadow:0 14px 36px rgba(0,0,0,.45),var(--lisere);font-weight:600;line-height:1.25;letter-spacing:-.01em;animation:bulle .5s var(--ressort) both}
 .geo-bulle > div::after{content:"";position:absolute;width:20px;height:20px;background:var(--fb);border-radius:5px;transform:rotate(45deg);z-index:-1}
