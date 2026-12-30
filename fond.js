@@ -1,7 +1,7 @@
 /* Le fond anime des menus : des capsules de verre qui glissent lentement, eclairees par des lumieres qui passent derriere elles.
    Un seul canvas WebGL, pose dans « .fond » (derriere la page). Il ne dessine que ce qu'il faut : 30 images par seconde, rien du tout quand il est cache.
    GEO_Fond.force(0 a 1) : 0 l'eteint (vue 360 en plein ecran), 1 pleine lumiere. GEO_Fond.pause(element) le pose dans le menu pause, par-dessus l'image floue ; pause(null) le remet derriere la page.
-   GEO_Fond.niveau(1, 2, 3) : bleu, dore, rouge, comme Géo. Pendant la pause il redevient bleu, comme tous les menus. */
+   GEO_Fond.niveau(1, 2, 3) : bleu, dore, rouge, comme Géo. La pause garde la couleur du niveau en cours. */
 window.GEO_Fond = (function () {
   const hote = document.querySelector(".fond"), rien = { force() {}, pause() {}, niveau() {} }; if (!hote) return rien;
   const cv = document.createElement("canvas"), gl = cv.getContext("webgl", { alpha: true, premultipliedAlpha: true, antialias: false, depth: false, powerPreference: "low-power" }); if (!gl) return rien;
@@ -56,7 +56,7 @@ window.GEO_Fond = (function () {
     /* cinq lumieres se promenent derriere, chacune a son rythme */
     const t = T * (calme.matches ? .25 : 1), lum = [[.23, .31, 0, .19], [.17, .27, 2.1, .23], [.29, .21, 4.2, .16], [.13, .19, 5.5, .29], [.19, .24, 1.1, .21]].flatMap(([a, b, p, c], i) => [W * ((i + .5) / 5 + .26 * Math.sin(t * a + p)), H * (.5 + .5 * Math.sin(t * b + p * 1.7)), .72 + .4 * Math.sin(t * c * 3 + p)]);
     gl.uniform3fv(U.l, lum); gl.uniform1f(U.R, u * 2.7); gl.uniform1f(U.F, eclat);
-    const n = enPause ? 1 : voulu; if (passe >= 1 && n !== versC) { deC = versC; versC = n; passe = 0; } passe = Math.min(1, passe + dt / 1.3); gl.uniform3fv(U.A, COULEURS[deC]); gl.uniform3fv(U.B, COULEURS[versC]); gl.uniform1f(U.K, passe); gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferData(gl.ARRAY_BUFFER, tab, gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, L.length * 6);
+    const n = voulu; if (passe >= 1 && n !== versC) { deC = versC; versC = n; passe = 0; } passe = Math.min(1, passe + dt / 1.3); gl.uniform3fv(U.A, COULEURS[deC]); gl.uniform3fv(U.B, COULEURS[versC]); gl.uniform1f(U.K, passe); gl.clear(gl.COLOR_BUFFER_BIT); gl.bufferData(gl.ARRAY_BUFFER, tab, gl.DYNAMIC_DRAW); gl.drawArrays(gl.TRIANGLES, 0, L.length * 6);
   }
 
   let but = .56, eclat = 0, regle = false, ref = 0, avant = 0, vu = 0, lent = 0, nb = 0, perdu = false, enPause = 0;
@@ -66,7 +66,7 @@ window.GEO_Fond = (function () {
     const vise = enPause || but; if (eclat < .004 && !vise) { if (!cv.hidden) cv.hidden = true; avant = t; return; } if (cv.hidden) cv.hidden = false;
     /* appareil trop lent : moins de points. Si ca n'accelere rien (ecran bride a 30 images, autre page gourmande), on revient a la belle image ; s'il rame encore, moins d'images */
     if (!regle && pas < 900) { lent += pas; if (++nb >= 60 || (lent > 1800 && nb > 5)) { const m = lent / nb; lent = nb = 0; if (!niveau) { if (m > 27) { niveau = 2; ref = m; } } else { if (m > ref * .85) niveau = m > 45 ? 3 : 0; regle = true; } } }
-    const dt = t - avant; if (dt < (niveau > 2 ? 62 : 30)) return; avant = t; const s = Math.min(.1, dt / 1000); if (eclat < .01) { deC = versC = enPause ? 1 : voulu; passe = 1; }      // il etait eteint : il se rallume directement dans la bonne couleur
+    const dt = t - avant; if (dt < (niveau > 2 ? 62 : 30)) return; avant = t; const s = Math.min(.1, dt / 1000); if (eclat < .01) { deC = versC = voulu; passe = 1; }      // il etait eteint : il se rallume directement dans la bonne couleur
     eclat += (vise - eclat) * Math.min(1, s * 3.2); dessiner(s, eclat);
   }
   /* il laisse d'abord la page se charger, puis se leve doucement */
