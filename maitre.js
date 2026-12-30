@@ -4,7 +4,7 @@
   const stock = { lire: (k) => { try { return localStorage.getItem(k); } catch { return null; } }, ecrire: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, suppr: (k) => { try { localStorage.removeItem(k); } catch {} } };
   const cle = (i) => "m" + i;
   const vues = ["debut", "lobby", "jeu", "resultat", "fin"];
-  const LUEUR = { debut: .85, lobby: .8, jeu: 1.25, resultat: .5, fin: .85 }, montrer = (v) => { vues.forEach((x) => ($("#v-" + x).hidden = x !== v)); GEO_Fond.force(LUEUR[v]); if (v !== "jeu") GEO_Fond.niveau(1); };      // les menus restent bleus
+  const LUEUR = { debut: .85, lobby: .8, jeu: 1.25, resultat: .5, fin: .85 }, montrer = (v) => { vues.forEach((x) => ($("#v-" + x).hidden = x !== v)); GEO_Fond.force(LUEUR[v]); if (v !== "jeu" && v !== "resultat") GEO_Fond.niveau(1); };      // les menus restent bleus ; la manche et sa revelation ont la couleur du niveau
   const toast = (t) => { const e = h("div", { class: "toast" }, t); document.body.append(e); setTimeout(() => e.remove(), 3000); };
 
   let jeux, manches, solutions = {};
@@ -262,7 +262,7 @@
       eTexte.textContent = "Manche " + (etat.idx + 1) + " / " + n; eFinis.textContent = finis(rep) + " / " + valeurs(joueurs).length + " ont terminé";
       GEO.badge(GEO.difficulteDe(partie.config, idm), GEO.coefDe(partie.config, idm), eNiveau);
       eBonus.hidden = !GEO.demandeNiveau(partie.config, mc);
-    } else if (etat.phase === "revele") { $("#mur").hidden = true; montrer("resultat"); rendreResultat(etat.idx); }
+    } else if (etat.phase === "revele") { $("#mur").hidden = true; montrer("resultat"); GEO_Fond.niveau(GEO.difficulteDe(partie.config, ((partie.config || {}).ordre || [])[etat.idx])); rendreResultat(etat.idx); }
     else if (etat.phase === "fin") {
       if ($("#v-fin").hidden) { GEO.Musique.arreter(); GEO.Son.jouer("fin"); }
       montrer("fin"); const pod = $("#f-podium"); pod.textContent = "";

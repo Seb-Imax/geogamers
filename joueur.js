@@ -116,7 +116,8 @@
     else if (vuDansLaPartie) return retireDeLaPartie();
     if (joueurs[jid] && joueurs[jid].app && joueurs[jid].app !== app) return placeReprise(joueurs[jid].nom);
     pause.maj(partie); hud.rendre(joueurs, jid); majRang(joueurs);
-    cube.niveau(GEO.difficulteDe(partie.config, ((partie.config || {}).ordre || [])[etat.idx])); cube.cacher(etat.phase !== "manche"); if (etat.phase !== "manche") pancarte.arreter();
+    const difE = GEO.difficulteDe(partie.config, ((partie.config || {}).ordre || [])[etat.idx]); GEO_Fond.niveau(etat.phase === "manche" || etat.phase === "revele" ? difE : 1);      // la revelation garde la couleur du niveau
+    cube.niveau(difE); cube.cacher(etat.phase !== "manche"); if (etat.phase !== "manche") pancarte.arreter();
     if (etat.phase === "lobby") {
       montrer("attente"); $("#a-code").textContent = code;
       const l = $("#a-joueurs"); l.textContent = "";

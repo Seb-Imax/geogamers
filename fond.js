@@ -66,7 +66,8 @@ window.GEO_Fond = (function () {
     const vise = enPause || but; if (eclat < .004 && !vise) { if (!cv.hidden) cv.hidden = true; avant = t; return; } if (cv.hidden) cv.hidden = false;
     /* appareil trop lent : moins de points. Si ca n'accelere rien (ecran bride a 30 images, autre page gourmande), on revient a la belle image ; s'il rame encore, moins d'images */
     if (!regle && pas < 900) { lent += pas; if (++nb >= 60 || (lent > 1800 && nb > 5)) { const m = lent / nb; lent = nb = 0; if (!niveau) { if (m > 27) { niveau = 2; ref = m; } } else { if (m > ref * .85) niveau = m > 45 ? 3 : 0; regle = true; } } }
-    const dt = t - avant; if (dt < (niveau > 2 ? 62 : 30)) return; avant = t; const s = Math.min(.1, dt / 1000); eclat += (vise - eclat) * Math.min(1, s * 3.2); dessiner(s, eclat);
+    const dt = t - avant; if (dt < (niveau > 2 ? 62 : 30)) return; avant = t; const s = Math.min(.1, dt / 1000); if (eclat < .01) { deC = versC = enPause ? 1 : voulu; passe = 1; }      // il etait eteint : il se rallume directement dans la bonne couleur
+    eclat += (vise - eclat) * Math.min(1, s * 3.2); dessiner(s, eclat);
   }
   /* il laisse d'abord la page se charger, puis se leve doucement */
   const partir = () => setTimeout(() => { avant = vu = performance.now(); requestAnimationFrame(image); }, 350); if (document.readyState === "complete") partir(); else addEventListener("load", partir);
