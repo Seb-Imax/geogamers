@@ -171,22 +171,33 @@
     GEO.glissiere(sl);
     sl.oninput = () => { duree = +sl.value; $("#l-duree-v").textContent = duree + " s"; sauver(); };
     $("#l-melange").onchange = (e) => { melange = e.target.checked; sauver(); };
+    /* cocher ou decocher d'un coup : toutes les manches, ou toutes celles d'un niveau. Bouton plein = tout est coche ; un appui coche tout, ou decoche tout si c'etait deja plein */
+    const cases = {}, tri = $("#l-tri"); tri.textContent = "";
+    const lots = [0, 1, 2, 3].map((n) => {
+      const nb = h("small"), b = h("button", { type: "button" }, n ? "Niv. " + n : "Toutes", nb), lot = () => manches.filter((m) => cases[m.id] && (!n || difficultes[m.id] === n)); if (n) b.dataset.niv = n; tri.append(b);
+      b.addEventListener("click", () => { const L = lot(), oui = L.some((m) => !selection.has(m.id)); L.forEach((m) => { cases[m.id].checked = oui; oui ? selection.add(m.id) : selection.delete(m.id); }); sauver(); compter(); });
+      return () => {
+        const L = lot(), k = L.filter((m) => selection.has(m.id)).length, plein = !!L.length && k === L.length; nb.textContent = k + " / " + L.length; b.disabled = !L.length; b.classList.toggle("is-active", plein); b.classList.toggle("is-partiel", !!k && !plein);
+        b.setAttribute("aria-label", (plein ? "Décocher" : "Cocher") + " toutes les manches" + (n ? " de niveau " + n : "") + " (" + k + " sur " + L.length + " cochées)");
+      };
+    }), compter = () => lots.forEach((f) => f());
     const zone = $("#l-manches"); zone.textContent = "";
     manches.forEach((m) => {
       const ok = !!solutions[m.id], jeu = jeux.find((j) => j.id === m.jeu) || {};
       const cb = h("input", { type: "checkbox", disabled: !ok, checked: ok && selection.has(m.id) });
-      cb.addEventListener("change", () => { cb.checked ? selection.add(m.id) : selection.delete(m.id); sauver(); });
+      cb.addEventListener("change", () => { cb.checked ? selection.add(m.id) : selection.delete(m.id); sauver(); compter(); }); if (ok) cases[m.id] = cb;
       const peutNiveau = !!m.niveau && (jeu.niveaux || []).length > 0;
       const cn = peutNiveau ? h("input", { type: "checkbox", disabled: !ok, checked: ok && avecNiveau.has(m.id) }) : null;
       if (cn) cn.addEventListener("change", () => { cn.checked ? avecNiveau.add(m.id) : avecNiveau.delete(m.id); sauver(); });
       const niv = h("div", { class: "choix-niveau", role: "group", title: "Niveau de difficulté : multiplie les points de la manche" });
-      const crans = [1, 2, 3].map((n) => h("button", { type: "button", disabled: !ok, onclick: () => { difficultes[m.id] = n; majNiv(); sauver(); } }, "Niv. " + n));
+      const crans = [1, 2, 3].map((n) => h("button", { type: "button", disabled: !ok, onclick: () => { difficultes[m.id] = n; majNiv(); sauver(); compter(); } }, "Niv. " + n));
       const majNiv = () => { niv.dataset.niv = difficultes[m.id]; crans.forEach((b, i) => { const oui = difficultes[m.id] === i + 1; b.classList.toggle("is-active", oui); b.setAttribute("aria-pressed", oui); }); };
       niv.append(...crans); majNiv();
       zone.append(h("div", { class: "manche" + (ok ? "" : " indispo") },
         h("label", { class: "ligne-bascule" }, cb, (m.titre || jeu.nom || m.id) + (ok ? "" : " (réponse à placer dans « Préparer »)")), niv,
         cn ? h("label", { class: "ligne-bascule bonus" }, cn, "Bonus carte (+" + GEO.BAREME.niveau + ")") : null));
     });
+    compter();
   }
   $("#btn-copier").addEventListener("click", async () => {
     try { await navigator.clipboard.writeText(lienJoueurs()); toast("Lien copié"); } catch { toast(lienJoueurs()); }

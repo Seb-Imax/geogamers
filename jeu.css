@@ -120,6 +120,15 @@ input[type=range]:focus-visible{outline:2px solid var(--bleu-2);outline-offset:4
 .ligne-reglage b{min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
 .ligne-bascule{display:flex;gap:12px;align-items:center;cursor:pointer}
 /* liste des manches du salon */
+/* cocher par lot : toutes, ou un niveau entier */
+.tri{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:4px}
+.tri button{--cn:var(--bleu-2);display:grid;place-content:center;justify-items:center;gap:1px;min-height:54px;padding:6px 4px;border:0;border-radius:99px;background:var(--surf-2);box-shadow:var(--relief-petit);color:var(--dim);font-size:15px;font-weight:600;line-height:1.2;cursor:pointer;touch-action:manipulation;transition:background-color .4s,color .4s,transform .3s}
+.tri small{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.tri [data-niv="2"]{--cn:var(--or)}.tri [data-niv="3"]{--cn:#f26b68}
+.tri .is-partiel{color:var(--fg)}.tri .is-partiel small{color:var(--cn)}
+.tri .is-active{background:linear-gradient(180deg,rgba(255,255,255,.22),transparent 50%),var(--cn);color:var(--encre)}
+.tri button:active{transform:scale(.96);transition-duration:.12s}.tri button:disabled{opacity:.45;cursor:default;transform:none}
+.tri button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 .manche{display:grid;grid-template-columns:minmax(0,1fr) 188px 210px;gap:10px 14px;align-items:center;padding:13px 0;border-top:1px solid var(--line)}
 .manche:first-child{border-top:0;padding-top:4px}
 .manche.indispo{opacity:.5}
